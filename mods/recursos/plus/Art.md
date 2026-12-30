@@ -82,7 +82,7 @@ The chapter artwork uses the [Remastered wordmark](Remastered.png) and its [orig
 | --- | --- | --- |
 | ![Carved stones at the temple approach](../../previews/arches.jpg) | ![Standing stones around the warrior](../../previews/circle.jpg) | ![Stone posts at the rope bridge](../../previews/bridge.jpg) |
 
-The [temple packer](pack-temple.sh) cuts the paintings into the panels used by the game. It blends the outer columns of each [corridor wall panel](TempleDado.png) across the horizontal repeat so the atlas borders do not leave vertical lines through the stone and friezes. It keeps straight sections of the temple paths separate from their corners. The arch and the village keystone reuse one mask in the flyby. The eye, doors, pressure pads and animated parts of the puzzles keep their original movement.
+The [temple packer](pack-temple.sh) cuts the paintings into the panels used by the game. It blends the edges of the [corridor walls](TempleDado.png) and the [tall brick panel](TempleBands.png) so the atlas borders do not leave vertical lines through the stone and friezes. It keeps straight sections of the temple paths separate from their corners. The arch and the village keystone reuse one mask in the flyby. The eye, doors, pressure pads and animated parts of the puzzles keep their original movement.
 
 The [mural lettering](pack-murals.c) uses the same painted stone across languages. It stores just the 128 rows containing each inscription. At launch the installer combines the matching rows with the wall before building the private temple model. The English and Spanish Chamber of Rebirth murals retain their full paintings from 054 and 072.
 

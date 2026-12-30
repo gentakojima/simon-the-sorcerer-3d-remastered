@@ -729,20 +729,27 @@ class Standalone(unittest.TestCase):
         self.assertFalse(any(pcm))
 
     def test_temple_corridor_panels_wrap_without_dark_vertical_lines(self):
-        data=plus.texture_bytes("TempleDado",1)
         stride=512*3
-        self.assertEqual(len(data),4*512*stride)
-        # Across the repeat the two outer pixels should average to the
-        # midpoint of the clean stone on either side, within RGB rounding.
-        for panel,margin in enumerate((7,7,3,7)):
-            with self.subTest(panel=panel):
-                for y in range(512):
-                    start=(panel*512+y)*stride
-                    row=data[start:start+stride]
-                    for c in range(3):
-                        border=row[c]+row[c-3]
-                        stone=row[3*margin+c]+row[c-3*(margin+1)]
-                        self.assertLessEqual(abs(border-stone),2,(y,c))
+        # A wrap should be a smooth transition with no dip darker than
+        # the two clean columns on either side, even on the taller sheet.
+        for name,height,edges in (("TempleDado",512,[(7,7),(7,7),(3,3),(7,7)]),
+                                  ("TempleBands",1024,[(6,12)])):
+            data=plus.texture_bytes(name,1)
+            self.assertEqual(len(data),4*height*stride)
+            for panel,(left,right) in enumerate(edges):
+                with self.subTest(sheet=name,panel=panel):
+                    self.check_panel_wrap(data,panel*height,height,stride,left,right)
+
+    def check_panel_wrap(self,data,offset,height,stride,left,right):
+        for y in range(offset,offset+height):
+            start=y*stride
+            row=data[start:start+stride]
+            seam=row[-3*(right+1):]+row[:3*(left+1)]
+            for c in range(3):
+                values=seam[c::3]
+                self.assertEqual(min(values),min(values[0],values[-1]),(y,c))
+                step=abs(values[0]-values[-1])//(len(values)-1)
+                self.assertLessEqual(max(abs(a-b) for a,b in zip(values,values[1:])),step+2,(y,c))
 
     def test_hd_textures_toggle_preserves_individual_choices(self):
         cfg = plus.validar_opciones({"journal":True,"altar_mask":False})

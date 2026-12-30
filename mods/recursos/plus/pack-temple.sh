@@ -11,16 +11,20 @@ pack() {
     count=$4
     shift 4
     set -- "$@" -alpha off -filter Lanczos -resize "${width}x${height}!"
-    if [ "$dest" = TempleDado ]; then
-        # Stack the four squares. Interpolate across each horizontal wrap
-        # from the first clean columns, keeping the painted mortar in place.
-        # The third panel's fine fret comes closer to the edge than the rest.
-        set -- "$@" -append -fx '
-            margin = floor(j/w)==2 ? 3 : 7;
+    # Stack the panels and blend only the painted borders at each wrap.
+    # The fine fret needs less space. On the taller sheet only the plain
+    # brickwork repeats here, with a deeper shadow on the right.
+    case "$dest" in
+        TempleDado)  edges='lhs = floor(4*j/h)==2 ? 3 : 7; rhs = lhs;' ;;
+        TempleBands) edges='lhs = j<h/4 ? 6 : 0; rhs = j<h/4 ? 12 : 0;' ;;
+        *) edges='' ;;
+    esac
+    if [ -n "$edges" ]; then
+        set -- "$@" -append -fx "$edges
             offset = i < w/2 ? i : i-w;
-            (offset < -margin || offset >= margin) ? u :
-                (u.p{w-margin-1,j}*(margin-offset) +
-                 u.p{margin,j}*(margin+1+offset))/(2*margin+1)'
+            (offset < -rhs || offset >= lhs) ? u :
+                (u.p{w-rhs-1,j}*(lhs-offset) +
+                 u.p{lhs,j}*(rhs+1+offset))/(lhs+rhs+1)"
     fi
     magick "$@" -depth 8 -adjoin "rgb:$dest.rgb"
     test "$(wc -c < "$dest.rgb")" -eq "$((width*height*count*3))"
