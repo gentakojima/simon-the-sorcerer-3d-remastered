@@ -86,7 +86,7 @@ static int buildGuide(int code,int limit) {
     Hint crawlHelp[]={{eyeKey,"Stand up",0}};
     Hint mouseHelp[6]={{"Click",runOnClick?"Run":"Walk",0},{"Double click",runOnClick?"Walk":"Run",0},
                        {mouseCamera?"Hold left":"Hold or right click","Actions",0}};
-    int rows=3;
+    int rows=canOfferActions(objectActions,pointerVerb,focusCount)?3:2;
     if (sprintEnabled) mouseHelp[rows++]=(Hint){"Middle click","Sprint",0};
     if (focusCount==2) mouseHelp[rows++]=(Hint){"Wheel","Switch target",0};
     if (mouseViewAvailable) mouseHelp[rows++]=(Hint){"Right drag","Camera",0};

@@ -18,7 +18,6 @@ static struct {
     int action,speed,retries;
     DWORD stopped;
 } order;
-static int objectActions;
 static DWORD hoverTime;
 static int hoverX,hoverY;
 
@@ -138,7 +137,6 @@ static void hoverAt(int inside,int down) {
         hoverObject.verbs=0;hoverTime=0;
         return;
     }
-    if (pulsado && !down) return;
     int changed=px!=hoverX || py!=hoverY;
     if (down || !hoverTime || ahora-hoverTime>=(changed?24u:95u)) {
         hoverX=px;hoverY=py;hoverTime=ahora;
@@ -151,9 +149,8 @@ static void hoverAt(int inside,int down) {
 static const PointedObject *previewObject(void) {
     if (!objectActions || !mundo || dispositivo!=RATON || choosing || apuntando || hudHover ||
         drag.held || dere || inChakaraMode(juego) || !playableScene()) return NULL;
-    if (panel || pulsado) return pressedObject.verbs?&pressedObject:NULL;
-    if (hoverObject.verbs) return &hoverObject;
-    return order.subject.verbs?&order.subject:NULL;
+    if (panel) return pressedObject.verbs?&pressedObject:NULL;
+    return hoverObject.verbs?&hoverObject:NULL;
 }
 
 static int positionForAction(BYTE *ctrl,NavPoint focus) {

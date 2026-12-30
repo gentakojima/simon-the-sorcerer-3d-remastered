@@ -8,6 +8,18 @@ static float *hudVertices(int index) {
     if (!quad || *(DWORD*)quad!=0x5bbdfc) return NULL;
     return *(float**)(quad+0x1c);
 }
+/* The mouse uses the same eye frame and the same icon rectangle. Keep
+   both native focus icons outside the viewport for that input device.
+   Never clear the two scene objects used by the native action handlers. */
+static void mouseEye(int active) {
+    for (int i=3;i<=4;i++) {
+        float *v=hudVertices(i);
+        if (!v) continue;
+        float delta=active && v[0]>=0 && v[3]<=1?2.f:
+                    !active && v[0]>=2 && v[3]<=3?-2.f:0.f;
+        if (delta) for (int k=0;k<12;k+=3) v[k]+=delta;
+    }
+}
 static void fitHud(void) {
     if (!hudHD || !ancho || !alto) return;
     /* Right edge inset, y from the top, square side, on a 640 x 480 screen.

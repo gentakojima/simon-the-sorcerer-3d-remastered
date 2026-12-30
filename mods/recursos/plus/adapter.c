@@ -142,6 +142,7 @@ static HRESULT WINAPI presentar(Surf *s,Surf *alt,DWORD flags) {
         if (paintedDesk && desk) extendDesk();
         controles();
         fitHud();
+        mouseEye(objectActions && dispositivo==RATON && !libro);
         if (!loading) drawCounter();
     }
     if (peekView) restoreView();

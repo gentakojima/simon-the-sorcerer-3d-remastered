@@ -46,8 +46,8 @@ The upper-right currency, eye and hand frames stay square at every aspect
 ratio. 037 loads three 512 × 512 frames and ten 128 × 128 digits from its own
 directory. The engine supplies the animated count, item icons and fades.
 Click the hand frame to open Inventory, right-click to use a held item or
-scroll over it to cycle items. Click a visible object by the eye to examine
-it. When two objects are available, use the wheel away from the hand to
+scroll over it to cycle items. Click the eye to examine Simon's nearby
+target. When two objects are available, use the wheel away from the hand to
 switch focus. Hold the left button over the eye for Look and Crouch. Hold it again
 while crouching to stand up.
 
@@ -188,7 +188,7 @@ The gold diamond shows the current selection. The original flyby keeps playing.
 | Sprint | Caps Lock | Middle-click the destination | Press the left stick (L3 / LS) to toggle |
 | Orbit outdoors | — | Drag with the right button | Right stick in camera-relative mode |
 | Action | Enter | Click an active object, or hold the left button to choose | Bottom face button |
-| Examine | X | Click an examine-only object, choose Examine or click the object by the eye | Left face button |
+| Examine | X | Click an examine-only object, choose Examine or click the eye for Simon's nearby target | Left face button |
 | Use | Alt | Use in the panel or right-click the hand frame | Right face button |
 | Cycle items | Shift+C or C | Scroll over the hand frame | LB or RB |
 | Look around | Tab and arrows | Hold the left button over the eye, choose Look, move the pointer and click to finish | Hold LT or L2 and move a stick |
@@ -277,13 +277,17 @@ orbit Simon. The cursor returns to the start of the drag on release. The
 camera stays where you leave it and can move during a walk. This works
 with either movement setting. Fixed cameras and cutscenes keep their framing.
 
-Point at an active object to preview its icon in the eye frame. Click to
+Point at an active object to light up the hat and show its icon directly
+in the eye frame. The frame clears when the pointer leaves the object.
+Keyboard and controller input restore Simon's own focus icons. Click to
 perform **Action**, or **Examine** if that is the only available verb.
 For example, clicking the carved altar examines it. Clicking the lever by
 the gate pulls it. Hold the left button for 350 ms to choose a verb first.
 **Use** appears with the held item's icon when available. Click a row or
 drag to it and release. Right-click, click outside or use Esc to dismiss
-the list.
+the list. Holding the button over empty ground opens actions only if
+Simon is looking at a nearby target. With no target, holding and releasing
+the button also leaves Simon in place.
 
 Simon walks into range, turns and checks the target before acting. He can
 only act on the object you chose, even if he passes another on the way.

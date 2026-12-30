@@ -2,6 +2,9 @@
    simple click leaves the menu open. A drag can pick a row on release. */
 enum { ACT_INTERACT, ACT_EXAMINE, ACT_USE, ACT_LOOK, ACT_CROUCH };
 enum { VERB_ACTION=1<<ACT_INTERACT, VERB_EXAMINE=1<<ACT_EXAMINE, VERB_USE=1<<ACT_USE };
+static int canOfferActions(int targeting,int verbs,int nearby) {
+    return !targeting || verbs || nearby;
+}
 typedef struct {
     int left,top,w,h,row,pad,count,first,verbs;
 } ActionLayout;

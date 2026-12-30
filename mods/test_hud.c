@@ -46,6 +46,16 @@ int main(void) {
         assert(!hitHud(ancho-200*alto/480,y,1,1,1));
         assert(!hitHud(hand,2,1,1,1));
         assert(!hitHud(hand,80*alto/480,1,1,1));
+        float icon=vertices[3][0],lower=vertices[4][3];
+        mouseEye(1);mouseEye(1);
+        assert(vertices[3][0]>2 && vertices[4][0]>2);
+        assert(fabsf(vertices[3][0]-2-icon)<.00001f);
+        assert(!hitHud(eye,112*alto/480,1,1,1));
+        assert(hitHud(eye,y,1,1,1)==HUD_EYE);
+        assert(hitHud(hand,y,1,1,1)==HUD_HAND);
+        mouseEye(0);mouseEye(0);
+        assert(fabsf(vertices[3][0]-icon)<.00001f && fabsf(vertices[4][3]-lower)<.00001f);
+        assert(hitHud(eye,112*alto/480,1,1,1)==HUD_OTHER);
         zone=14;fitHud();
         for (int i=0;i<9;i++) assert(vertices[i][0]>1);
         assert(!hitHud(hand,y,1,1,1));

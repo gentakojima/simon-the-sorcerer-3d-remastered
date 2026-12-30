@@ -107,12 +107,12 @@ Mouse controls still need work, especially in tight spaces and around doorways.
 | ![Simon heads straight for the click and gets stuck at the altar](mods/previews/pathfinding-off.gif) | ![Simon goes around the altar to reach the same spot](mods/previews/pathfinding-on.gif) |
 
 - **Smoother turns** let Simon walk or run around corners in one continuous movement. He starts turning before each bend and follows a tighter path when there is little room.
-- **Object previews** show what Simon can interact with before you walk over. Point at an active object to see its icon in the eye frame. The guide shows what a click will do.
+- **Object previews** light up the tip of the hat and show the object under your pointer in the eye frame. Move away to clear it. With a keyboard or controller, the frame follows Simon's gaze.
 - **Click to interact** sends Simon to the object, turns him towards it and performs its action. If it can only be examined, he examines it. Click elsewhere to change your mind.
 - **Wall targeting** takes the camera angle and zoom into account. Click a wall to approach the floor beneath it.
 - **Mouse camera** lets you hold the right button and drag to look around the temple grounds and the open world. Release to keep that view. You can turn the camera while Simon follows a route.
-- **Contextual actions** appear when you hold the left button over a target. Choose an available action before Simon sets off. Use appears when he has an item in hand.
-- **HUD shortcuts** let you examine the object by the eye or open Inventory from the hand. Turn the wheel over either frame to cycle through available targets or items.
+- **Contextual actions** appear when you hold the left button over a target. If Simon is already looking at an object, you can also hold elsewhere to interact with it. When neither of you has a target, a long press does nothing.
+- **HUD shortcuts** let you examine Simon's nearby target from the eye or open Inventory from the hand. Turn the wheel over either frame to cycle through available targets or items.
 
 ### Controller support · Experimental
 

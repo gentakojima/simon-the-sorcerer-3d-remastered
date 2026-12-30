@@ -270,7 +270,7 @@ static Surf *lienzo(int w,int h) {
     dd4.CreateSurface(driver,&ds,&s,NULL);
     return s;
 }
-static int hatCursor;
+static int hatCursor,litHat;
 static int drawHatCursor(void);
 static void puntero(void) {
     if (hatCursor && drawHatCursor()) return;
@@ -386,6 +386,7 @@ static void indicadores(void) {
 enum { CERRAR=256, MIRAR, ANTERIOR, CORRER };
 #include "action_layout.h"
 static int compactActions,actionDrag,actionDirty,menuPress,menuChoice;
+static int objectActions;
 static ActionLayout popup;
 static int pointerVerb;
 static int boundVerbs(void);
@@ -973,7 +974,10 @@ static void manejar(POINT pt,SHORT left,SHORT right,TitleInput title) {
             return;
         }
         if (inicioIzq) {andando=0;alPulsar=ahora;sx=px;sy=py;}
-        if (alPulsar && pulsado && ahora-alPulsar>=350) {abrir(1);alPulsar=0;}
+        if (alPulsar && pulsado && ahora-alPulsar>=350) {
+            if (canOfferActions(objectActions,pressedObject.verbs,focusCount)) abrir(1);
+            alPulsar=doble=0;
+        }
         if (finIzq && alPulsar && !seleccion) {
             /* A second click toggles the chosen speed at this target only. */
             int threshold=max(9,alto/48);
@@ -1263,5 +1267,9 @@ static void controles(void) {
     }
     if (panel) dibujarPanel();
     if (dispositivo==RATON && !drag.moved && (panel || (abierto && bookTabs) || (!abierto && (!contextOnly || mundo || choosing ||
-        (menu && !libro && !CAMPO(BYTE,0x6bd) && CAMPO(BYTE,0x6ed)))))) puntero();
+        (menu && !libro && !CAMPO(BYTE,0x6bd) && CAMPO(BYTE,0x6ed)))))) {
+        litHat=!panel && previewObject()!=NULL;
+        puntero();
+        litHat=0;
+    }
 }

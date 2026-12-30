@@ -39,6 +39,10 @@ static void checkTitleInput(void) {
 
 int main(void) {
     checkTitleInput();
+    assert(!canOfferActions(1,0,0));
+    assert(canOfferActions(1,VERB_EXAMINE,0));
+    assert(canOfferActions(1,0,1));
+    assert(canOfferActions(0,0,0));
     const int screens[][2]={{640,480},{800,600},{1024,768},{1280,720},{1920,1080},
                             {3440,1440},{3840,2160},{5120,1440},{1280,1024}};
     for (size_t s=0;s<sizeof screens/sizeof screens[0];s++) {
