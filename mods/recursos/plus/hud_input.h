@@ -10,7 +10,14 @@ static LRESULT CALLBACK focusWindowProc(HWND w,UINT msg,WPARAM key,LPARAM pos,
     if (msg==WM_NCDESTROY) {
         RemoveWindowSubclass(w,focusWindowProc,id);
         wheelWindow=NULL;
-        focusWheel=travelWheel=itemWheel=0;
+        focusWheel=travelWheel=itemWheel=menuPress=0;
+    } else if (actionMenu() && !menuPress && GetForegroundWindow()==w &&
+               (msg==WM_LBUTTONDOWN || msg==WM_LBUTTONDBLCLK ||
+                msg==WM_RBUTTONDOWN || msg==WM_RBUTTONDBLCLK)) {
+        menuPress=1;
+        menuChoice=(msg==WM_LBUTTONDOWN || msg==WM_LBUTTONDBLCLK)?
+            actionHit(&popup,(short)LOWORD(pos),(short)HIWORD(pos)):-1;
+        return 0;
     } else if (msg==WM_MOUSEWHEEL && travelActive && GetForegroundWindow()==w) {
         travelWheel=limitar(travelWheel+GET_WHEEL_DELTA_WPARAM(key),-4*WHEEL_DELTA,4*WHEEL_DELTA);
         return 0;
@@ -26,7 +33,7 @@ static LRESULT CALLBACK focusWindowProc(HWND w,UINT msg,WPARAM key,LPARAM pos,
     return DefSubclassProc(w,msg,key,pos);
 }
 static void listenForWheel(void) {
-    if ((!travelActive && (!raton || !(hudExamine || (hudInventory && compactActions)))) || wheelWindow) return;
+    if ((!travelActive && (!raton || !(hudExamine || compactActions))) || wheelWindow) return;
     HWND w=*(HWND*)0x68f1c8;
     if (w && GetWindowThreadProcessId(w,NULL)==GetCurrentThreadId() &&
         SetWindowSubclass(w,focusWindowProc,1,0)) wheelWindow=w;

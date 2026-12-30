@@ -9,6 +9,7 @@ static struct {
 static int composeCredits(const char *text) {
     WCHAR content[LINE_LEN];
     int author=strstr(text,"GPT Astra 6.3")!=NULL;
+    int translation=langIndex==4 && strstr(text,"Robotnick")!=NULL;
     if (!MultiByteToWideChar(scriptEncoding(),0,text,-1,content,LINE_LEN)) return 0;
     int w=min(ancho*9/10,alto*121/100),pad=max(10,alto/26);
     int h=0,fs=alto*42/1000;
@@ -32,7 +33,7 @@ static int composeCredits(const char *text) {
         h=max(h,fs)+2*pad;
     } else {
         w=min(w,alto*99/100);
-        h=alto*(strstr(text,"Robotnick")?54:41)/100;
+        h=alto*(translation?54:41)/100;
     }
     int ok=0;
     BITMAPINFO b={0};b.bmiHeader.biSize=sizeof(BITMAPINFOHEADER);
@@ -55,7 +56,7 @@ static int composeCredits(const char *text) {
             fondo(dc,(RECT){w/4,header-pad/3,w*3/4,header-pad/3+max(1,alto/580)},RGB(204,154,83));
             const char *titles[]={"Remastered by","With help from","Original Spanish translation"};
             const char *names[]={"Jorge Suárez de Lis","GPT Astra 6.3","Robotnick"};
-            int n=strstr(text,"Robotnick")?3:2;
+            int n=translation?3:2;
             for (int i=0;i<n;i++) {
                 int y=header+alto*131*i/1000;
                 rotulo(dc,(RECT){pad,y,w-pad,y+alto*43/1000},titles[i],alto*32/1000,gold);

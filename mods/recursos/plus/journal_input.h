@@ -38,10 +38,7 @@ static int journalAction(int action,int click) {
         jb.modal=0;journalFocus();return KEEP_READING;
     }
     if (jb.modal==NAMING) {
-        const char *letters="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-        if (action>=JLETTER && action<JLETTER+36) journalChar(letters[action-JLETTER]);
-        else if (action==JSPACE) journalChar(' ');
-        else if (action==JDEL) {
+        if (action==JDEL) {
             if (jb.replace) {jb.editLen=0;jb.replace=0;}
             else if (jb.editLen) jb.editLen--;
             jb.edit[jb.editLen]=0;
@@ -93,21 +90,7 @@ static int journalAction(int action,int click) {
 static void journalDirection(int dx,int dy) {
     jb.dirty=1;
     if (jb.modal==NAMING) {
-        int pos=jb.letter;
-        if (pos>=JLETTER) {
-            int x=(pos-JLETTER)%9,y=(pos-JLETTER)/9;
-            x=(x+dx+9)%9;y+=dy;
-            pos=y<0?(x<4?JCANCEL:JENTER):y>=4?(x<4?JSPACE:JDEL):JLETTER+y*9+x;
-        } else {
-            int right=pos==JENTER || pos==JDEL,lower=pos==JENTER || pos==JCANCEL;
-            if (dx) right=!right;
-            if (dy && ((dy>0)==lower)) pos=JLETTER+(lower?0:27)+(right?6:2);
-            else {
-                if (dy) lower=!lower;
-                pos=lower?(right?JENTER:JCANCEL):(right?JDEL:JSPACE);
-            }
-        }
-        jb.letter=jb.focus=pos;
+        jb.focus=jb.focus==JENTER?JCANCEL:JENTER;
     } else if (jb.modal) jb.focus=jb.focus==JNO?JYES:JNO;
     else if (jb.page==HISTORY) turnJournal(dx?dx:dy);
     else if (jb.page==INVENTORY && jb.items) {

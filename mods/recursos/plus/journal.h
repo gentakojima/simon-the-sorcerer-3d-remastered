@@ -116,7 +116,7 @@ static int browseJournal(void) {
                 if (jb.modal==NAMING && msg.message==WM_KEYDOWN) TranslateMessage(&msg);
                 if (jb.modal==NAMING && msg.message==WM_CHAR && msg.wParam>=32) {
                     journalChar((WCHAR)msg.wParam);
-                    jb.letter=jb.focus=JENTER;jb.dirty=1;
+                    jb.focus=JENTER;jb.dirty=1;
                 }
             } else if (msg.message<WM_MOUSEFIRST || msg.message>WM_MOUSELAST) DispatchMessageW(&msg);
         }

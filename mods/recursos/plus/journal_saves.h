@@ -142,7 +142,7 @@ static void nameJournal(void) {
         char s[120];snprintf(s,sizeof s,"%s %02d",translated("Slot"),jb.slot+1);
         localized(jb.edit,JB_NAME+1,s);
     }
-    jb.letter=JENTER;jb.focus=JENTER;
+    jb.focus=JENTER;
     jb.editLen=lstrlenW(jb.edit);
     jb.replace=1;jb.modal=NAMING;
 }
@@ -159,23 +159,16 @@ static void journalChar(WCHAR ch) {
 }
 static void journalEditor(HDC dc) {
     journalHeading(dc,1,"Save name");
-    inscription(dc,cajaLibro(548,252,297,66),jb.edit,39,inkRed,1,DT_CENTER);
-    if (jb.replace) ornament(dc,557,328,280,5,inkRed);
-    else journalLine(dc,557,328,280,inkGold);
-    const char *letters="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-    for (int i=0;i<36;i++) {
-        char s[2]={letters[i],0};
-        int x=542+i%9*35,y=355+i/9*65;
-        int hi=highlighted(JLETTER+i);
-        jot(cajaLibro(x,y,35,65),JLETTER+i);
-        if (hi) ornament(dc,x+5,y+57,25,5,inkRed);
-        ink(dc,x,y,35,58,s,32,hi?inkRed:inkBrown,1);
-    }
-    journalLink(dc,538,623,152,64,"Space",JSPACE,1);
-    journalLink(dc,702,623,152,64,"Delete",JDEL,1);
-    ornament(dc,568,701,259,5,inkGold);
-    journalLink(dc,538,732,152,68,"Cancel",JCANCEL,1);
-    journalLink(dc,702,732,152,68,"Save",JENTER,jb.editLen>0);
+    WCHAR prompt[128],name[JB_NAME+2];
+    lstrcpyW(name,jb.edit);
+    if (!jb.replace) lstrcatW(name,L"|");
+    inscription(dc,cajaLibro(544,326,308,70),name,38,inkRed,1,DT_CENTER);
+    if (jb.replace) ornament(dc,557,403,280,5,inkRed);
+    else journalLine(dc,557,403,280,inkGold);
+    localized(prompt,128,"Keep this name or type a new one.");
+    inscription(dc,cajaLibro(557,443,281,113),prompt,30,inkBrown,0,DT_WORDBREAK|DT_CENTER);
+    journalLink(dc,538,608,152,88,"Cancel",JCANCEL,1);
+    journalLink(dc,702,608,152,88,"Save",JENTER,jb.editLen>0);
 }
 static void journalSaves(HDC dc) {
     journalHeading(dc,0,"Saved games");

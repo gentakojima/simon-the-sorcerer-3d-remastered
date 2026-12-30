@@ -58,12 +58,12 @@ static void finishLine(int advance) {
         }
     }
 }
-static void skipInput(void) {
+static void skipInput(int mouseDown) {
     if (!canSkip) return;
     static int wasChoosing;
     int key=(!enviadas[VK_RETURN] && (GetAsyncKeyState(VK_RETURN)&0x8000)) ||
             (!enviadas[VK_LCONTROL] && (GetAsyncKeyState(VK_LCONTROL)&0x8000));
-    int down=key || (raton && (GetAsyncKeyState(VK_LBUTTON)&0x8000));
+    int down=key || mouseDown;
     int pressed=down && !skip.previous;
     if (wasChoosing && !CAMPO(BYTE,0x634)) {
         /* Confirming an answer can start its spoken line before this

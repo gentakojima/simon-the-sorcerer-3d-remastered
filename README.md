@@ -108,9 +108,9 @@ Mouse controls still need work, especially in tight spaces and around doorways.
 
 - **Smoother turns** let Simon walk or run around corners in one continuous movement. He starts turning before each bend and follows a tighter path when there is little room.
 - **Targeting** takes the camera angle and zoom into account. Click a wall to approach the floor beneath it, or click an object to approach it and turn towards it.
-- **Contextual actions** appear on a right-click or a long left-click. Choose Action or Examine, with Use available when Simon is holding an item.
+- **Mouse camera** lets you hold the right button and drag to look around the temple grounds and the open world. Release to keep that view. You can turn the camera while Simon follows a route.
+- **Contextual actions** appear when you hold the left button. Choose Action or Examine, with Use available when Simon is holding an item.
 - **HUD shortcuts** let you examine the object by the eye or open Inventory from the hand. Turn the wheel over either frame to cycle through available targets or items.
-- **An on-screen keyboard** lets you name a save with the mouse.
 
 ### Controller support · Experimental
 
@@ -233,10 +233,10 @@ No fix for the game's final puzzle has been implemented yet.
 | Move | Arrow keys | Tilt the left stick or use the D-pad. Left-click to run or double-click to walk. |
 | Walk | Hold Shift | Tilt the stick gently or hold RT / R2 |
 | Sprint | Caps Lock | Middle-click the destination or press the left stick (L3 / LS) to toggle |
-| Interact | Enter, X or Alt | Right-click or hold the left button for Action, Examine and Use when holding an item |
-| Orbit outdoors | — | Move the right stick in camera-relative mode |
-| Look in first person | Hold Tab | Right-click the eye and choose Look or hold LT / L2 |
-| Crouch or stand up | Z | Right-click the eye and choose Crouch or press the right stick (R3 / RS) |
+| Interact | Enter, X or Alt | Hold the left mouse button for Action, Examine or Use with a held item |
+| Orbit outdoors | — | Drag with the right mouse button or move the right stick in camera-relative mode |
+| Look in first person | Hold Tab | Hold the left mouse button over the eye and choose Look or hold LT / L2 |
+| Crouch or stand up | Z | Hold the left mouse button over the eye, or press the right stick (R3 / RS) |
 | Throw the Chakara | Alt to aim, arrows, Enter | Use it, move the pointer to the edges to aim, click to throw and right-click to finish |
 | Inventory | Space | Click the hand frame or press the top face button |
 | Change item | C or Shift+C | Scroll over the hand frame or press LB or RB |
@@ -258,10 +258,10 @@ The game uses XInput. If a controller reports a generic identity, select a butto
 
 ## Project status and credits
 
-Development has focused on Steam build 6585067 in Spanish and GOG offline build 21971 in English. Menus and chapter artwork cover English, German, French, Italian, Spanish, Polish and Russian. Speech and scripts come from the installed edition. Other depots still need in-game testing. Some obstructed paths may need a second click.
+The remaster targets all seven languages supported by the game. Menus and chapter artwork cover English, German, French, Italian, Spanish, Polish and Russian. Speech and scripts come from the installed edition. In-game testing so far covers Steam build 6585067 in Spanish and GOG offline build 21971 in English. Other depots still need testing. Some obstructed paths may need a second click.
 
 See the [numbered mod list, performance tests and build instructions](mods/README.md) and [artwork notes](mods/recursos/plus/Art.md). Please include your edition, language, chapter, resolution and steps to reproduce in [bug reports](https://github.com/gentakojima/simon-the-sorcerer-3d-remastered/issues).
 
-Remastered by **Jorge Suárez de Lis**, with help from **GPT Astra 6.3**. Original Spanish translation by **Robotnick**.
+Remastered by **Jorge Suárez de Lis**, with help from **GPT Astra 6.3**.
 
 This independent project requires a copy of the game. It includes patching tools, compiled mod helpers, derivative artwork, edited loading clips and screenshots. Game executables, original data archives and saves are excluded. [D7VK 2.5](https://github.com/WinterSnowfall/d7vk) is included under its [own license](mods/recursos/d7vk-2.5/LICENSE). All game rights belong to their respective owners.

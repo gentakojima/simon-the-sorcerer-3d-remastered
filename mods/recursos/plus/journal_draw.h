@@ -2,8 +2,8 @@
    The extra tabletop on wide monitors is strictly decorative. */
 enum {
     JNONE=0, JPREV=10, JNEXT, JHOLD, JCOMBINE, JSAVE, JLOAD, JQUIT,
-    JYES, JNO, JNAME, JCANCEL, JENTER, JDEL, JSPACE,
-    JITEM=32, JSLOT=48, JOPTION=56, JLETTER=80
+    JYES, JNO, JCANCEL, JENTER, JDEL,
+    JITEM=32, JSLOT=48, JOPTION=56
 };
 enum { BROWSE, NAMING, OVERWRITE, LOADING_SLOT, QUITTING };
 enum { JB_SLOTS=42, JB_ROWS=6, JB_NAME=28, JB_ICONS=9, JB_LIMIT=512 };
@@ -15,7 +15,7 @@ typedef struct {
 } JournalSlot;
 typedef struct {
     int page,focus,hover,mouse,modal,dirty,backend,inGame,reading,canSave;
-    int slot,number,slotAction,letter,editLen,replace,changed,notice;
+    int slot,number,slotAction,editLen,replace,changed,notice;
     int item,items,option,historyPage;
     BYTE *object[JB_LIMIT],*hand;
     WCHAR edit[JB_NAME+1];

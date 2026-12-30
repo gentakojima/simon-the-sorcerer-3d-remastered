@@ -66,6 +66,9 @@ Walk	Gehen	Marcher	Cammina	Caminar	Idź	Идти
 Double click	Doppelklick	Double-clic	Doppio clic	Doble clic	Podwójny klik	Двойной щелчок
 Hold or right click	Halten oder Rechtsklick	Maintenir ou clic droit	Tieni premuto o clic destro	Mantener o clic derecho	Przytrzymaj lub kliknij prawym	Удержание или ПКМ
 Actions	Aktionen	Actions	Azioni	Acciones	Akcje	Действия
+Hold left	Links halten	Clic gauche maintenu	Tieni premuto il sinistro	Mantén el izquierdo	Przytrzymaj LPM	Удерж. ЛКМ
+Right drag	Rechts ziehen	Glisser avec le bouton droit	Trascina col destro	Arrastra con el derecho	Przeciągnij PPM	Зажми ПКМ и тяни
+Camera	Kamera	Caméra	Telecamera	Cámara	Kamera	Камера
 Stop looking	Blick lösen	Quitter la vue	Smetti di guardare	Dejar de mirar	Zakończ rozglądanie	Выйти из обзора
 Book	Buch	Livre	Libro	Libro	Księga	Книга
 Previous	Zurück	Précédent	Precedente	Anterior	Poprzedni	Назад
@@ -79,9 +82,7 @@ Skip line	Überspringen	Passer	Salta frase	Saltar frase	Pomiń kwestię	Проп
 Menu	Menü	Menu	Menu	Menú	Menu	Меню
 Yes	Ja	Oui	Sì	Sí	Tak	Да
 No	Nein	Non	No	No	Nie	Нет
-Keyboard	Tastatur	Clavier	Tastiera	Teclado	Klawiatura	Клавиатура
 Close	Schließen	Fermer	Chiudi	Cerrar	Zamknij	Закрыть
-Delete	Löschen	Effacer	Cancella	Borrar	Usuń	Удалить
 Back	Zurück	Retour	Indietro	Volver	Wróć	Назад
 Skipping...	Überspringen …	Passage…	Salto in corso…	Saltando…	Pomijanie…	Пропуск…
 History	Verlauf	Historique	Cronologia	Historial	Historia	История
@@ -113,6 +114,7 @@ Choose an item to hold it.	Wähle einen Gegenstand aus.	Choisis un objet à pren
 Combine it with another item.	Kombiniere ihn mit einem anderen.	Combine-le avec un autre objet.	Combinalo con un altro oggetto.	Puedes combinarlo con otro objeto.	Połącz go z innym przedmiotem.	Его можно соединить с другим предметом.
 Choose a slot	Spielstand wählen	Choisir un emplacement	Scegli uno spazio	Elige una ranura	Wybierz miejsce	Выберите ячейку
 Save name	Name des Spielstands	Nom de la partie	Nome del salvataggio	Nombre de la partida	Nazwa zapisu	Имя сохранения
+Keep this name or type a new one.	Diesen Namen behalten oder einen neuen eingeben.	Gardez ce nom ou saisissez-en un autre.	Mantieni il nome o digita quello nuovo.	Conserva este nombre o escribe otro.	Zachowaj tę nazwę lub wpisz nową.	Оставьте это название или введите новое.
 Overwrite this save?	Spielstand überschreiben?	Écraser cette sauvegarde ?	Sovrascrivere il salvataggio?	¿Sobrescribir esta partida?	Nadpisać ten zapis?	Заменить сохранение?
 Load this save?	Spielstand laden?	Charger cette partie ?	Caricare questa partita?	¿Cargar esta partida?	Wczytać ten zapis?	Загрузить сохранение?
 Quit the game?	Spiel beenden?	Quitter le jeu ?	Uscire dal gioco?	¿Salir del juego?	Wyjść z gry?	Выйти из игры?

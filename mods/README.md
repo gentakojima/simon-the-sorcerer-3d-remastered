@@ -48,7 +48,7 @@ directory. The engine supplies the animated count, item icons and fades.
 Click the hand frame to open Inventory, right-click to use a held item or
 scroll over it to cycle items. Click a visible object by the eye to examine
 it. When two objects are available, use the wheel away from the hand to
-switch focus. Right-click the eye for Look and Crouch. Right-click it again
+switch focus. Hold the left button over the eye for Look and Crouch. Hold it again
 while crouching to stand up.
 
 ### Frame rate
@@ -186,13 +186,13 @@ The gold diamond shows the current selection. The original flyby keeps playing.
 | Move | Arrows | Click to run, double-click to walk by default | Left stick or D-pad |
 | Walk at reduced speed | Hold Shift | Double-click by default | Hold RT or R2 |
 | Sprint | Caps Lock | Middle-click the destination | Press the left stick (L3 / LS) to toggle |
-| Orbit outdoors | — | — | Right stick in camera-relative mode |
+| Orbit outdoors | — | Drag with the right button | Right stick in camera-relative mode |
 | Action | Enter | Action in the panel | Bottom face button |
 | Examine | X | Click the object by the eye or use the panel | Left face button |
 | Use | Alt | Use in the panel or right-click the hand frame | Right face button |
 | Cycle items | Shift+C or C | Scroll over the hand frame | LB or RB |
-| Look around | Tab and arrows | Right-click the eye, choose Look, move the pointer and click to finish | Hold LT or L2 and move a stick |
-| Crouch or stand up | Z | Right-click the eye, then choose Crouch | Press the right stick (R3 / RS) |
+| Look around | Tab and arrows | Hold the left button over the eye, choose Look, move the pointer and click to finish | Hold LT or L2 and move a stick |
+| Crouch or stand up | Z | Hold the left button over the eye, then choose Crouch. Hold again to stand | Press the right stick (R3 / RS) |
 | Inventory | Space | Click the hand frame | Top face button |
 | Saved games | Esc | Open Inventory and select Saves | Start or Options |
 | Dialogue history | H | Hold the middle button during play or tap it during dialogue | Use the book tabs |
@@ -272,8 +272,13 @@ walking and double-click running. A double-click changes speed only for
 that destination. The guide follows the setting. The tip of the hat is
 the click point, even when the rest of the cursor extends off the screen.
 
+In the temple grounds and the open world, drag with the right button to
+orbit Simon. The cursor returns to the start of the drag on release. The
+camera stays where you leave it and can move during a walk. This works
+with either movement setting. Fixed cameras and cutscenes keep their framing.
+
 Click on a wall or an active object to approach and face it. Once in range,
-right-click or hold the left button for 350 ms to choose **Action** or
+hold the left button for 350 ms to choose **Action** or
 **Examine**. **Use** appears with the held item's icon when available.
 Click a row or drag to it and release. Right-click, click outside or use
 Esc to dismiss the list. The game still handles collision, movement and
@@ -352,8 +357,8 @@ during dialogue or on the title screen.
 
 - **Inventory** shows carried items. Select one to hold it or combine a second
   item with the held object. The original game decides how the combination works.
-- **Saves** lists all 42 slots in groups of six. Use the on-screen keyboard or
-  type a name. Overwriting, loading during play and quitting ask for confirmation.
+- **Saves** lists all 42 slots in groups of six. Keep the suggested name or type
+  your own. Overwriting, loading during play and quitting ask for confirmation.
   Quit returns to the desktop. On launch, the saved-games setting opens this tab
   only when a named slot has both files. It selects the most recent complete save.
 - **History** opens on the latest spread. Use Older and Newer to browse
@@ -432,7 +437,7 @@ Use the in-game book for preferences on both platforms.
 | 010 | Shows input hints. Layouts are `auto`, `xbox`, `playstation`, `nintendo` and `generic`. |
 | 011 | Quits to the desktop after confirmation in the book. |
 | 012 | Opens the load page on launch when complete saves exist. |
-| 014 | Adds point and click, an action panel and an on-screen keyboard. |
+| 014 | Adds point-and-click movement and an action panel. |
 | 015 | Accelerates the menu fades independently of the rest of the animation. |
 | 016 | Shows full-width subtitles. Text size and opacity are shared with 021. |
 | 017 | Provides the original Remastered settings interface, also used by 033. |
@@ -448,7 +453,7 @@ Use the in-game book for preferences on both platforms.
 | 027 | Maps Esc to saves and Space to inventory. Keeps the menu and credit fixes active. |
 | 028 | Shows compact bottom-right hints with device-specific button colors. |
 | 029 | Scales the clean loading artwork and adds the Remastered logo and side panels. |
-| 030 | Adds the Remastered authors and checks for an existing Robotnick credit. |
+| 030 | Adds the Remastered credits in the installed game language. |
 | 031 | Records up to 200 recent dialogue lines in memory, including skips. |
 | 032 | Turns Simon faster only during mouse navigation. |
 | 033 | Replaces the original book with the four-tab journal. Includes 026 and 027 at runtime. |
@@ -508,6 +513,7 @@ Use the in-game book for preferences on both platforms.
 | 087 | Rounds turns on point-and-click routes and keeps Simon moving. Uses 014, 023 and 032. |
 | 088 | Restores the floors, passage walls, stairs and chamber inscriptions inside the temple. The murals use the installed language. |
 | 089 | Reworks the archways, the warrior's stone circle and the suspension bridge pillars in the opening flyby. |
+| 090 | Adds right-button camera control outdoors and reserves the action list for a long left press. Uses 014. |
 
 To prepare without launching, run `./steam.sh --install-only` for Steam or
 `./gog.sh "/path/to/game" --install-only` for GOG. The Windows equivalents

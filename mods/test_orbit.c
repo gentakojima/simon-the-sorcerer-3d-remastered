@@ -93,8 +93,25 @@ static void collision(void) {
         old=p;
     }
 }
+static void mouse(void) {
+    Orbit a={.active=1,.pitch=.3f,.dt=.033f},b=a,c={0};
+    orbitDrag(&a,360,-72,720);
+    for (int i=0;i<60;i++) {
+        b.dt=1.f/230;
+        orbitDrag(&b,12,-2,1440);
+    }
+    orbitDrag(&b,0,-24,1440);
+    assert(near(a.yaw,1.5708f) && near(a.yaw,b.yaw) && near(a.pitch,b.pitch));
+    orbitDrag(&a,720,900,720);
+    assert(near(a.yaw,-1.5708f) && near(a.pitch,1.15f));
+    orbitDrag(&a,0,-720,720);
+    assert(near(a.pitch,-.16f));
+    orbitDrag(&c,33,66,720);
+    assert(!c.active && !c.yaw && !c.pitch);
+}
 int main(void) {
     rotation();
+    mouse();
     collision();
     return 0;
 }

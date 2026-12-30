@@ -101,7 +101,7 @@ static void drawActions(void) {
     static HintCache cache;
     int hot=casilla();
     if ((!cache.pixels || actionDirty || cache.code!=hot) && !paintActions(&cache,hot)) {
-        panel=0;
+        dismissActions();
         return;
     }
     actionDirty=0;

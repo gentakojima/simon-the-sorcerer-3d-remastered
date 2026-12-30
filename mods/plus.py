@@ -479,7 +479,8 @@ def variante(original, medida, opciones, cargar):
     if opciones.get("chapter_one") or opciones.get("chapter_cards"):
         chapter_progress(exe)
     if (opciones.get("camera_clip") or opciones.get("camera_peek")
-            or opciones.get("free_camera") or opciones.get("chakara")) and opciones["adaptador"]:
+            or opciones.get("free_camera") or opciones.get("mouse_camera")
+            or opciones.get("chakara")) and opciones["adaptador"]:
         camera_clipping(exe)
     if opciones.get("travel_map") and opciones["adaptador"]:
         travel_input(exe)
@@ -555,7 +556,7 @@ def credit_script(source, lang):
     body = [tr("Remastered by"), "Jorge Suárez de Lis", "",
             tr("With help from"), "GPT Astra 6.3"]
     old=bytes(255-c for c in source[start:end]).lower()
-    if b"robotnick" not in old:
+    if lang=="es" and b"robotnick" not in old:
         body.extend(["", tr("Original Spanish translation"), "Robotnick"])
     # The script reads native 8-bit text. The adapter displays the original
     # Unicode version of this card even with a non-Western game font.
@@ -1240,7 +1241,7 @@ def preparar(juego, medida, opciones):
             or opciones.get("sprint") or opciones.get("chakara") or opciones.get("compact_actions")
             or opciones.get("slower_boulder") or opciones.get("eye_camera")
             or opciones.get("camera_clip") or opciones.get("camera_peek")
-            or opciones.get("free_camera") or opciones.get("analog_movement")
+            or opciones.get("free_camera") or opciones.get("mouse_camera") or opciones.get("analog_movement")
             or opciones.get("fast_booths") or opciones.get("wall_slide")):
         opciones["adaptador"] = True
     exe = variante(original, medida, opciones, custom_data)
@@ -1368,7 +1369,8 @@ CLAVES = {8: "hd", 9: "completa", 10: "guia", 11: "salir", 12: "partidas",
           75: "church_walls", 76: "ravine_rock", 77: "depth_buffer", 78: "travel_map",
           79: "sprint", 80: "chakara", 81: "compact_actions", 82: "free_camera",
           83: "analog_movement", 84: "fast_booths", 85: "wall_slide", 86: "contest_poster",
-          87: "smooth_routes", 88: "temple_interiors", 89: "flyby_arches"}
+          87: "smooth_routes", 88: "temple_interiors", 89: "flyby_arches",
+          90: "mouse_camera"}
 INICIAL = {**dict.fromkeys(CLAVES.values(), False), "resolucion": "1280x720",
            "perfil": "auto", "silencio": False, "mando": True, "fps": False, "fps_limit": 60,
            "subtitle_size": "large", "subtitle_background": "dark", "hd_textures": True}
@@ -1602,7 +1604,7 @@ def lanzar(juego, original, prueba=False):
                   "tree_stairs", "judas_hut", "camera_peek", "chapter_cards", "way_signs", "village_huts",
                   "ravine_rock", "depth_buffer", "travel_map", "sprint", "chakara", "compact_actions",
                   "free_camera", "analog_movement", "fast_booths", "wall_slide", "contest_poster",
-                  "smooth_routes", "temple_interiors", "flyby_arches"):
+                  "smooth_routes", "temple_interiors", "flyby_arches", "mouse_camera"):
         os.environ["SIMON_"+clave.upper()] = str(int(active[clave]))
     os.environ["SIMON_CHAMBER_ES"] = str(int(active["chamber_es"] and language(juego)=="es"))
     os.environ["SIMON_LOAD_SILENCE"] = str(int(cfg["load_silence"] and cfg["silencio"]))

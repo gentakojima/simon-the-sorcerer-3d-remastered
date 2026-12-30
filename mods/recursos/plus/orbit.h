@@ -29,6 +29,17 @@ static void orbitTurn(Orbit *view,const float *camera,int x,int y,uint32_t now) 
     view->pitch=navClamp(view->pitch-1.6f*y*speed*view->dt,-.16f,1.15f);
 }
 
+/* 090. A mouse displacement already includes elapsed time. The same
+   gesture should turn the same angle at any frame rate or resolution.
+   Measure it against height so ultrawide screens keep the same feel. */
+static void orbitDrag(Orbit *view,int dx,int dy,int height) {
+    if (!view->active || height<=0) return;
+    float turn=3.141592654f*dx/height;
+    view->yaw=remainderf(view->yaw+turn,6.283185307f);
+    view->pitch=navClamp(view->pitch+2.35f*dy/height,-.16f,1.15f);
+    view->pan=navClamp(turn/navMax(.001f,view->dt),-6.f,6.f);
+}
+
 static NavPoint orbitDirection(float yaw,float pitch) {
     float c=cosf(pitch);
     return (NavPoint){-sinf(yaw)*c,-cosf(yaw)*c,sinf(pitch)};

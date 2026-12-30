@@ -11,16 +11,9 @@ static const Hint padHelp[]={
     {"LB/RB","Items",0},{"LT","Look",0},{"RT","Walk",0},{"R3","Crouch",0},{"Menu","Save/Load",0},
     {"L3","Sprint",0}
 };
-static const Hint mouseHelp[]={
-    {"Click","Walk",0},{"Double click","Run",0},{"Hold or right click","Actions",0},
-    {"Middle click","Sprint",0},{"Wheel","Switch target",0}
-};
 static const Hint eyeHelp[]={{"Click","Examine",0},{"Wheel","Switch target",0}};
 static const Hint handHelp[]={{"Click","Inventory",0}};
 static const Hint itemHelp[]={{"Click","Inventory",0},{"Wheel","Items",0},{"Right click","Use",0}};
-static const Hint viewHelp[]={{"Click","Examine",0},{"Right click","Look / crouch",0},
-                             {"Wheel","Switch target",0}};
-static const Hint crawlHelp[]={{"Right click","Stand up",0}};
 static const Hint aimMouse[]={{"Edges","Aim",0},{"Click","Throw",0},{"Right click","Back",0}};
 static const Hint aimKeys[]={{"Arrows","Aim",0},{"Enter","Throw",0},{"Alt","Back",0}};
 static const Hint aimPad[]={{"A","Throw",1},{"B","Back",3}};
@@ -88,9 +81,18 @@ static const char *hintKey(const Hint *hint) {
 }
 static int buildGuide(int code,int limit) {
     int mouse=dispositivo==RATON,keyboard=dispositivo==TECLADO;
+    const char *eyeKey=mouseCamera?"Hold left":"Right click";
+    Hint viewHelp[]={{"Click","Examine",0},{eyeKey,"Look / crouch",0},{"Wheel","Switch target",0}};
+    Hint crawlHelp[]={{eyeKey,"Stand up",0}};
+    Hint mouseHelp[6]={{"Click",runOnClick?"Run":"Walk",0},{"Double click",runOnClick?"Walk":"Run",0},
+                       {mouseCamera?"Hold left":"Hold or right click","Actions",0}};
+    int rows=3;
+    if (sprintEnabled) mouseHelp[rows++]=(Hint){"Middle click","Sprint",0};
+    if (focusCount==2) mouseHelp[rows++]=(Hint){"Wheel","Switch target",0};
+    if (mouseViewAvailable) mouseHelp[rows++]=(Hint){"Right drag","Camera",0};
     Hint look={"Click","Stop looking",0};
     const Hint *items=keyboard?keysHelp:mouse?(apuntando?&look:mouseHelp):padHelp;
-    int count=keyboard?10+sprintEnabled:mouse?(apuntando?1:3+sprintEnabled+(focusCount==2)):9+sprintEnabled;
+    int count=keyboard?10+sprintEnabled:mouse?(apuntando?1:rows):9+sprintEnabled;
     if (mouse && hudHover==HUD_HAND) {items=handHelp;count=1;}
     else if (mouse && hudHover) {items=eyeHelp;count=focusCount;}
     if (compactActions && mouse && hudHover==HUD_HAND) {
@@ -111,10 +113,8 @@ static int buildGuide(int code,int limit) {
     HGDIOBJ oldFont=NULL;
     WCHAR keys[11][64],words[11][64];
     for (int i=0;i<count;i++) {
-        int k=items==mouseHelp && i==3 && !sprintEnabled?4:i;
-        localized(keys[i],64,hintKey(items+k));
-        int j=(items==mouseHelp && i<2 && runOnClick)?1-i:i;
-        localized(words[i],64,items[j==i?k:j].action);
+        localized(keys[i],64,hintKey(items+i));
+        localized(words[i],64,items[i].action);
     }
     int fs=h*54/100;
     for (;;) {
@@ -154,7 +154,7 @@ static int buildGuide(int code,int limit) {
             if (items[i].face) faceKey(dc,r,items[i].face-1);
             else {
                 int running=(&items[i]==padHelp+9 && sprint.pad) ||
-                    (&items[i]==mouseHelp+3 && andando && corriendo==2) ||
+                    (&items[i]==mouseHelp+3 && sprintEnabled && andando && corriendo==2) ||
                     (&items[i]==keysHelp+10 && (GetKeyState(VK_CAPITAL)&1));
                 shape(dc,r,max(3,d/3),running?RGB(18,107,61):RGB(61,50,62),RGB(183,153,100));
                 SetTextColor(dc,RGB(255,232,175));
@@ -196,6 +196,7 @@ static void drawGuide(void) {
     if (compactActions && hudHover==HUD_HAND && CAMPO(BYTE,0x2fc)) return;
     int margin=max(5,alto/80),code=dispositivo+8*apuntando+16*hudHover+128*focusCount+512*runOnClick;
     if (inChakaraMode(juego)) code+=2048;
+    if (mouseViewAvailable) code+=16384;
     if (compactActions && hudHover) code+=4096*usableItem()+8192*!!CAMPO(BYTE,0x2fc);
     if (sprintEnabled) code+=1024*(dispositivo==TECLADO?(GetKeyState(VK_CAPITAL)&1):
                                   dispositivo==RATON?(andando && corriendo==2):sprint.pad);
