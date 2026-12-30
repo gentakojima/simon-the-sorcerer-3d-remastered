@@ -174,6 +174,9 @@ measurements and can differ on another desktop.
 
 ## Controls
 
+Mouse and controller support are experimental. Both still need work,
+especially near obstacles, doorways and changes of camera.
+
 Click, press Enter or use the lower face button to reveal the main menu.
 It stays visible until you press Esc or Back. Settings is the fifth item.
 The gold diamond shows the current selection. The original flyby keeps playing.
@@ -182,13 +185,14 @@ The gold diamond shows the current selection. The original flyby keeps playing.
 | --- | --- | --- | --- |
 | Move | Arrows | Click to run, double-click to walk by default | Left stick or D-pad |
 | Walk at reduced speed | Hold Shift | Double-click by default | Hold RT or R2 |
-| Sprint | Caps Lock | Middle-click the destination | Click the right stick to toggle |
+| Sprint | Caps Lock | Middle-click the destination | Press the left stick (L3 / LS) to toggle |
+| Orbit outdoors | — | — | Right stick in camera-relative mode |
 | Action | Enter | Action in the panel | Bottom face button |
 | Examine | X | Click the object by the eye or use the panel | Left face button |
 | Use | Alt | Use in the panel or right-click the hand frame | Right face button |
 | Cycle items | Shift+C or C | Scroll over the hand frame | LB or RB |
 | Look around | Tab and arrows | Right-click the eye, choose Look, move the pointer and click to finish | Hold LT or L2 and move a stick |
-| Crouch | Z | Right-click the eye, then choose Crouch | Click the left stick |
+| Crouch or stand up | Z | Right-click the eye, then choose Crouch | Press the right stick (R3 / RS) |
 | Inventory | Space | Click the hand frame | Top face button |
 | Saved games | Esc | Open Inventory and select Saves | Start or Options |
 | Dialogue history | H | Hold the middle button during play or tap it during dialogue | Use the book tabs |
@@ -207,15 +211,29 @@ Choose **Movement** on the **Options** tab of the book.
 toward that side of the screen. On a camera cut, keep holding the same
 direction to carry on along the original path. Release it or change the
 stick angle by at least 22.5° to follow the new view. **Tank** restores
-the original turn and forward/back controls. Both modes use the game's
-normal walking and running speeds.
+the original turn and forward/back controls.
 
-The right stick gently turns the shoulder camera in free play and springs
-back when released. Fixed views, conversations and scripted cameras keep
-their own framing. Use the left trigger to enter first person.
+With mod 082 and camera-relative movement, use the right stick to orbit
+Simon in the outdoor areas around the temple and in the open world.
+The view keeps its heading when you release the stick. The left stick
+follows the view as you pan. The camera moves closer and rises when an
+obstacle blocks the view. Other playable shoulder shots retain the small
+temporary pan from 069. Fixed shots, conversations and scripted cameras
+keep their own framing. Hold the left trigger for first person.
 
-Sprint uses the game's own Caps Lock speed. R3 (RS on Xbox) toggles sprint
-for this session. Hold the right trigger to walk. A middle-click starts
+With mod 083, the left stick and D-pad turn Simon instantly in
+camera-relative mode. Tilt the stick gently to walk and further to run.
+At full tilt the running animation and stride are about 10% faster.
+Hold the right trigger to walk. The D-pad retains digital speed control.
+
+Mod 085 helps with wall collisions on a keyboard or controller. Approach
+a wall diagonally to follow its edge. Simon brakes on a head-on approach.
+In camera-relative mode he resumes your original heading after the wall
+ends. In tank mode he keeps facing along the wall until you turn.
+Mouse routes use their own pathfinding.
+
+L3 (LS on Xbox) toggles sprint for this session. R3 (RS on Xbox)
+lets Simon crouch or stand up. A middle-click starts
 one sprint route and slows Simon down near the destination. Holding the
 middle button for 430 ms opens History instead. These controls leave
 the keyboard's Caps Lock state alone.
@@ -287,6 +305,12 @@ bottom face button confirms. Use Back, right-click, Esc or the right face
 button to return to the current booth. A blue marker moves across the new
 map throughout the trip.
 
+Mod 084 shortens entry and exit. It speeds up the telephone animations
+and trims redundant turns and the black screen on arrival. The map and
+normal gameplay keep their own timing. Scene skipping is blocked during
+the phone sequence, even if you hold the action button. To restore the
+longer sequences, run `python3 -B mods/remastered.py 084 revert`.
+
 Use the Chakara to enter aiming mode. Move the pointer near a screen edge
 to aim, click to throw and right-click to leave. Arrow keys, Enter and Alt
 work as before. The hand uses the game's own 3D model and follows the head
@@ -296,8 +320,8 @@ camera. The native throw still controls timing, range and collisions.
 
 Tap the left button, Enter or the lower face button to advance one spoken
 line. With 040, hold for 1.25 seconds to fast-forward until the next decision
-or playable section. A gold ring fills clockwise next to **Skip** in the
-selected language. Release before it fills to cancel the full-scene skip.
+or playable section. After 300 ms a gold ring appears next to **Skip** in
+the selected language. Release before it fills to cancel the full-scene skip.
 A line already advanced by the initial tap remains in History. The introduction
 is enabled by default. The script keeps
 its resource dependencies and cleanup steps. Gameplay hints and the action
@@ -327,7 +351,7 @@ during dialogue or on the title screen.
 - **History** opens on the latest spread. Use Older and Newer to browse
   the conversation.
 - **Options** saves changes when you close the book. An asterisk marks each
-  setting that requires a restart. The desktop window saves for the next launch.
+  setting that requires a restart.
 
 | When changes from the book take effect | Settings |
 | --- | --- |
@@ -464,9 +488,13 @@ Use the in-game book for preferences on both platforms.
 | 076 | Restores detail to the flyby and forest ravine rock walls. |
 | 077 | Selects a more precise depth buffer where supported, reducing waterfall and rock flicker. |
 | 078 | Redraws both travel maps with new markers, readable names and scaled input. |
-| 079 | Adds sprint on middle-click and R3. |
+| 079 | Adds sprint on middle-click and L3. R3 crouches or stands up. |
 | 080 | Shows Simon's raised hand while aiming and catching the Chakara. |
 | 081 | Adds a short action list, view controls on the eye and item shortcuts on the hand. Uses 014, 041 and 043. |
+| 082 | Gives the right stick independent control of the outdoor camera. Uses 056 with a controller. |
+| 083 | Adds instant steering and analog walking and running. Uses 056 with a controller. |
+| 084 | Shortens telephone box entrances and exits in the forest and city. |
+| 085 | Guides keyboard and controller movement along walls and brakes at a head-on approach. |
 
 To prepare without launching, run `./steam.sh --install-only` for Steam or
 `./gog.sh "/path/to/game" --install-only` for GOG. The Windows equivalents
@@ -482,8 +510,7 @@ restores the individual choices. Only the original development shortcut
 ## Files and reproducibility
 
 `Remastered.json` stores each copy's options. The launcher merges changed
-book values from `LibroRemastered.ini` on exit or on the next launch. Mod 005
-and the loading options use the same verified installers as the desktop window.
+book values from `LibroRemastered.ini` on exit or on the next launch.
 Backups are under `originales` beside each game directory.
 
 The launcher builds `SimonPlus.exe`, `SimonMod.txt` and the selected resources
@@ -505,6 +532,8 @@ triggers rollback. If the OS cannot restore a file, keep any
 [Skip indicator](recursos/plus/skip_ring.h)
 
 [Camera controls](recursos/plus/camera_motion.h) · [Boulder timing](recursos/plus/boulder.h) ·
+[Outdoor camera](recursos/plus/orbit.h) · [Analog movement](recursos/plus/analog.h) ·
+[Wall sliding](recursos/plus/wall_slide.h) · [Telephone boxes](recursos/plus/booths.h) ·
 [Eye camera](recursos/plus/eye_camera.h) ·
 [New artwork, prompts and build instructions](recursos/plus/Art.md)
 

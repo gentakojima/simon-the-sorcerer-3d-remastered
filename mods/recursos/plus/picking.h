@@ -1,8 +1,7 @@
 /* Mouse picking for mod 023 and the optional final turn in mod 035.
    Everything here is in world space. Keep the point on the visible
    surface separate from the position Simon's feet can reach. */
-#include <math.h>
-typedef struct {float x,y,z;} NavPoint;
+#include "scene_math.h"
 /* The stored frustum is the unzoomed one. NiCamera multiplies both
    projection rows by the current zoom, including after loading a game. */
 static float pickScale(float zoom) {
@@ -14,14 +13,6 @@ static inline void screenRay(float *ray,const float *c,const float *fr,float zoo
     float v=(fr[2]+(fr[3]-fr[2])*y)*scale;
     for (int i=0;i<3;i++) ray[i]=c[3+i]+c[6+i]*v+c[9+i]*u;
 }
-static float navMin(float x,float y) {return x<y?x:y;}
-static float navMax(float x,float y) {return x>y?x:y;}
-static float navClamp(float n,float a,float b) {return navMin(navMax(n,a),b);}
-static int navFinite(NavPoint p) {
-    return isfinite(p.x) && isfinite(p.y) && isfinite(p.z) &&
-           fabsf(p.x)<1.e7f && fabsf(p.y)<1.e7f && fabsf(p.z)<1.e7f;
-}
-
 enum { FLOOR_MESH, WALL_MESH, ACTION_MESH };
 typedef struct { NavPoint point,normal,focus; float t,range; } NavHit;
 typedef struct {
@@ -31,18 +22,6 @@ typedef struct {
     NavHit hit[3];
 } NavPicker;
 
-static NavPoint minusPoint(NavPoint a,NavPoint b) {
-    return (NavPoint){a.x-b.x,a.y-b.y,a.z-b.z};
-}
-static float dotPoint(NavPoint a,NavPoint b) {
-    return a.x*b.x+a.y*b.y+a.z*b.z;
-}
-static NavPoint crossPoint(NavPoint a,NavPoint b) {
-    return (NavPoint){a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};
-}
-static NavPoint offsetPoint(NavPoint a,NavPoint b,float t) {
-    return (NavPoint){a.x+b.x*t,a.y+b.y*t,a.z+b.z*t};
-}
 static NavPoint flatUnit(NavPoint p) {
     float n=sqrtf(p.x*p.x+p.y*p.y);
     return n>.0001f?(NavPoint){p.x/n,p.y/n,0}:(NavPoint){0};

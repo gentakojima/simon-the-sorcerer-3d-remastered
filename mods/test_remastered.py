@@ -1,4 +1,4 @@
-"""Isolated round-trip and binary compatibility tests for mods 008–081."""
+"""Isolated round-trip and binary compatibility tests for mods 008–085."""
 from pathlib import Path
 import hashlib
 import json
@@ -448,6 +448,38 @@ class Remastered(unittest.TestCase):
 
 
 class Standalone(unittest.TestCase):
+    def test_controller_upgrades_keep_manual_preferences(self):
+        cfg=plus.validar_opciones({"journal":True,"camera_controls":False})
+        self.assertFalse(cfg["camera_controls"])
+        features=("free_camera","analog_movement","fast_booths","wall_slide")
+        self.assertTrue(all(cfg[k] for k in features))
+        cfg=plus.validar_opciones({"journal":True,**dict.fromkeys(features,False)})
+        self.assertFalse(any(cfg[k] for k in features))
+        self.assertFalse(any(plus.INICIAL[k] for k in features))
+
+    def test_analog_callback_fits_between_book_labels_and_travel_input(self):
+        for analog in (False,True):
+            exe=bytearray(0x1ba000)
+            struct.pack_into("<I",exe,0x278,0xc746c)
+            original=bytes.fromhex("8b 85 2c 07 00 00")
+            exe[0x2c7b1:0x2c7b7]=original
+            exe[0x1b9fbf]=exe[0x1b9fe1]=0x55
+            plus.movement_input(exe,analog)
+            hook=exe[0x1b9fc0:0x1b9fe1]
+            self.assertEqual(len(exe),0x1ba000)
+            self.assertEqual(exe[0x1b9fbf],0x55)
+            self.assertEqual(exe[0x1b9fe1],0x55)
+            self.assertTrue(hook.endswith(b"\x61"+original+b"\xc3"))
+            if analog:
+                # The null callback jumps to POPAD. The third argument
+                # points at saved EBX, 0xa4 bytes before the input buffer.
+                self.assertEqual(10+hook[9],25)
+                self.assertEqual(hook[10:25],bytes.fromhex("8d54241052558d92a400000052ffd0"))
+            else:
+                self.assertEqual(9+hook[8],26)
+            with self.assertRaises(ValueError):
+                plus.movement_input(exe,analog)
+
     def test_travel_maps(self):
         for name,size in (("TravelCity",(1448,1086)),("TravelForest",(1448,1086)),
                           ("TravelDesk",(1914,822))):
@@ -595,7 +627,7 @@ class Standalone(unittest.TestCase):
     @unittest.skipUnless(shutil.which("cc"),"No native C compiler")
     def test_geometry_picking_navigation_and_hud(self):
         for test in ("test_picking","test_navigation","test_hud","test_camera_motion","test_boulder",
-                     "test_depth","test_travel","test_chakara","test_actions"):
+                     "test_depth","test_travel","test_chakara","test_actions","test_orbit","test_wall_slide"):
             with self.subTest(test=test):
                 binary=self.juego/test
                 subprocess.run(["cc","-std=c11","-O2","-Wall","-Wextra","-Werror",

@@ -3,7 +3,51 @@
 #include <stddef.h>
 #include "recursos/plus/travel_layout.h"
 #include "recursos/plus/sprint.h"
+#ifndef _WIN32
+#include <strings.h>
+#define stricmp strcasecmp
+#define strnicmp strncasecmp
+#endif
+#include "recursos/plus/booth_timing.h"
+static void boothTests(void) {
+    assert(boothTask("Z2PHONEBOXSEQUENCEENTER")==BOOTH_DOOR);
+    assert(boothTask("Z2PhoneBoxSequenceExit.txt")==BOOTH_EXIT);
+    assert(boothTask("Z3ActionPhoneBox")==BOOTH_DOOR);
+    assert(boothTask("Z3_ExitTelephoneBox")==BOOTH_DOOR);
+    assert(boothTask("Z2CHEESYSIMONSPIN2")==BOOTH_SPIN);
+    assert(!boothTask(NULL) && !boothTask("Z2EXAMINEPHONEBOX"));
+    assert(!boothTask("Z2CULLPHONEGENERIC") && !boothTask("Z2CHEESYSIMONSPIN3"));
+    BoothTiming b={0};
+    float time=1,deadline=16000;
+    short turn=1;
+    boothTiming(&b,BOOTH_EXIT,1600,&time,&deadline,&turn);
+    assert(time==.2f && turn==1 && deadline==4000);
+    boothTiming(&b,BOOTH_SPIN,5000,&time,NULL,&turn);
+    assert(turn==3);
+    turn=4;
+    boothTiming(&b,BOOTH_SPIN,6000,&time,NULL,&turn);
+    assert(turn==4);
+    turn=7;
+    boothTiming(&b,BOOTH_SPIN,15400,&time,NULL,&turn);
+    assert(turn==7);
+    boothTiming(&b,BOOTH_SPIN,15601,&time,NULL,&turn);
+    assert(turn==9);
+    turn=10;
+    boothTiming(&b,BOOTH_SPIN,16200,&time,NULL,&turn);
+    assert(turn==10);
+    boothTiming(&b,BOOTH_MAP,17100,&time,NULL,NULL);
+    assert(time==1 && !b.fadeStart);
+    boothTiming(&b,BOOTH_DOOR,18000,&time,NULL,NULL);
+    assert(time==.2f);
+    boothTiming(&b,BOOTH_OFF,18200,&time,NULL,NULL);
+    assert(time==1);
+    boothTiming(&b,BOOTH_DOOR,19000,&time,NULL,NULL);
+    time=.6f;
+    boothTiming(&b,BOOTH_OFF,19500,&time,NULL,NULL);
+    assert(time==.6f);
+}
 int main(void) {
+    boothTests();
     const int screens[][2]={{640,480},{800,600},{1024,768},{1280,720},{1920,1080},
                             {3440,1440},{3840,2160},{5120,1440},{1280,1024}};
     for (size_t s=0;s<sizeof screens/sizeof screens[0];s++) {

@@ -38,8 +38,10 @@ static BYTE *juego;
 static int cameraClip,peekEnabled;
 static CameraPeek peek;
 static BYTE *peekView;
-static float restView[9],displayedView[9];
+static float restView[12],displayedView[12];
 static int canPeek(BYTE *game,BYTE *cam);
+static int placeOutdoorView(BYTE *game,BYTE *cam,float *transform);
+static int freeCamera;
 static void refreshView(BYTE *cam) {
     if (*(DWORD*)cam==0x5bb7f8 && *(int*)(cam+0x20)>0) {
         void (__attribute__((thiscall)) *refresh)(BYTE*)=(void*)0x4ac240;
@@ -57,22 +59,23 @@ static void WINAPI beforeCamera(BYTE *cam) {
     if (viewport[0]!=0 || viewport[1]!=1 || viewport[2]!=1 || viewport[3]!=0) return;
     if (cameraClip) fitWorldCamera(cam);
     if (chakaraEnabled) readyChakara(game,cam);
-    if (!peekView && (peek.x || peek.y) && canPeek(game,cam)) {
-        float *rotation=(float*)(cam+0x3c);
-        memcpy(restView,rotation,sizeof restView);
-        if (rotateView(&peek,rotation)) {
+    if (!peekView && (freeCamera || peek.x || peek.y)) {
+        float *transform=(float*)(cam+0x30);
+        memcpy(restView,transform,sizeof restView);
+        if (placeOutdoorView(game,cam,transform) ||
+            ((peek.x || peek.y) && canPeek(game,cam) && rotateView(&peek,transform+3))) {
             peekView=cam;
-            memcpy(displayedView,rotation,sizeof displayedView);
+            memcpy(displayedView,transform,sizeof displayedView);
             refreshView(cam);
         }
     }
 }
 static void restoreView(void) {
     /* A camera cut may replace the entire scene. Only touch the same
-       live shoulder camera, and never undo a new scripted rotation. */
+       live shoulder camera, and never undo a new scripted transform. */
     if (peekView && juego && CAMPO(BYTE*,0x4ec)==peekView &&
-        !memcmp(peekView+0x3c,displayedView,sizeof displayedView)) {
-        memcpy(peekView+0x3c,restView,sizeof restView);
+        !memcmp(peekView+0x30,displayedView,sizeof displayedView)) {
+        memcpy(peekView+0x30,restView,sizeof restView);
         refreshView(peekView);
     }
     peekView=NULL;
@@ -254,12 +257,14 @@ HRESULT WINAPI SimonCreate(GUID *id,IDirectDraw **r,IUnknown *u) {
     if (SUCCEEDED(h) && (*r)->lpVtbl!=&inicial.v) {
         selectTempleModel();
         deepBuffer=opcion("SIMON_DEPTH_BUFFER");
-        if ((opcion("SIMON_CAMERA_CLIP") || opcion("SIMON_CAMERA_PEEK") || opcion("SIMON_CHAKARA"))
+        if ((opcion("SIMON_CAMERA_CLIP") || opcion("SIMON_CAMERA_PEEK") ||
+             opcion("SIMON_FREE_CAMERA") || opcion("SIMON_CHAKARA"))
             && *(BYTE*)0x4a691f==0xe8 &&
             *(int*)0x4a6920==0x5b9e38-0x4a6924 &&
             !memcmp((void*)0x5b9e38,"\x60\xa1\x74\x04\x69\x00",6)) {
             cameraClip=opcion("SIMON_CAMERA_CLIP");
             peekEnabled=opcion("SIMON_CAMERA_PEEK");
+            freeCamera=opcion("SIMON_FREE_CAMERA");
             chakaraEnabled=opcion("SIMON_CHAKARA");
             *(void (WINAPI **)(BYTE*))0x690474=beforeCamera;
         }

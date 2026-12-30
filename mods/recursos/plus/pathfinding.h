@@ -7,6 +7,13 @@ typedef struct {
     int score,cost,previous,heap;
 } NavCell;
 #include "picking.h"
+/* Both mouse picking and the outdoor camera read the live collision
+   registries. Keep the traversal budget and destination separate. */
+typedef struct {
+    int visited,triangles,exhausted;
+    void (*face)(void*,NavPoint,NavPoint,NavPoint,int);
+    void *context;
+} SceneGeometry;
 typedef struct {
     NavPoint middle,through;
     float width,depth,side;
@@ -15,7 +22,8 @@ enum { MAX_PASSAGES=48 };
 typedef struct {
     NavCell cell[NAV_CAPACITY];
     int heap[NAV_CAPACITY+1],length;
-    int chain[NAV_CAPACITY],visited,triangles,exhausted;
+    int chain[NAV_CAPACITY];
+    SceneGeometry scene;
     NavPoint start,goal;
     NavPicker pick,nearby[PICK_EXTRA];
     Passage passages[MAX_PASSAGES];
@@ -72,21 +80,6 @@ static int insideTriangle(float x,float y,NavPoint a,NavPoint b,NavPoint c,float
     float u=((x-a.x)*(c.y-a.y)-(y-a.y)*(c.x-a.x))/det;
     float v=((y-a.y)*(b.x-a.x)-(x-a.x)*(b.y-a.y))/det;
     return u>=-.0001f && v>=-.0001f && u+v<=1.0001f;
-}
-/* The XY footprint of a whole triangle can close the gap below a lintel.
-   Clip to the vertical span occupied by Simon before computing clearance.
-   A triangle clipped at two heights has at most five vertices. */
-static int clipHeight(NavPoint *out,const NavPoint *in,int count,float z,int above) {
-    int n=0;
-    NavPoint a=in[count-1];
-    for (int i=0;i<count;i++) {
-        NavPoint b=in[i];
-        int keepA=above?a.z>=z:a.z<=z,keepB=above?b.z>=z:b.z<=z;
-        if (keepA!=keepB) out[n++]=offsetPoint(a,minusPoint(b,a),(z-a.z)/(b.z-a.z));
-        if (keepB) out[n++]=b;
-        a=b;
-    }
-    return n;
 }
 static float wallDistance(float x,float y,float floor,NavPoint a,NavPoint b,NavPoint c) {
     NavPoint tri[]={a,b,c},lower[4],poly[5];
@@ -179,15 +172,15 @@ static NavPoint worldPosition(const float *m,const float *p) {
                       m[1]+m[12]*(m[6]*p[0]+m[7]*p[1]+m[8]*p[2]),
                       m[2]+m[12]*(m[9]*p[0]+m[10]*p[1]+m[11]*p[2])};
 }
-static void geometry(BYTE *node,int wall,int depth) {
-    if (!node || nav->exhausted) return;
-    if (depth>32 || ++nav->visited>30000) {nav->exhausted=1;return;}
+static void geometry(SceneGeometry *scene,BYTE *node,int wall,int depth) {
+    if (!node || scene->exhausted) return;
+    if (depth>32 || ++scene->visited>30000) {scene->exhausted=1;return;}
     DWORD type=*(DWORD*)node;
     if (type==0x5bba70 || type==0x5bd040) {
         BYTE **kids=*(BYTE***)(node+0x84);
         unsigned count=*(unsigned*)(node+0x8c);
         if (!kids || count>8192) return;
-        for (unsigned i=0;i<count && !nav->exhausted;i++) geometry(kids[i],wall,depth+1);
+        for (unsigned i=0;i<count && !scene->exhausted;i++) geometry(scene,kids[i],wall,depth+1);
     } else if (type==0x5bbbe4) {
         BYTE *world=*(BYTE**)(node+0x10);
         int nv=*(WORD*)(node+0x80),ni=*(WORD*)(node+0xb4);
@@ -196,19 +189,25 @@ static void geometry(BYTE *node,int wall,int depth) {
         if (!world || !v || !idx || ni%3 || !nv || !ni) return;
         const float *m=(const float*)(world+8);
         for (int i=0;i<ni;i+=3) {
-            if (++nav->triangles>240000) {nav->exhausted=1;return;}
+            if (++scene->triangles>240000) {scene->exhausted=1;return;}
             if (idx[i]>=nv || idx[i+1]>=nv || idx[i+2]>=nv) continue;
-            rasterTriangle(worldPosition(m,v+idx[i]*3),worldPosition(m,v+idx[i+1]*3),
-                           worldPosition(m,v+idx[i+2]*3),wall);
+            scene->face(scene->context,worldPosition(m,v+idx[i]*3),worldPosition(m,v+idx[i+1]*3),
+                        worldPosition(m,v+idx[i+2]*3),wall);
         }
     }
 }
-static void collisionMap(int wall) {
-    BYTE *registry=CAMPO(BYTE*,wall?0x608:0x610);
+static void visitRegistry(SceneGeometry *scene,BYTE *registry,int wall) {
     if (!registry) return;
     BYTE **entry=(BYTE**)(registry+0x2c);
-    for (int i=0;entry && !nav->exhausted && i<4096;i++,entry=(BYTE**)entry[1])
-        geometry(entry[0],wall,0);
+    for (int i=0;entry && !scene->exhausted && i<4096;i++,entry=(BYTE**)entry[1])
+        geometry(scene,entry[0],wall,0);
+}
+static void routeFace(void *context,NavPoint a,NavPoint b,NavPoint c,int wall) {
+    (void)context;
+    rasterTriangle(a,b,c,wall);
+}
+static void collisionMap(int wall) {
+    visitRegistry(&nav->scene,CAMPO(BYTE*,wall?0x608:0x610),wall);
 }
 
 /* The script engine registers interactive nodes as objects become
@@ -216,7 +215,7 @@ static void collisionMap(int wall) {
    across an animation, a door opening, or a change of scene. */
 static void pickObjects(void) {
     BYTE **entry=(BYTE**)(juego+0x2644);
-    for (int i=0;entry && !nav->exhausted && i<4096;i++,entry=(BYTE**)entry[1]) {
+    for (int i=0;entry && !nav->scene.exhausted && i<4096;i++,entry=(BYTE**)entry[1]) {
         BYTE *ctrl=*entry;
         if (!ctrl || !ctrl[0x10]) continue;
         BYTE *node=*(BYTE**)ctrl;
@@ -238,7 +237,7 @@ static void pickObjects(void) {
             nav->nearby[j].focus=focus;
             nav->nearby[j].range=nav->pick.range;
         }
-        geometry(node,ACTION_MESH,0);
+        geometry(&nav->scene,node,ACTION_MESH,0);
     }
 }
 
@@ -419,7 +418,8 @@ static int planRoute(const float *start,const float *eye,const float *ray) {
     if (!usePaths) return -1;
     if (!nav) nav=malloc(sizeof *nav);
     if (!nav) return -1;
-    nav->visited=nav->triangles=nav->length=nav->exhausted=nav->count=0;
+    nav->scene=(SceneGeometry){.face=routeFace};
+    nav->length=nav->count=0;
     nav->start=(NavPoint){start[0],start[1],start[2]};
     nav->goal=route.goal;
     if (!navFinite(nav->goal) || !navFinite(nav->start)) return 0;
@@ -442,11 +442,11 @@ static int planRoute(const float *start,const float *eye,const float *ray) {
         if (faceTargets) pickObjects();
         hit=pickVisible(&nav->pick,nav->assist?nav->nearby:NULL,nav->start,&route.target);
         nav->scan=nav->pick.enabled=nav->assist=0;
-        if (nav->exhausted || (!hit && !nav->count)) return 0;
+        if (nav->scene.exhausted || (!hit && !nav->count)) return 0;
         if (hit) nav->goal=route.target.goal;
         else nav->goal=nav->passages[0].middle;
         if (!navFinite(nav->goal)) return 0;
-        nav->visited=nav->triangles=0;
+        nav->scene.visited=nav->scene.triangles=0;
     }
     routeGrid(nav->start,nav->goal);
     for (int k=0;k<grid.w*grid.h;k++) nav->cell[k]=(NavCell){.z=INFINITY,.clearance=1.e7f};
@@ -462,7 +462,7 @@ static int planRoute(const float *start,const float *eye,const float *ray) {
         if (!pickPassage(&route.target) && !hit) return 0;
         route.goal=nav->goal=route.target.goal;
     }
-    if (nav->exhausted) return 0;
+    if (nav->scene.exhausted) return 0;
     nav->pick.enabled=nav->assist=0;
     for (int i=0;i<route.attempts;i++) {
         NavPoint b=route.blocks[i];

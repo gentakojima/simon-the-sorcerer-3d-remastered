@@ -317,7 +317,7 @@ def localize_book(exe, lang):
     struct.pack_into("<I",exe,0x228,max(pos-0x1000,struct.unpack_from("<I",exe,0x228)[0]))
 
 
-def movement_input(exe):
+def movement_input(exe, analog=False):
     """Offer the adapter the movement keys in the game's local input buffer.
 
     Only the normal movement branch reaches this site, after the look,
@@ -326,13 +326,23 @@ def movement_input(exe):
     """
     site,pos=0x2c7b1,0x1b9fc0
     original=bytes.fromhex("8b 85 2c 07 00 00")
-    invoke=bytes.fromhex(
-        "60 8d 84 24 b4 00 00 00 "   # keyboard state at original ESP+0x90
-        "55 50 ff 15 6c 04 69 00 61") # stdcall(keys, this)
-    code=bytes.fromhex("83 3d 6c 04 69 00 00 74")+bytes([len(invoke)])+invoke+original+b"\xc3"
+    if analog:
+        # BL holds the native walk request, sampled before the direction
+        # keys. Pass the saved byte so POPAD applies it for this step only.
+        invoke=bytes.fromhex(
+            "8d 54 24 10 52 55 "     # &saved EBX, this
+            "8d 92 a4 00 00 00 52 "  # keyboard at saved EBX + 0xa4
+            "ff d0")                 # stdcall(keys, this, walk)
+        code=bytes.fromhex("60 a1 6c 04 69 00 85 c0 74")+bytes([len(invoke)])+invoke+b"\x61"
+    else:
+        invoke=bytes.fromhex(
+            "60 8d 84 24 b4 00 00 00 "   # keyboard state at original ESP+0x90
+            "55 50 ff 15 6c 04 69 00 61") # stdcall(keys, this)
+        code=bytes.fromhex("83 3d 6c 04 69 00 00 74")+bytes([len(invoke)])+invoke
+    code+=original+b"\xc3"
     end=pos+len(code)
     if (struct.unpack_from("<I",exe,0x278)[0] not in (0xc7460,0xc7461,0xc746c)
-            or exe[site:site+6]!=original or end>0x1ba000 or any(exe[pos:end])):
+            or exe[site:site+6]!=original or end>0x1b9fe1 or any(exe[pos:end])):
         raise ValueError("Unexpected movement input layout")
     struct.pack_into("<I",exe,0x278,0xc7470)
     exe[pos:end]=code
@@ -463,12 +473,13 @@ def variante(original, medida, opciones, cargar):
         skip_audio(exe)
     if opciones.get("history") or opciones.get("skip"):
         observe_dialogue(exe)
-    if opciones.get("camera_controls") or opciones.get("libro") or opciones.get("journal") or opciones.get("sprint"):
-        movement_input(exe)
+    if (opciones.get("camera_controls") or opciones.get("libro") or opciones.get("journal")
+            or opciones.get("sprint") or opciones.get("analog_movement") or opciones.get("wall_slide")):
+        movement_input(exe, opciones.get("analog_movement"))
     if opciones.get("chapter_one") or opciones.get("chapter_cards"):
         chapter_progress(exe)
     if (opciones.get("camera_clip") or opciones.get("camera_peek")
-            or opciones.get("chakara")) and opciones["adaptador"]:
+            or opciones.get("free_camera") or opciones.get("chakara")) and opciones["adaptador"]:
         camera_clipping(exe)
     if opciones.get("travel_map") and opciones["adaptador"]:
         travel_input(exe)
@@ -986,7 +997,9 @@ def preparar(juego, medida, opciones):
             or opciones.get("chapter_cards") or opciones.get("depth_buffer") or opciones.get("travel_map")
             or opciones.get("sprint") or opciones.get("chakara") or opciones.get("compact_actions")
             or opciones.get("slower_boulder") or opciones.get("eye_camera")
-            or opciones.get("camera_clip") or opciones.get("camera_peek")):
+            or opciones.get("camera_clip") or opciones.get("camera_peek")
+            or opciones.get("free_camera") or opciones.get("analog_movement")
+            or opciones.get("fast_booths") or opciones.get("wall_slide")):
         opciones["adaptador"] = True
     exe = variante(original, medida, opciones, custom_data)
     archivo = juego / "SimonMod.txt"
@@ -1111,7 +1124,8 @@ CLAVES = {8: "hd", 9: "completa", 10: "guia", 11: "salir", 12: "partidas",
           67: "tree_stairs", 68: "judas_hut", 69: "camera_peek", 70: "chapter_cards",
           71: "way_signs", 72: "chamber_es", 73: "tower_sky", 74: "village_huts",
           75: "church_walls", 76: "ravine_rock", 77: "depth_buffer", 78: "travel_map",
-          79: "sprint", 80: "chakara", 81: "compact_actions"}
+          79: "sprint", 80: "chakara", 81: "compact_actions", 82: "free_camera",
+          83: "analog_movement", 84: "fast_booths", 85: "wall_slide"}
 INICIAL = {**dict.fromkeys(CLAVES.values(), False), "resolucion": "1280x720",
            "perfil": "auto", "silencio": False, "mando": True, "fps": False, "fps_limit": 60,
            "subtitle_size": "large", "subtitle_background": "dark", "hd_textures": True}
@@ -1343,7 +1357,8 @@ def lanzar(juego, original, prueba=False):
                   "camera_controls", "chapter_one", "publisher_emblem", "slower_boulder", "eye_camera",
                   "camera_clip", "tree_floor", "temple_grounds", "simon_faces", "simon_outfit",
                   "tree_stairs", "judas_hut", "camera_peek", "chapter_cards", "way_signs", "village_huts",
-                  "ravine_rock", "depth_buffer", "travel_map", "sprint", "chakara", "compact_actions"):
+                  "ravine_rock", "depth_buffer", "travel_map", "sprint", "chakara", "compact_actions",
+                  "free_camera", "analog_movement", "fast_booths", "wall_slide"):
         os.environ["SIMON_"+clave.upper()] = str(int(active[clave]))
     os.environ["SIMON_CHAMBER_ES"] = str(int(active["chamber_es"] and language(juego)=="es"))
     os.environ["SIMON_LOAD_SILENCE"] = str(int(cfg["load_silence"] and cfg["silencio"]))

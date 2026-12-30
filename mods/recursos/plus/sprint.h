@@ -1,4 +1,4 @@
-/* 079. R3 latches for this controller session. RT is still the walk
+/* 079. L3 latches for this controller session. RT is still the walk
    modifier. Do not treat a held stick on connect or refocus as a press. */
 #include <stdint.h>
 typedef struct { int pad,armed,moving,walk,middle,pending; uint32_t since; } SprintInput;

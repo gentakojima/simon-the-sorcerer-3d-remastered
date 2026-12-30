@@ -7,7 +7,7 @@ static struct {
     BYTE *owner;
 } skip;
 static int skipRing;
-enum { RING_HOLD_MS=1250, ORIGINAL_HOLD_MS=500 };
+enum { RING_DELAY_MS=300, RING_HOLD_MS=1250, ORIGINAL_HOLD_MS=500 };
 static DWORD holdDuration(void) {
     return skipRing ? RING_HOLD_MS : ORIGINAL_HOLD_MS;
 }
@@ -97,10 +97,10 @@ static void skipInput(void) {
 }
 #include "skip_ring.h"
 static void skipStatus(void) {
-    if (!skip.fast && (!skip.down || ahora-skip.down<(skipRing?100u:160u))) return;
+    if (!skip.fast && (!skip.down || ahora-skip.down<(skipRing?RING_DELAY_MS:160u))) return;
     if (libro || menu || !canSkip) return;
     if (skipRing && !skip.fast) {
-        drawSkipRing((float)(ahora-skip.down)/holdDuration());
+        drawSkipRing((float)(ahora-skip.down-RING_DELAY_MS)/(RING_HOLD_MS-RING_DELAY_MS));
         return;
     }
     DDBLTFX fx={0};fx.dwSize=sizeof fx;

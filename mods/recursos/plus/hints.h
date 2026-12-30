@@ -8,8 +8,8 @@ static const Hint keysHelp[]={
 };
 static const Hint padHelp[]={
     {"A","Action",1},{"X","Examine",2},{"B","Use",3},{"Y","Inventory",4},
-    {"LB/RB","Items",0},{"LT","Look",0},{"RT","Walk",0},{"L3","Crouch",0},{"Menu","Save/Load",0},
-    {"R3","Sprint",0}
+    {"LB/RB","Items",0},{"LT","Look",0},{"RT","Walk",0},{"R3","Crouch",0},{"Menu","Save/Load",0},
+    {"L3","Sprint",0}
 };
 static const Hint mouseHelp[]={
     {"Click","Walk",0},{"Double click","Run",0},{"Hold or right click","Actions",0},
@@ -69,8 +69,8 @@ static void faceKey(HDC dc,RECT r,int index) {
 }
 static const char *hintKey(const Hint *hint) {
     if (dispositivo==XBOX) {
-        if (hint==padHelp+7) return "LS";
-        if (hint==padHelp+9) return "RS";
+        if (hint==padHelp+7) return "RS";
+        if (hint==padHelp+9) return "LS";
     }
     if (dispositivo==SONY) {
         if (hint==padHelp+4) return "L1/R1";

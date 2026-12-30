@@ -2,8 +2,58 @@
 #include <stddef.h>
 #include "recursos/plus/camera_motion.h"
 #include "recursos/plus/camera_peek.h"
+#include "recursos/plus/analog.h"
 static int closeTo(float x,float y) {return fabsf(x-y)<.0001f;}
+static void analogStick(void) {
+    assert(!analogEngaged(5600,5600,0) && analogEngaged(5700,5700,0));
+    assert(!analogEngaged(7900,0,0) && analogEngaged(7900,0,1));
+    assert(!analogEngaged(0,-6700,1) && analogEngaged(-32768,-32768,0));
+    StickGait g={0};
+    float previous=0;
+    for (int r=8000;r<=32000;r+=100) {
+        float speed=stickSpeed(&g,r,0,0);
+        assert(speed>previous && g.running==(r>=20900));
+        previous=speed;
+    }
+    assert(closeTo(previous,1.10f));
+    assert(closeTo(stickSpeed(&g,-32768,32767,0),previous));
+    stickSpeed(&g,0,18400,0);
+    assert(g.running);
+    stickSpeed(&g,0,18200,0);
+    assert(!g.running);
+    stickSpeed(&g,20000,0,0);
+    assert(!g.running);
+    float full=stickSpeed(&g,32500,0,1);
+    assert(!g.running && closeTo(gaitRate(GAIT_WALK,full,1),1));
+    assert(closeTo(gaitRate(GAIT_WALK,.3f,0),.9f));
+    assert(closeTo(gaitRate(GAIT_RUN,full,0),1.10f));
+    assert(closeTo(gaitRate(GAIT_OTHER,full,0),1));
+    assert(gaitFrame(2480,160,4640,9600,3520)==11360);
+    assert(gaitFrame(11360,9600,3520,160,4640)==2480);
+    assert(gaitFrame(13120,9600,3520,160,4640)==160);
+    assert(gaitFrame(5000,160,4640,9600,3520)<0);
+    assert(gaitFrame(160,160,0,9600,3520)<0);
+    /* A large single-precision game clock must still preserve the
+       accumulated change in cadence, regardless of the frame limit. */
+    const int fps[]={30,45,60,100,230,400};
+    for (unsigned j=0;j<sizeof fps/sizeof *fps;j++) {
+        g=(StickGait){0};
+        const float base=18000000.f;
+        float start=base-1000;
+        for (int i=0;i<=fps[j];i++) {
+            float now=base+(float)i*4800/fps[j];
+            start=gaitStart(&g,now,start,GAIT_RUN,1.10f);
+        }
+        assert(fabsf(start-(base-1480))<=2);
+        float old=start;
+        assert(gaitStart(&g,base+4880,start,GAIT_WALK,.4f)==old);
+        assert(gaitStart(&g,base+5880,start,GAIT_WALK,.4f)==old);
+        assert(gaitStart(&g,base,start,GAIT_WALK,.4f)==old);
+        assert(gaitStart(&g,base+80,start,GAIT_OTHER,.4f)==old);
+    }
+}
 int main(void) {
+    analogStick();
     float front[12]={[4]=1,[8]=1,[9]=1},back[12]={[4]=-1,[8]=1,[9]=-1};
     float overhead[12]={[5]=-1,[6]=-1,[10]=1};
     float invalid[12]={0};

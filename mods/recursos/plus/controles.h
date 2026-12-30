@@ -8,6 +8,13 @@ static int andando, corriendo, mantener, apuntando, runOnClick;
 static SprintInput sprint;
 static int sprintEnabled,mouseStride,sprintClick;
 #include "camera_motion.h"
+#include "analog.h"
+#include "orbit.h"
+#include "wall_slide.h"
+static int wallSlide;
+static Orbit orbit;
+static StickGait gait;
+static int analogMovement;
 #include "boulder.h"
 static int slowerBoulder;
 static int cameraControls,stickActive,stickReady,stickX,stickY,stickMode;
@@ -76,12 +83,14 @@ static void detectar(int escapeDown) {
             XINPUT_GAMEPAD *p=&estado.Gamepad;
             int x=!!(p->wButtons&XINPUT_GAMEPAD_DPAD_RIGHT)-!!(p->wButtons&XINPUT_GAMEPAD_DPAD_LEFT);
             int y=!!(p->wButtons&XINPUT_GAMEPAD_DPAD_UP)-!!(p->wButtons&XINPUT_GAMEPAD_DPAD_DOWN);
-            stickActive=stickEngaged(p->sThumbLX,p->sThumbLY,stickActive);
+            stickActive=cameraControls && analogMovement?
+                analogEngaged(p->sThumbLX,p->sThumbLY,stickActive):
+                stickEngaged(p->sThumbLX,p->sThumbLY,stickActive);
             if (!x && !y && !stickActive) stickReady=1;
             rightX=p->sThumbRX;rightY=p->sThumbRY;
             lookHeld=p->bLeftTrigger>80;
             if (sprintEnabled)
-                sprintButton(&sprint,!!(p->wButtons&XINPUT_GAMEPAD_RIGHT_THUMB),
+                sprintButton(&sprint,!!(p->wButtons&XINPUT_GAMEPAD_LEFT_THUMB),
                              mundo && !lookHeld && !panel && !apuntando && !inChakaraMode(juego),
                              x || y || stickActive,p->bRightTrigger>80);
             if (cameraControls && stickReady && !(p->wButtons&(XINPUT_GAMEPAD_START|XINPUT_GAMEPAD_B)) &&
@@ -91,7 +100,8 @@ static void detectar(int escapeDown) {
             }
             if (stickMode || p->wButtons || p->bLeftTrigger>80 || p->bRightTrigger>80 ||
                 abs(p->sThumbLX)>14500 || abs(p->sThumbLY)>14500 ||
-                abs(p->sThumbRX)>14500 || abs(p->sThumbRY)>14500) {
+                abs(p->sThumbRX)>14500 || abs(p->sThumbRY)>14500 ||
+                (freeCamera && cameraControls && orbitInput(rightX,rightY))) {
                 ultimoPad=ahora;
                 dispositivo=tipo;
                 andando=panel=mantener=apuntando=0;
@@ -276,10 +286,10 @@ static void puntero(void) {
 static const char *leyenda(void) {
     static const char *jugar[]={
         "Arrows  Move    Enter  Action    X  Examine    Alt  Use    C  Item    Tab  Look    Shift  Walk    Z  Crouch    Space  Book",
-        "Xbox    A  Action    X  Examine    B  Use    LB/RB  Items    LT  Look    RT  Walk    L3  Crouch    Y  Book",
-        "PlayStation    Cross  Action    Square  Examine    Circle  Use    L1/R1  Items    L2  Look    R2  Walk    L3  Crouch    Triangle  Book",
-        "Nintendo    B  Action    Y  Examine    A  Use    L/R  Items    ZL  Look    ZR  Walk    L3  Crouch    X  Book",
-        "Gamepad    A  Action    X  Examine    B  Use    LB/RB  Items    LT  Look    RT  Walk    L3  Crouch    Y  Book"};
+        "Xbox    A  Action    X  Examine    B  Use    LB/RB  Items    LT  Look    RT  Walk    RS  Crouch    Y  Book",
+        "PlayStation    Cross  Action    Square  Examine    Circle  Use    L1/R1  Items    L2  Look    R2  Walk    R3  Crouch    Triangle  Book",
+        "Nintendo    B  Action    Y  Examine    A  Use    L/R  Items    ZL  Look    ZR  Walk    R3  Crouch    X  Book",
+        "Gamepad    A  Action    X  Examine    B  Use    LB/RB  Items    LT  Look    RT  Walk    R3  Crouch    Y  Book"};
     static const char *navegar[]={
         "Arrows  Choose     Enter  Confirm     Space  Book     Esc  Back     Backspace  Advance",
         "Xbox     D-pad  Choose     A  Confirm     Y  Book     Menu  Back     View  Advance",
@@ -519,10 +529,104 @@ static int keepTrapDirection(void) {
     return sameGesture(&motion,MOVE_KEYS,held[3]-held[2],held[0]-held[1]);
 }
 
+/* Only take over the player-follow camera in the outdoor world.
+   The same node also tracks ladders and the scripted temple chase. */
+static int outdoorCamera(BYTE *game,BYTE *cam) {
+    if (!freeCamera || !cameraControls || game!=juego || !game || !cam ||
+        cam!=CAMPO(BYTE*,0x4ec) || FLAG(512)!=6 || !CAMPO(BYTE*,0x59c) ||
+        !CAMPO(BYTE*,0x5a0) || CAMPO(BYTE*,0x508)!=CAMPO(BYTE*,0x5a0) ||
+        !pad || lookHeld || !mundo || !playableScene() || CAMPO(BYTE,0x6cb) ||
+        menu || libro || panel || choosing || andando || apuntando || skip.fast ||
+        loadingFrame() || (GetAsyncKeyState(VK_TAB)&0x8000) ||
+        GetForegroundWindow()!=*(HWND*)0x68f1c8) return 0;
+    BYTE *driver=*(BYTE**)(cam+0xc);
+    return driver && *(WORD*)(driver+0x34)==1;
+}
+static int outdoorCollisions(OrbitFan *fan) {
+    SceneGeometry scene={.face=orbitFace,.context=fan};
+    visitRegistry(&scene,CAMPO(BYTE*,0x60c),WALL_MESH);
+    visitRegistry(&scene,CAMPO(BYTE*,0x608),ORBIT_BODY_WALL);
+    visitRegistry(&scene,CAMPO(BYTE*,0x610),FLOOR_MESH);
+    return !scene.exhausted;
+}
+static int placeOutdoorView(BYTE *game,BYTE *cam,float *transform) {
+    if (!orbit.active || !outdoorCamera(game,cam)) return 0;
+    NavPoint feet;
+    memcpy(&feet,CAMPO(BYTE*,0x59c)+0x30,sizeof feet);
+    if (orbitPlace(&orbit,feet,CAMPO(BYTE,0x2fc),outdoorCollisions,transform)) return 1;
+    orbit.active=0;
+    return 0;
+}
+
+/* Match both the first frame and loop length from Simon's live motion
+   table. Leave entry, stop, crouch, interaction and scripted clips alone. */
+static int activeGait(void) {
+    float first=CAMPO(float,0x30c);
+    int period=CAMPO(int,0x314);
+    if (period<=0) return GAIT_OTHER;
+    if (first==CAMPO(float,0x31c) && period==CAMPO(int,0x324)) return GAIT_WALK;
+    if (first==CAMPO(float,0x34c) && period==CAMPO(int,0x354)) return GAIT_RUN;
+    if (first==CAMPO(float,0x3e4) && period==CAMPO(int,0x3ec)) return GAIT_SPRINT;
+    return GAIT_OTHER;
+}
+
+static int matchStride(int clip) {
+    int next=gait.running?GAIT_RUN:GAIT_WALK;
+    BYTE *tracks=CAMPO(BYTE*,0x620);
+    if (clip==next || (clip!=GAIT_WALK && clip!=GAIT_RUN) ||
+        !tracks || gait.clip!=clip || CAMPO(float,0x2cc)-gait.tick>600.f ||
+        CAMPO(float,0x2cc)<gait.tick || CAMPO(BYTE,0x2e8) ||
+        !!CAMPO(BYTE,0x2e7)!=(clip==GAIT_RUN)) return clip;
+    int offset=gait.running?0x34c:0x31c;
+    float first=CAMPO(float,offset),end=CAMPO(float,offset+4);
+    int length=CAMPO(int,offset+8);
+    if (!(first>0 && first<end && end<1.e7f) || end-first!=length) return clip;
+    int frame=gaitFrame(CAMPO(int,0x308),(int)CAMPO(float,0x30c),CAMPO(int,0x314),
+                        (int)first,length);
+    if (frame<0) return clip;
+    /* Use the game's loop setter. Move the previous frame and the
+       start tick together, so no distance is added across the cut. */
+    ((void (__attribute__((thiscall)) *)(BYTE*,float,float))0x404160)(tracks,first,end);
+    CAMPO(BYTE,0x2e7)=(BYTE)gait.running;
+    CAMPO(float,0x30c)=first;
+    CAMPO(int,0x314)=length;
+    CAMPO(int,0x308)=frame;
+    CAMPO(float,0x304)=gait.tick-frame;
+    gait.clip=next;
+    gait.carry=0;
+    return next;
+}
+
+static WallGlide glide;
+static int steerWalls(float *dx,float *dy,WallGlide last) {
+    BYTE *node=CAMPO(BYTE*,0x59c);
+    if (!wallSlide || !node || CAMPO(BYTE,0x2fc) || CAMPO(BYTE,0x6cb)) return SLIDE_CLEAR;
+    NavPoint feet;
+    memcpy(&feet,node+0x30,sizeof feet);
+    if (!navFinite(feet)) return SLIDE_CLEAR;
+    float elapsed=CAMPO(float,0x2cc)-CAMPO(float,0x2c4);
+    WallProbe probe=wallProbe(feet,*dx,*dy,elapsed,CAMPO(BYTE,0x2f7) || CAMPO(BYTE,0x2e8));
+    wallFollow(&probe,last);
+    SceneGeometry scene={.face=wallFace,.context=&probe};
+    visitRegistry(&scene,CAMPO(BYTE*,0x608),WALL_MESH);
+    int result=scene.exhausted?SLIDE_CLEAR:wallDirection(&probe,dx,dy);
+    if (result==SLIDE_STEER) glide=(WallGlide){probe.dx,probe.dy,*dx,*dy};
+    return result;
+}
+static void turnPlayer(BYTE *game,float step) {
+    if (!isfinite(step) || !isfinite(CAMPO(float,0x27f8)) || fabsf(step)<.0001f) return;
+    CAMPO(float,0x27f8)=remainderf(CAMPO(float,0x27f8)-step,6.283185307f);
+    ((void (__attribute__((thiscall)) *)(BYTE*))0x474930)(game);
+}
+
 /* 056. The original game has already read its DirectInput buffer and
    checked that walking is allowed. Only modify this frame's private copy
    of the four movement keys. No OS key events or rebinding are needed. */
-static void WINAPI cameraMovement(BYTE *keys,BYTE *game) {
+static void WINAPI controllerMovement(BYTE *keys,BYTE *game,BYTE *walk) {
+    StickGait last=gait;
+    WallGlide previous=glide;
+    glide=(WallGlide){0};
+    gait=(StickGait){0};
     if (game==juego && inChakaraMode(game)) {motion.device=0;return;}
     /* The game has already queried the Caps Lock toggle for this frame.
        Supply the same one-frame request, with its three native exclusions.
@@ -537,8 +641,8 @@ static void WINAPI cameraMovement(BYTE *keys,BYTE *game) {
                                      !CAMPO(BYTE,0x2fc) && !CAMPO(BYTE,0xec));
         }
     }
-    if (game==juego && cameraControls && (!mundo || !playableScene())) return;
-    if (!cameraControls || game!=juego || libro ||
+    if (game==juego && (!mundo || !playableScene())) return;
+    if ((!cameraControls && !wallSlide) || game!=juego || libro ||
         apuntando || choosing || panel || andando || enviadas[VK_UP] || enviadas[VK_DOWN] ||
         enviadas[VK_LEFT] || enviadas[VK_RIGHT] || (keys[0x0f]&128) ||
         GetForegroundWindow()!=*(HWND*)0x68f1c8) {
@@ -557,10 +661,35 @@ static void WINAPI cameraMovement(BYTE *keys,BYTE *game) {
         if (alt[i] && alt[i]<256) pressed[i]|=!!(keys[alt[i]]&128);
     }
     int x=pressed[3]-pressed[2],y=pressed[0]-pressed[1],mode=MOVE_KEYS;
+    const float *m=(const float*)(body+0x3c);
+    if (!cameraControls) {
+        /* In tank mode leave native turning and reverse intact. Only
+           steer an actual forward step that would run into a wall. */
+        motion.device=0;
+        if (y>0) {
+            float dx=-m[1],dy=-m[4];
+            int slide=steerWalls(&dx,&dy,(WallGlide){0});
+            if (slide==SLIDE_STOP) {
+                keys[mainKeys[0]]=0;
+                if (alt[0] && alt[0]<256) keys[alt[0]]=0;
+            } else if (slide==SLIDE_STEER) {
+                turnPlayer(game,atan2f(m[4]*dx-m[1]*dy,-m[1]*dx-m[4]*dy));
+            }
+        }
+        return;
+    }
     if (stickMode) {mode=stickMode;x=stickX;y=stickY;}
     DWORD now=GetTickCount(),elapsed=motion.device?now-motion.last:16;
+    if (elapsed>150 || motion.device!=mode || motion.zone!=FLAG(512)) previous=(WallGlide){0};
     float dx,dy;
-    int moving=cameraVector(&motion,(float*)(cam+0xcc),now,FLAG(512),mode,x,y,&dx,&dy);
+    const float *basis=(const float*)(cam+0xcc);
+    float manual[12]={0};
+    if (orbit.active && outdoorCamera(game,cam)) {
+        manual[9]=cosf(orbit.yaw);manual[10]=-sinf(orbit.yaw);
+        basis=manual;
+        motion.followPan=1;
+    }
+    int moving=cameraVector(&motion,basis,now,FLAG(512),mode,x,y,&dx,&dy);
     if (!moving && (x || y)) return;
     for (int i=0;i<4;i++) {
         keys[mainKeys[i]]=0;
@@ -569,16 +698,34 @@ static void WINAPI cameraMovement(BYTE *keys,BYTE *game) {
     if (!moving) return;
     /* Rotate via the same scene-node update as native turning. Keep the
        engine's normal forward step, speeds, collision and trigger paths. */
-    const float *m=(const float*)(body+0x3c);
+    int slide=steerWalls(&dx,&dy,previous);
     float angle=atan2f(m[4]*dx-m[1]*dy,-m[1]*dx-m[4]*dy);
     if (!isfinite(angle) || !isfinite(CAMPO(float,0x27f8))) return;
     float limit=.012566371f*min(65u,elapsed); /* 720 degrees/s */
-    float step=fmaxf(-limit,fminf(limit,angle));
-    if (fabsf(angle)>.002f && step) {
-        CAMPO(float,0x27f8)=remainderf(CAMPO(float,0x27f8)-step,6.283185307f);
-        ((void (__attribute__((thiscall)) *)(BYTE*))0x474930)(game);
+    int instant=analogMovement && mode!=MOVE_KEYS;
+    /* On the first clear step after a slide, restore the held keyboard
+       heading without interrupting the native running animation. */
+    int resume=slide==SLIDE_CLEAR && continuingSlide(previous,dx,dy);
+    float step=instant || slide==SLIDE_STEER || resume?angle:fmaxf(-limit,fminf(limit,angle));
+    if (fabsf(angle)>.002f) turnPlayer(game,step);
+    if (slide==SLIDE_STOP) return;
+    if (instant || fabsf(angle-step)<.31f) keys[mainKeys[0]]=128;
+    if (instant && mode==MOVE_STICK && walk && !CAMPO(BYTE,0x2fc)) {
+        /* Walk-only areas use 300. The separate sprint restrictions
+           at 301 and EC still allow ordinary walking and running. */
+        int forced=*walk || sprint.walk || CAMPO(BYTE,0x300);
+        gait=last;
+        float speed=stickSpeed(&gait,x,y,forced);
+        *walk=(BYTE)!gait.running;
+        if (*walk) CAMPO(BYTE,0x2f7)=0;
+        int clip=matchStride(activeGait());
+        CAMPO(float,0x304)=gaitStart(&gait,CAMPO(float,0x2cc),CAMPO(float,0x304),
+                                     clip,gaitRate(clip,speed,forced));
     }
-    if (fabsf(angle-step)<.31f) keys[mainKeys[0]]=128;
+}
+
+static void WINAPI cameraMovement(BYTE *keys,BYTE *game) {
+    controllerMovement(keys,game,NULL);
 }
 
 static int canPeek(BYTE *game,BYTE *cam) {
@@ -743,6 +890,7 @@ static int teclaPulsada(int vk, int *previo) {
 #include "journal.h"
 #include "action_draw.h"
 #include "travel_map.h"
+#include "booths.h"
 
 static void controles(void) {
     static int listo;
@@ -753,6 +901,7 @@ static void controles(void) {
         compactActions=opcion("SIMON_COMPACT_ACTIONS");
         contextOnly=opcion("SIMON_CONTEXT");
         canSkip=opcion("SIMON_SKIP");
+        fastBooths=opcion("SIMON_FAST_BOOTHS");
         skipRing=opcion("SIMON_SKIP_RING");
         loadingArt=opcion("SIMON_LOADING_ART");
         chapterOne=opcion("SIMON_CHAPTER_ONE");
@@ -794,13 +943,17 @@ static void controles(void) {
         pauseFlyby=opcion("SIMON_PAUSE_FLYBY");
         runOnClick=opcion("SIMON_RUN_ON_CLICK");
         cameraControls=opcion("SIMON_CAMERA_CONTROLS");
+        wallSlide=opcion("SIMON_WALL_SLIDE");
         sprintEnabled=opcion("SIMON_SPRINT");
         travelEnabled=opcion("SIMON_TRAVEL_MAP") &&
             !memcmp((void*)0x5b9eb4,"\xa0\x78\x04\x69\x00\xfe\xc8\x22\x41\x14\xc3",11) &&
             !memcmp((void*)0x5b9fe1,"\xa0\x79\x04\x69\x00\x0a\x84\x24\xb0\x00\x00\x00\xa8\x80\xc3",15);
         slowerBoulder=opcion("SIMON_SLOWER_BOULDER");
         eyeCamera=opcion("SIMON_EYE_CAMERA");
-        if (!memcmp((void*)0x5b9fc0,"\x83\x3d\x6c\x04\x69\x00\x00",7))
+        if (!memcmp((void*)0x5b9fc0,"\x60\xa1\x6c\x04\x69\x00\x85\xc0\x74\x0f",10)) {
+            analogMovement=opcion("SIMON_ANALOG_MOVEMENT");
+            *(void (WINAPI **)(BYTE*,BYTE*,BYTE*))0x69046c=controllerMovement;
+        } else if (!memcmp((void*)0x5b9fc0,"\x83\x3d\x6c\x04\x69\x00\x00",7))
             *(void (WINAPI **)(BYTE*,BYTE*))0x69046c=cameraMovement;
         pad=opcion("SIMON_PAD");
         unidad=limitar(alto/24,25,76);
@@ -812,9 +965,12 @@ static void controles(void) {
     focusCount=0;
     drawLoading();
     ahora=GetTickCount();
+    int inBooth=updateBooth();
+    if (!stickMode || !mundo || !cameraControls || libro || loadingFrame()) gait=(StickGait){0};
     mouseStride=0;
     if (loadingFrame()) {
         if (travelActive) endTravel();
+        orbit=(Orbit){0};
         sprint.pending=0;sprint.middle=1;
         peek=(CameraPeek){0};
         motion.device=0;
@@ -827,8 +983,9 @@ static void controles(void) {
     templeBoulder();
     DWORD pid=0;
     GetWindowThreadProcessId(GetForegroundWindow(),&pid);
-    if (travelFrame(pid==GetCurrentProcessId())) return;
+    if (travelFrame(pid==GetCurrentProcessId())) {orbit.active=0;return;}
     if (pid!=GetCurrentProcessId()) {
+        orbit.active=0;
         sprint.armed=sprint.pending=0;sprint.middle=1;
         peek=(CameraPeek){0};
         motion.device=stickMode=0;
@@ -867,6 +1024,8 @@ static void controles(void) {
     }
     if (!mundo || CAMPO(BYTE,0x6c8)) focusWheel=itemWheel=0;
     if (journalOn && journalBackend()) {
+        orbit.last=ahora;
+        orbit.pan=0;
         peek=(CameraPeek){0};
         return;
     }
@@ -875,13 +1034,25 @@ static void controles(void) {
         else showHistory();
         return;
     }
-    skipInput();
+    if (!inBooth) skipInput();
     if (skip.fast) mundo=0;
     if (canSkip) *(BYTE*)0x690460=(BYTE)skip.fast;
     prepareSpeech();
     if (choosing) alPulsar=andando=mantener=apuntando=panel=0;
     detectar(previo);
-    if (peekEnabled) updatePeek(&peek,canPeek(juego,CAMPO(BYTE*,0x294)),rightX,rightY,ahora);
+    BYTE *cam=CAMPO(BYTE*,0x294);
+    int controller=dispositivo>=XBOX && dispositivo<=GENERICO;
+    if (controller && outdoorCamera(juego,cam))
+        orbitTurn(&orbit,(float*)(cam+0xcc),rightX,rightY,ahora);
+    else if (controller && cameraControls && FLAG(512)==6 && (libro || lookHeld || CAMPO(BYTE,0x6c8))) {
+        orbit.last=ahora;
+        orbit.pan=0;
+    } else if (!controller || !cameraControls || FLAG(512)!=6 || ahora-orbit.last>150) {
+        /* Releasing LT can precede the engine's return from HeadCam
+           by a frame. The first-person view itself remains untouched. */
+        orbit.active=0;
+    }
+    if (peekEnabled) updatePeek(&peek,!orbit.active && canPeek(juego,cam),rightX,rightY,ahora);
     if (!mundo && motion.device) {
         if (keepTrapDirection()) motion.last=ahora;
         else motion.device=0;

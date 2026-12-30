@@ -72,9 +72,13 @@ NAMES = (
     "Rock walls in the flyby and forest ravine",
     "Higher precision depth buffer with automatic fallback",
     "Illustrated travel maps with mouse, keyboard and gamepad controls",
-    "Sprint to a target with middle-click, or toggle sprint with R3",
+    "Sprint to a target with middle-click, or toggle sprint with L3",
     "Show Simon's hand and the Chakara while aiming",
     "Compact mouse actions and inventory shortcuts",
+    "Orbit the outdoor camera with the right stick in camera-relative mode",
+    "Turn instantly and vary walking and running speed with the left stick",
+    "Shorten the telephone box entrance and exit animations",
+    "Glide along walls with a keyboard or controller",
 )
 
 

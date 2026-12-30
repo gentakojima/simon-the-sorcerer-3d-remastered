@@ -83,7 +83,11 @@ static unsigned traducir(Mando *m, const XINPUT_GAMEPAD *p, DWORD ahora) {
     if (BOTON(A)) k |= BIT(ACCION);
     if (BOTON(X)) k |= BIT(EXAMINAR);
     if (BOTON(Y)) k |= BIT(LIBRO);
+#ifdef REMASTERED
+    if (BOTON(RIGHT_THUMB)) k |= BIT(AGACHAR);
+#else
     if (BOTON(LEFT_THUMB)) k |= BIT(AGACHAR);
+#endif
     if (BOTON(LEFT_SHOULDER)) k |= BIT(CORRER) | BIT(OBJETO);
     if (BOTON(RIGHT_SHOULDER)) k |= BIT(OBJETO);
     else if (!mirar && p->bRightTrigger > 80) k |= BIT(CORRER);
