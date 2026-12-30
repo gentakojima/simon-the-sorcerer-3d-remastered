@@ -1,0 +1,9 @@
+Simon the Sorcerer 3D Remastered
+Built-in image_gen for mod 088 using zero-based records 83, 32, 165, 177 of the supplied Data/Z1Temple/tomb.nif.
+
+Use case: precise-object-edit. Make ONE SQUARE 2×2 material sheet for a classic game interior. Redraw the four supplied game UV references with high definition paint and retain the same exact layout and colors. Each quadrant is a complete square UV map, same size, aligned at the center both vertically and horizontally. No margins or dividing bars. Consistent hand painted golden sandstone with warm caramel edges, ochre and dark brown recessed joints, narrow black grooves, gentle wear on carved relief and soft highlights along shallow bevels. Flat orthographic front view.
+TOP LEFT: closely repaint the first golden square wall. Four rows of about five small dark brown bricks at center surrounded by its Mesoamerican decorative gold stepped frame, with narrow golden meander friezes across top and bottom; gold sun emblem and a single little turquoise inlay centered on the lower trim, precisely as in the original.
+TOP RIGHT: closely match the second plain golden stone tile of interlocking different-sized rectangular pavers in the supplied pattern with deep thin dark joints, only three or four stones across, few chips.
+BOTTOM LEFT: match the third rectangular brown ramp. Seven narrow horizontal darker stone steps between two thin straight ochre stone strips at the sides each with two square slabs vertically. No added patterns.
+BOTTOM RIGHT: the fourth ornamented wall section. Same horizontal inset with seven darker rounded horizontal shallow ribs and narrow gold carved meander frame on sides, matching the original.
+Recesses have rich shadows. No perspective or objects, no environment, no shadow of other things, no labels, no inscription or text. No extra ornaments, no exaggerated detail, no pixelation.

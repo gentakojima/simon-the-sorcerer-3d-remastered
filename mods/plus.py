@@ -794,10 +794,222 @@ CONTEST_POSTER = (
      "Contest",512,1024,0),
 )
 
+# The chamber doors and the floor panels live in the same scene as the
+# animated puzzles. Only replace known static raw images, in atlas order.
+TEMPLE_INTERIORS = (
+    (128,128,"7fff4cf5dfba4bf9c77845a311ceb932bbdf3190ed359a88bf609e9ff2fb1135",
+     "RebirthFloor",1024,1024,0),
+    (128,128,"53eebd4fe21f93dcfc4f1bf1056053bfba3bc31a15225fe1108a275d574d92af",
+     "TempleWalk",512,512,0),
+    (128,128,"1a24c796980bfc4579436f32f272db2f67d33ec116c795445bf064110a31f7e0",
+     "TempleWalk",512,512,1),
+    (128,128,"3727c802ee65fe73d6cb3972d30b50d5cabb2daa19b026d52334778c6944d7d8",
+     "TempleWalk",512,512,2),
+    (128,128,"44bc1ab9e991a7091abb169f3205808b23feef3defaa8f7ac10befdd2cffe30a",
+     "TempleWalk",512,512,3),
+    (128,128,"f1412e26e853a5e860d85cbd8f7f2576d239d45ea90b8c61c09afadf4010d704",
+     "TempleBlueWalk",512,512,0),
+    (128,128,"f905d6b3215991ab9487865b2ce9e3a2ddd16c30767c3df5446ccc3ce5c2c6a0",
+     "TempleBlueWalk",512,512,1),
+    (128,64,"b2ad8f05e332867ffb0713f6531cdbabe061bd4326c88c94defbb1b6dff83f6d",
+     "TempleBlueStrip",512,256,0),
+    (64,64,"ec6153c8def747c98690053874a4e97bd3329a33b7bfec6238142dba9b16fb4e",
+     "TempleDado",512,512,0),
+    (64,64,"725bc7129b69b362c23505a335dc82836289b613c6f1a3b0dcaa7335fdc51d12",
+     "TempleDado",512,512,1),
+    (64,64,"fb487fb7ae7b98a696542e2e07cd5b24e747822c94db4b7c82287ce616485b44",
+     "TempleDado",512,512,2),
+    (64,64,"d7aad9dd4c2f033c711e29ad26561276456d5626b18affc018cebc8141077e89",
+     "TempleDado",512,512,3),
+    (64,128,"1cdd74970985539c19bb5ac583f8a0d41a028bcf12d2075828a17eb4c48a3c86",
+     "TempleBands",512,1024,0),
+    (64,128,"8fddd975341d951b78affb4609bdd94e4d52711264374264812a8e5e988462bc",
+     "TempleBands",512,1024,1),
+    (64,128,"59aed70a5e2c7f19fac9a00aedfb75497513e5a72d7eefbe34af45ca68726e1b",
+     "TempleBands",512,1024,2),
+    (64,128,"e35e83786b045183ee8c8cb3f3ceaa78d8d69bc8702501b9305b76633d555d75",
+     "TempleBands",512,1024,3),
+    (64,64,"61a5bdaf309b189f43134909e3b44bb22ab1a21cb060f5f5f2167921ac7faf04",
+     "TempleTrim",512,512,0),
+    (64,64,"782dc8b4dbb64d57a87aaea5e9a3ca9b1fec46b25ab4922834e07814cc1a290a",
+     "TempleTrim",512,512,1),
+    (64,64,"22f65f718c0f76a30936572d5e91fbff1f2be88c865d5a4d64455250f6940753",
+     "TempleTrim",512,512,2),
+    (64,64,"2fe8e6ad5fc1910b744bee757dc13bd75104002141cc3cd098601b2dff4565e3",
+     "TempleTrim",512,512,3),
+    (128,128,"41e1c6b851425bc9ab289a03b32c7da2f2ddb4f5057bad1d84f57252436c01f5",
+     "TempleMosaics",1024,1024,0),
+    (128,128,"95da759def7d902bb1cb8d99e1a42a42c3872ee684257f9f6db436bbd95f3d02",
+     "TempleMosaics",1024,1024,1),
+    (64,128,"2aedf51e0e216c402ee0dfaa65ae7cc89e26497159350cbd91017b1c144acc5a",
+     "TempleChambers",512,1024,0),
+    (64,128,"964f3c605f2c320475811790116920f1aa8026bfa2d2ecadf8a9db0f5e03b052",
+     "TempleChambers",512,1024,1),
+    (64,128,"d8b79e16f7ca9a592bd2097826835b8ece191a1ba74d7a2980fc1610a52cd8dc",
+     "TempleChambers",512,1024,2),
+    (64,128,"12668638074a048aa37fa5d5d569528b192ee40f8379b79a4b50fa15e0f2f2fc",
+     "TempleChambers",512,1024,3),
+    (64,128,"82e5eda59e0eee467ee0319195de4831fe9875804d9c5051873e017a2c021a1e",
+     "TemplePassages",512,1024,0),
+    (64,128,"438eb9bb6a4991b1a1fa54bbabe9f96f2c6e0e64c03acf3ab894291e91570365",
+     "TemplePassages",512,1024,1),
+    (64,128,"f5de5ebb4e3025be7548add96a5bf416726c3e90f914e3c35aae6c9f7efb42bf",
+     "TemplePassages",512,1024,2),
+    (64,128,"babe326faf4b0ec31c020749f577f7e8452c1e90ed3b8a342532548ed4ec05c4",
+     "TemplePassages",512,1024,3),
+    (128,128,"1b439a317042e113281719a566d70fc82c257da4a2559f6ddfef8af7bbaa9604",
+     "TempleInlays",512,512,0),
+    (128,128,"138dd1f55a7350aee0033bcf7c951ac88c76c84be6fbce30d96870aadca9181b",
+     "TempleInlays",512,512,1),
+    (128,64,"9608fb2bdf00ead9f9e461f61974751756354af98cd6bf1d29468ccff536d629",
+     "TemplePaths",512,256,0),
+    (128,64,"88d9199c00b9bed2122710d57370d5a84965a387e3d5ba797c3ec6696d62a38b",
+     "TemplePaths",512,256,1),
+    (128,128,"cde0969ade690a589ca181150f176135565fe058e3e0498d5f64d121914c9f73",
+     "TempleRamp",512,512,0),
+    (32,32,"1ae01e857f6180b4635c8fb170b4fdec647a480acfe3bd706f6187b34a575b8d",
+     "TempleRamp",512,512,1),
+    (32,32,"11568ab59ab9d15cfe9153b5ffab6c88b2445183284f355c4f6f34d84894a551",
+     "TempleRamp",512,512,2),
+    (32,32,"ea46fd09f89c10be914bb0ee22244fa16bf4f9ae75f87042ee9e84cac5f7fc2b",
+     "TempleRamp",512,512,3),
+    (32,128,"9addcfd848b857feaa195b53b066d635c8dfeb4206a0c1c7597191bd7d818398",
+     "TempleFrieze",256,1024,0),
+    (32,128,"cbfbb834b733aefdc0c35224894f8ff4ead39aa434197e9aed541318028b47af",
+     "TempleFrieze",256,1024,1),
+    (32,128,"22491504a70c893e1061ad7642059fdcb008d313341cabef3f5463ca0512ea5a",
+     "TempleFrieze",256,1024,2),
+    (64,128,"24f23e0f4150feaa5b1d27b8d8a183dcade59928024d7b0faf3138b3ed33e60a",
+     "TempleColumn",512,1024,0),
+    (128,64,"fb4c809ab448dfccab0e61ab4870973fe84ebc5420abae837b82c97430617af7",
+     "TempleLintels",512,256,0),
+    (128,64,"38d55604b367aa94f4e43cb5b18453a8926afab913ada9723b3cda0116bf731a",
+     "TempleLintels",512,256,1),
+    (128,64,"cdcb823fe630a9ee1f665b8ac9d7c33e6a20cc95e1d847ed04efca673bf7018c",
+     "TempleLintels",512,256,2),
+    (64,32,"ca56be4742e40a30a5350872217ae38d943f417487a91e23bf90c986b2bdb23d",
+     "TempleLintels",512,256,3),
+    (64,64,"29836c360665b9ced8a0446af165aef76029924f9aecea6cc92abf2d0d5523db",
+     "TempleDetails",512,512,0),
+    (128,128,"262e426bd3d82ceec27aaa937065f735fee736491dbfe345ac9cb7223cf69631",
+     "TempleDetails",512,512,1),
+    (128,128,"40dc3eb66282fbb93b404d8425c832a90fd4f518447c222d5b3bc5634b5c727e",
+     "TempleDetails",512,512,2),
+    (128,128,"cfdc9f7ca63a6801f48ce9e1341e5b274f60b219d810a8a1150113e1947db32f",
+     "TempleDetails",512,512,3),
+    (64,128,"6a71646136e8c46fae7a879b3be91ad8f0496070d5bc982039512a177c1308ae",
+     "TempleJambs",512,1024,0),
+    (64,128,"d7b5275caf52e46ce4b0069a855bb25465797e268e3ca527046d22642522e9ae",
+     "TempleJambs",512,1024,1),
+    (64,128,"3471189aecb158a52e1015cf52625ab8913bf2f8ae8118952916db19afc4ee81",
+     "TempleJambs",512,1024,2),
+    (64,128,"81f24d317dc63180b997740c02a934c34289e6db540595f5f7272e4ad2b113a0",
+     "TempleJambs",512,1024,3),
+    (128,64,"791b27b5ececb0a6db7f6f6a123773134319df9fbdf7cff3c394aa4306bf4797",
+     "TemplePlinths",512,256,0),
+    (64,32,"c3ac73d9f7edd6fd53227538ea7e52e4866431eec0b239d4f44f658c28edf8c1",
+     "TemplePlinths",512,256,1),
+    (64,32,"8a4653919d07c8167e072a5da07536151e0d14e35d53b7e813cf4499b018d599",
+     "TemplePlinths",512,256,2),
+    (64,32,"2327846a8262d3295017c5d4ed796d9fe0fb6e34270d7998d72145558da80ea8",
+     "TemplePlinths",512,256,3),
+    (256,128,"c7b83896fb427d771105c23030b49d2a72791c3aa4a25d21b34b1897972ee1c3",
+     "TempleEye",1024,512,0),
+    (128,128,"59a6e2a3b353abcc0c4845b8620a266824371b95872138ba7ef748dfd67a47b2",
+     "TempleFaith",1024,1024,0),
+    (128,128,"4901d43adfd5da990e21afbf96f64b83384a9c789ac678a33ad869666d86ada7",
+     "TempleWisdom",1024,1024,0),
+    (256,128,"49ffbfd684316a7aeb586e871b15340d0f9f040931b5065b5fd9586d49ffb45f",
+     "TempleDeath",1024,512,0),
+    (64,128,"33833d29a52a3134e15d4cde56af3962fe0ad3b10b7a30bef9a950d127597674",
+     "TempleSides",256,512,0),
+    (32,64,"1956839e8e084b0f3f9133c3ff35de060c5b6422594a51c89b4a5eafa9de05e0",
+     "TempleSides",256,512,1),
+    (32,64,"aa44dbcc527f0d5f4468d23ebbfafd5fadf5aa1a985930a5b38e423819629faf",
+     "TempleSides",256,512,2),
+    (32,64,"57bd142314912f071f442f7c2303779f4aa64ddbd8ab070324474fa5672c772c",
+     "TempleSides",256,512,3),
+    (128,64,"c5d4ccbd61cadff26d05c1b938a296ae0c05589f434a6754278bf2428bea1b94",
+     "TempleBeams",512,256,0),
+    (64,32,"6a0160c713bff829ddcc35090b93eed2e9b70c3e457176900c7f5941cb6cd202",
+     "TempleBeams",512,256,1),
+    (64,32,"e450b5cf9d58ff1eb39f0b1325aa82d96d5540af584f230a609a5344f73acb4f",
+     "TempleBeams",512,256,2),
+    (128,64,"95814f29fd4ef7c369805b0b7619d1c32dd280f87b47082594a578ab5079d02b",
+     "TempleBeams",512,256,3),
+    (64,128,"73dc3a737a2ce4b291f634e2b4c1f2d6f2f4e10142317052bcd4d9948120b390",
+     "TempleDoors",256,512,0),
+    (32,64,"c7c8d379d0483d10dc60518a6e9d5a7499339d5c35fe414edb40786be6de6ad1",
+     "TempleDoors",256,512,1),
+    (16,32,"ad3c4c730d3fbada6273a92f676049ebcd2ac2dc0333421e8c7b9d6332387cce",
+     "TempleDoors",256,512,2),
+    (16,32,"d4d4637df65b622e208daa3d89f580557211ed3632226919b28a58454d1cd9ad",
+     "TempleDoors",256,512,3),
+    (32,32,"e934e9fefd4af79cd389d4dd9966560a5789d7b06c892f97410e947205d15149",
+     "TempleCorners",512,512,0),
+    (64,64,"87d30b54292c76d469a96fc35081b8752512c2e4a72ed2850858424a3a557a9b",
+     "TempleCorners",512,512,1),
+    (64,64,"b22cea44c967ac268f1f72a72596d30200d4d895ed82a58b4712dd7d63311718",
+     "TempleCorners",512,512,2),
+    (32,32,"dbed2fda0310ac154f4a5b64807758b2936d05b2367f6256168e67cb5b87663a",
+     "TempleCorners",512,512,3),
+    (128,128,"111c5eb1d5774ae52eb49db2b91f9ce7a077e38113c24c9edc073015340e7296",
+     "TempleSlabs",512,512,0),
+    (128,128,"6804338441d6ffa0289a246ec955e4cd98dd91f90c7384fe202236c933bf85df",
+     "TempleSlabs",512,512,1),
+    (128,128,"aba24c0cd4c98b08a7abd1b82abe6e7ca35296d0a05e80c4411a497f845d0616",
+     "TempleSlabs",512,512,2),
+    (128,128,"add2a624e63bdee29714c2544e33d7861e5edb56af1e2b74c68b33afd7e4db80",
+     "TempleSlabs",512,512,3),
+)
+FLYBY_ARCHES = (
+    (32,64,"d22dda3a8b43cb6be8c853a9213206483b288a94e235405ca8a2147e65a2e261",
+     "FlybyPillars",512,1024,0),
+    (32,64,"545ebea2cd3c34cac6c66cc2e24d20cbcbf39aec48ddfbadca0b91e20732993d",
+     "FlybyPillars",512,1024,1),
+    (32,32,"409db425b43c76231219c18996bb38acb10855a7b9c2584e2298d489c5c65af7",
+     "FlybyCaps",512,512,0),
+    (32,32,"4f72987b89e974f25893fac2a0249805354416ae7e47bf93d70be52e58ec0517",
+     "FlybyCaps",512,512,1),
+    (32,32,"8f44f0560885d9391848b8c0b9946e3e223e7e5009eb661e3af22773a2581d30",
+     "FlybyCaps",512,512,2),
+    (32,32,"1272b5486d716cdae0015b5cbba3ee81e35a43e4fec5a312417d7e9328478653",
+     "FlybyCaps",512,512,3),
+    (64,64,"bdfcc9b919154720fe2446ff560fc08e9f12a36392822c9e22445688f59b09c6",
+     "FlybyStones",512,512,0),
+    (64,64,"71e9706e0a12482f1e101653eded0f1e1d8987402ffc7f334c676463075e62b4",
+     "FlybyStones",512,512,1),
+    (64,64,"b7b6e2538696abe99bd778d348d2ef80570853a92246177e8f5b7251326e09d5",
+     "FlybyStones",512,512,2),
+    (32,32,"b131eda81d6ed5d22d26e9937809d22dd4b47e7a1b3a66cb78e1575ab35ae6db",
+     "FlybyStones",512,512,3),
+    (64,32,"68f8dba37368bc630fa41466e5ddfcb652ddb3129b1538f1bdcb9ce4170307eb",
+     "FlybyLintels",1024,512,0),
+    (64,32,"af6a1182e140f4472cfd73beffa39a203bddd5a1e28a27be30f1fc05b52970ea",
+     "FlybyLintels",1024,512,1),
+    (64,64,"a8eed76776ddfdad6205d7120bc3e8fce5590696e80f91610b2ce6ec846035aa",
+     "FlybyCircle",512,512,0),
+    (64,64,"68bbf31a0c0b1165f6f41ca8c8105c6593a8c0d53951ff4234fc261338125680",
+     "FlybyCircle",512,512,1),
+    (64,64,"e0b3f2ba26b8b2f70c4e2b58220fa42421dce67062eacd6746d4018cdb777dff",
+     "FlybyCircle",512,512,2),
+    (64,64,"2cdd0aff8950788e7992198f86406ca556d663d63d0c1b874dc2edfce1d96c11",
+     "FlybyCircle",512,512,3),
+    (64,64,"03eb39a7f2a248cecceaa64a035e6fd38222cc61eec18efc76da2122bb3aad3f",
+     "FlybyPlinth",512,512,0),
+)
+# Both a temple arch and the village keystone embed the same mask.
+FLYBY_COPIES = {FLYBY_ARCHES[2][2]:2}
+# The same relief appears on a Wisdom pedestal and a Faith door pillar.
+TEMPLE_COPIES = {sha:2 for _,_,sha,name,_,_,i in TEMPLE_INTERIORS
+                 if name=="TempleCorners" and i==0}
+LOCALIZED_TEXTURES = ("Ways","Welcome","Contest","TempleFaith","TempleWisdom","TempleDeath")
+MURAL_ROWS = {"TempleFaith":640,"TempleWisdom":456,"TempleDeath":240,"Sanctum":646}
+
 def directions(maps, lang):
     if lang not in LANGUAGES:
-        raise ValueError("Unsupported signpost language")
-    return tuple((w,h,sha,src+"."+lang if src in ("Ways","Welcome","Contest") else src,a,b,i)
+        raise ValueError("Unsupported texture language")
+    return tuple((w,h,sha,src+"."+lang if src in LOCALIZED_TEXTURES else src,a,b,i)
                  for w,h,sha,src,a,b,i in maps)
 
 
@@ -838,6 +1050,21 @@ RAVINE = (
 LOWER_COPIES = {RAVINE[3][2]:2}
 
 
+def texture_bytes(name, kind):
+    """Share the 1024-pixel wall between translations. See pack-murals.c."""
+    wall, _, lang = name.partition(".")
+    if wall in MURAL_ROWS and lang and name != "Sanctum.es":
+        if kind != 1 or lang not in LANGUAGES:
+            raise ValueError(f"Unexpected mural format in {name}")
+        source = (RECURSOS / (wall + ".rgb")).read_bytes()
+        band = (RECURSOS / (name + ".band.rgb")).read_bytes()
+        start = MURAL_ROWS[wall] * 1024 * 3
+        if len(band) != 128 * 1024 * 3 or start + len(band) > len(source):
+            raise ValueError(f"Invalid inscription size in {name}")
+        return source[:start] + band + source[start+len(band):]
+    return (RECURSOS / (name + (".rgba" if kind == 2 else ".rgb"))).read_bytes()
+
+
 def model_textures(source, textures, repeats=None):
     """Replace only the selected RGB or RGBA arrays. Links, materials, UVs and
     animation keys in this NIF version use object IDs, not byte offsets."""
@@ -876,8 +1103,7 @@ def model_textures(source, textures, repeats=None):
         name,w,h,i=wanted[key]
         size=w*h*(kind+2)
         if name not in files:
-            suffix=".rgba" if kind==2 else ".rgb"
-            raw=(RECURSOS/(name+suffix)).read_bytes()
+            raw=texture_bytes(name,kind)
             if len(raw)!=size*sum(item[3]==name for item in textures):
                 raise ValueError(f"Invalid texture size in {name}")
             files[name]=memoryview(raw)
@@ -888,7 +1114,7 @@ def model_textures(source, textures, repeats=None):
 
 
 def opening_files(juego, lang, data, authors, quick, door=False, garden=False, pyramid=False,
-                  signs=False, mountains=False, church=False, ravine=False):
+                  signs=False, mountains=False, church=False, ravine=False, arches=False):
     # Use an alternate opening directory, since ChangeDataDirectory loads
     # the .sim with the same name as its containing folder. Never edit the
     # original flyby, the Steam depot or the start-new-game preference.
@@ -916,8 +1142,10 @@ def opening_files(juego, lang, data, authors, quick, door=False, garden=False, p
         textures+=CHURCH
     if ravine:
         textures+=RAVINE
+    if arches:
+        textures+=FLYBY_ARCHES
     files={"Data/Openingfolio/Openingfolio.sim":script,
-           "Data/Openingfolio/openfly.nif":model_textures(flyby,textures)}
+           "Data/Openingfolio/openfly.nif":model_textures(flyby,textures,FLYBY_COPIES)}
     folder.mkdir(exist_ok=True)
     return data.replace(old,new), files
 
@@ -946,7 +1174,7 @@ def journal_script(source):
 SCENE_TEXTURES = ("flyby_door", "gate_garden", "pyramid_stairs", "altar_mask", "temple_walls",
                   "tree_floor", "temple_grounds", "tree_stairs", "judas_hut", "simon_faces", "simon_outfit",
                   "way_signs", "chamber_es", "tower_sky", "village_huts", "church_walls", "ravine_rock",
-                  "contest_poster")
+                  "contest_poster", "temple_interiors", "flyby_arches")
 
 
 def scene_options(opciones):
@@ -972,13 +1200,20 @@ def preparar(juego, medida, opciones):
     mountains = opciones.get("tower_sky", False)
     church = opciones.get("church_walls", False)
     ravine = opciones.get("ravine_rock", False)
-    opening_enabled = authors or quick or door or garden or pyramid or signs or mountains or church or ravine
+    arches = opciones.get("flyby_arches", False)
+    opening_enabled = authors or quick or door or garden or pyramid or signs or mountains or church or ravine or arches
     custom_data = cargar or journal or opening_enabled
     temple = ALTAR if opciones.get("altar_mask") else ()
     for w,h,sha,src,a,b,i in TEMPLE_WALLS:
         spanish = src=="Sanctum" and lang=="es" and opciones.get("chamber_es")
+        if spanish:
+            src="Sanctum.es"
+        elif src=="Sanctum" and opciones.get("temple_interiors") and lang not in ("en","es"):
+            src+="."+lang
         if spanish or opciones.get("temple_walls"):
-            temple+=((w,h,sha,"Sanctum.es" if spanish else src,a,b,i),)
+            temple+=((w,h,sha,src,a,b,i),)
+    if opciones.get("temple_interiors"):
+        temple+=directions(TEMPLE_INTERIORS,lang)
     grounds = (TREE_FLOOR if opciones.get("tree_floor") else ()) + (
         TEMPLE_GROUNDS if opciones.get("temple_grounds") else ())
     if opciones.get("tree_stairs"):
@@ -1028,7 +1263,7 @@ def preparar(juego, medida, opciones):
         model = juego/folder/source
         if (juego/"Data").is_symlink() or model.parent.is_symlink() or model.is_symlink():
             raise ValueError(f"Unexpected link in {model}")
-        repeats = LOWER_COPIES if target=="lowerHD.nif" else None
+        repeats = {"lowerHD.nif":LOWER_COPIES, "altarHD.nif":TEMPLE_COPIES}.get(target)
         recursos[f"{folder}/{target}"] = model_textures(model.read_bytes(),textures,repeats)
     if opciones.get("hud_hd"):
         folder = juego / "HUD-HD"
@@ -1064,7 +1299,7 @@ def preparar(juego, medida, opciones):
                 recursos["JournalWide.png"] = (RECURSOS/"JournalWide.png").read_bytes()
         if opening_enabled:
             data, opening = opening_files(juego, lang, data, authors, quick, door, garden, pyramid,
-                                          signs, mountains, church, ravine)
+                                          signs, mountains, church, ravine, arches)
             recursos.update(opening)
         recursos["Data/plus.sim"] = data
     for key, name in (("menu_hd", "Menu"), ("chapter_one", "Chapter1"),
@@ -1133,7 +1368,7 @@ CLAVES = {8: "hd", 9: "completa", 10: "guia", 11: "salir", 12: "partidas",
           75: "church_walls", 76: "ravine_rock", 77: "depth_buffer", 78: "travel_map",
           79: "sprint", 80: "chakara", 81: "compact_actions", 82: "free_camera",
           83: "analog_movement", 84: "fast_booths", 85: "wall_slide", 86: "contest_poster",
-          87: "smooth_routes"}
+          87: "smooth_routes", 88: "temple_interiors", 89: "flyby_arches"}
 INICIAL = {**dict.fromkeys(CLAVES.values(), False), "resolucion": "1280x720",
            "perfil": "auto", "silencio": False, "mando": True, "fps": False, "fps_limit": 60,
            "subtitle_size": "large", "subtitle_background": "dark", "hd_textures": True}
@@ -1367,7 +1602,7 @@ def lanzar(juego, original, prueba=False):
                   "tree_stairs", "judas_hut", "camera_peek", "chapter_cards", "way_signs", "village_huts",
                   "ravine_rock", "depth_buffer", "travel_map", "sprint", "chakara", "compact_actions",
                   "free_camera", "analog_movement", "fast_booths", "wall_slide", "contest_poster",
-                  "smooth_routes"):
+                  "smooth_routes", "temple_interiors", "flyby_arches"):
         os.environ["SIMON_"+clave.upper()] = str(int(active[clave]))
     os.environ["SIMON_CHAMBER_ES"] = str(int(active["chamber_es"] and language(juego)=="es"))
     os.environ["SIMON_LOAD_SILENCE"] = str(int(cfg["load_silence"] and cfg["silencio"]))

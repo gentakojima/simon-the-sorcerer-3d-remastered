@@ -1,0 +1,9 @@
+Simon the Sorcerer 3D Remastered
+Built-in image_gen for mod 088 using zero-based records 146, 139, 42, 216 of the supplied Data/Z1Temple/tomb.nif.
+
+Use case: precise-object-edit. Paint one landscape 2:1 atlas of four original architectural texture swatches for a temple passage. Repaint the four supplied low resolution 2:1 tiles into a high-definition 2×2 grid, four equally sized rectangles that meet at EXACTLY the center, one reference per quadrant in reading order. Same shapes, position and warm tone as the original adventure game originals. Clean shallow beveled carving on medium ochre sandstone with soft gold highlights and dark sienna crevices, occasional fine hairline cracks, subtle granular matte surface.
+Top left panel: stone arch lintel, simple inset wide rectangle with a very thin beaded rim around it and a single centered winged geometric carving of the original glyph. Large smooth areas on both sides. Match the size and silhouette of original motif.
+Top right panel: medium warm brown wide sandstone lintel. Simple recessed rectangular panel with slight beveled rim. Completely plain and smooth, only the hairline cracks.
+Bottom left panel: the original third dark sandstone tile, a very small ancient Mesoamerican geometric bird carved ONLY at the FAR LEFT, the right two thirds are totally plain ochre stone with a few fine cracks.
+Bottom right panel: a much brighter light honey gold stone moulding, horizontal bands of thin raised and recessed ridges, one ribbed frieze of simple vertical blocks with a larger single rectangular gold slab standing at the very center. Shallow joints exactly like fourth input.
+A flat UV color map. Straight-on, full-bleed, consistent ambient light, no cast shadows from other objects, no perspective, no margins or outside frame, no extra detail, no writing or letters, no environment or characters.

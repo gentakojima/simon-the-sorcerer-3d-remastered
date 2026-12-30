@@ -60,6 +60,31 @@ The chapter artwork uses the [Remastered wordmark](Remastered.png) and its [orig
 | 076 | Rock, ledges and waterfall | [Ravine](Ravine.png) ([prompt](Ravine.txt)) · [RavineLedge](RavineLedge.png) ([prompt](RavineLedge.txt)) · [RavineShelf](RavineShelf.png) ([prompt](RavineShelf.txt)) · [RavineFalls](RavineFalls.png) ([prompt](RavineFalls.txt)) |
 | 078 | Travel maps and desk | [TravelForest](TravelForest.png) ([prompt](TravelForest.txt)) · [TravelCity](TravelCity.png) ([prompt](TravelCity.txt)) · [TravelDesk](TravelDesk.png) ([prompt](TravelDesk.txt)) |
 | 086 | Gnome Firing Contest | [Parchment](Contest.png) ([prompt](Contest.txt)) · [Spanish in-game view](../../previews/contest-es.jpg) |
+| 088 | Chamber of Rebirth and the other chamber floors | [RebirthFloor](RebirthFloor.png) ([prompt](RebirthFloor.txt)) · [TempleMosaics](TempleMosaics.png) ([prompt](TempleMosaics.txt)) |
+| 088 | Corridor paving and inlays | [TempleWalk](TempleWalk.png) ([prompt](TempleWalk.txt)) · [TempleBlueWalk](TempleBlueWalk.png) ([prompt](TempleBlueWalk.txt)) · [TempleInlays](TempleInlays.png) ([prompt](TempleInlays.txt)) |
+| 088 | Wall panels and masonry | [TempleChambers](TempleChambers.png) ([prompt](TempleChambers.txt)) · [TemplePassages](TemplePassages.png) ([prompt](TemplePassages.txt)) · [TempleBands](TempleBands.png) ([prompt](TempleBands.txt)) |
+| 088 | Carved trim and friezes | [TempleDado](TempleDado.png) ([prompt](TempleDado.txt)) · [TempleTrim](TempleTrim.png) ([prompt](TempleTrim.txt)) · [TempleFrieze](TempleFrieze.png) ([prompt](TempleFrieze.txt)) |
+| 088 | Door frames, lintels and steps | [TempleJambs](TempleJambs.png) ([prompt](TempleJambs.txt)) · [TempleLintels](TempleLintels.png) ([prompt](TempleLintels.txt)) · [TempleRamp](TempleRamp.png) ([prompt](TempleRamp.txt)) |
+| 088 | Plinths, altar and wall reliefs | [TemplePlinths](TemplePlinths.png) ([prompt](TemplePlinths.txt)) · [TempleDetails](TempleDetails.png) ([prompt](TempleDetails.txt)) |
+| 088 | Door panels and side walls | [TempleDoors](TempleDoors.png) ([prompt](TempleDoors.txt)) · [TempleSides](TempleSides.png) ([prompt](TempleSides.txt)) |
+| 088 | Arch surrounds, beams and ceilings | [TempleBeams](TempleBeams.png) ([prompt](TempleBeams.txt)) · [TempleCorners](TempleCorners.png) ([prompt](TempleCorners.txt)) · [TempleSlabs](TempleSlabs.png) ([prompt](TempleSlabs.txt)) |
+| 088 | Faith, Wisdom and Death murals | [TempleFaith](TempleFaith.png) ([prompt](TempleFaith.txt)) · [TempleWisdom](TempleWisdom.png) ([prompt](TempleWisdom.txt)) · [TempleDeath](TempleDeath.png) ([prompt](TempleDeath.txt)) |
+| 089 | Archways and suspension bridge pillars | [FlybyPillars](FlybyPillars.png) ([prompt](FlybyPillars.txt)) · [FlybyCaps](FlybyCaps.png) ([prompt](FlybyCaps.txt)) · [FlybyLintels](FlybyLintels.png) ([prompt](FlybyLintels.txt)) |
+| 089 | The warrior's stone circle | [FlybyCircle](FlybyCircle.png) ([prompt](FlybyCircle.txt)) · [FlybyStones](FlybyStones.png) ([prompt](FlybyStones.txt)) |
+
+## Temple walls and opening scenery
+
+| Chamber of Rebirth | Chamber of Wisdom | Eye room |
+| --- | --- | --- |
+| ![New floor around the altar](../../previews/rebirth.jpg) | ![Carved wall and chamber inscription](../../previews/wisdom.jpg) | ![Floor mosaic under the watchful eye](../../previews/eye.jpg) |
+
+| Temple arches | The warrior's circle | Bridge supports |
+| --- | --- | --- |
+| ![Carved stones at the temple approach](../../previews/arches.jpg) | ![Standing stones around the warrior](../../previews/circle.jpg) | ![Stone posts at the rope bridge](../../previews/bridge.jpg) |
+
+The [temple packer](pack-temple.sh) cuts the paintings into the panels used by the game. It keeps straight sections of the temple paths separate from their corners. The arch and the village keystone reuse one mask in the flyby. The eye, doors, pressure pads and animated parts of the puzzles keep their original movement.
+
+The [mural lettering](pack-murals.c) uses the same painted stone across languages. It stores just the 128 rows containing each inscription. At launch the installer combines the matching rows with the wall before building the private temple model. The English and Spanish Chamber of Rebirth murals retain their full paintings from 054 and 072.
 
 ## Signs and lettering
 
@@ -97,6 +122,7 @@ From the project directory, use ImageMagick 7 to convert the RGB textures. The c
 mods/recursos/plus/pack-door.sh
 mods/recursos/plus/pack-hud.sh
 mods/recursos/plus/pack-surfaces.sh
+mods/recursos/plus/pack-temple.sh
 mods/recursos/plus/pack-simon.sh
 mods/recursos/plus/pack-signs.sh
 mods/recursos/plus/pack-chapter.sh

@@ -81,6 +81,8 @@ NAMES = (
     "Glide along walls with a keyboard or controller",
     "Show the Gnome Firing Contest notice in HD in the installed game language",
     "Follow curves around obstacles with point-and-click movement",
+    "Restore temple floors, walls and chamber inscriptions in HD",
+    "Restore the arches, standing stones and bridge supports in the opening flyby",
 )
 
 

@@ -14,7 +14,7 @@ Play Simon 3D in widescreen with a mouse, a controller or the original keyboard 
 
 1. Install **Simon the Sorcerer 3D** from Steam or GOG. In Steam, select the language you want and let the download finish. Close the game.
 2. [Download the project ZIP](https://github.com/gentakojima/simon-the-sorcerer-3d-remastered/archive/refs/heads/main.zip) and extract it, or clone this repository. Choose a short, writable path outside the game folder, such as `C:\Games\SimonRemastered`.
-3. Install **Python 3.10 or later**. The launcher uses the standard library. The Windows game helpers are already built. Allow about **1.1 GB per edition or language** in addition to the download.
+3. Install **Python 3.10 or later**. The launcher uses the standard library. The Windows game helpers are already built. Allow about **1.4 GB per edition or language** in addition to the download.
 
 The first launch copies and prepares the game. Later launches reuse that copy. Start Remastered from this directory each time. Steam's normal Play button continues to launch the original.
 
@@ -146,7 +146,7 @@ Controller support still needs refinement, particularly around obstacles and tra
 
 ## Reworked artwork
 
-Replacement artwork is being added in groups as development progresses. The [artwork notes](mods/recursos/plus/Art.md) list the individual assets.
+Replacement artwork is being added in groups as development progresses. The [artwork notes](mods/recursos/plus/Art.md) list the individual assets and include [in-game views of the temple and opening flyby](mods/recursos/plus/Art.md#temple-walls-and-opening-scenery).
 
 | Group | Reworked so far |
 | --- | --- |
@@ -154,10 +154,11 @@ Replacement artwork is being added in groups as development progresses. The [art
 | Interface | The main menu lettering, four-tab book, wizard-hat pointer and HUD frames and digits have been redrawn for higher resolutions. |
 | Maps | New illustrations cover the forest and city telephone networks. |
 | Simon | Higher-resolution faces cover his expressions and blinks. His clothes, hat, hair and shoes have also been redrawn. |
-| Opening flyby | The entrance gate carries the Remastered logo. Reworked scenery includes the surrounding stonework and hedges, pyramid steps and rails, church, ravine and mountain backdrop. |
-| Temple | The Chamber of Rebirth has a new altar carving, mural, walls and doorway. Outside, the work covers the temple walls, paving and steps around the Tree of Life. |
+| Opening flyby | The entrance gate carries the Remastered logo. The camera passes through restored arches and flies over the warrior's stone circle and the pillars of the rope bridge. Other work covers the hedges, pyramid, church, ravine and mountains. |
+| Temple interiors | The Chamber of Rebirth has a new floor, carved altar and doorway. Restored stonework continues through the corridors, stairs and other chambers, including the floor mosaics and carved wall panels. |
+| Temple grounds | Reworked stonework covers the exterior walls, paving and steps around the Tree of Life. |
 | Village and forest | Reworked hut façades include doors, windows and nameplates. The forest has new rock and waterfall textures. |
-| Signs and notices | The wooden arrows, village welcome board and Gnome Firing Contest poster have new lettering in all seven supported languages. |
+| Signs and inscriptions | The wooden arrows, village welcome board, Gnome Firing Contest poster and four temple chamber inscriptions use the installed language. All seven languages are supported. |
 
 **Planned artwork** will prioritize textures that look blurry in close-ups and surfaces that carry text, directions or clues. The plan is to translate readable in-world text into every language the game supports. Fictional writing that forms part of a puzzle, such as the gnomish sign, will keep its original script.
 
@@ -167,7 +168,7 @@ To use the original 3D textures, set **Settings → HD textures** to **Off** and
 
 ### Chapter One
 
-- In the **Chamber of Rebirth**, mouse paths can go around the altar, approach the lever and continue through the doorway as the camera changes. The Spanish inscription reads *Cámara del Renacer*.
+- In the **Chamber of Rebirth**, clicking the open doorway now takes Simon far enough into the corridor to trigger the next camera angle. He keeps moving through the doorway even if you click again before the camera switches.
 - In the **boulder chase**, the boulder falls as before and then rolls **20% more slowly**, giving roughly ten seconds along the full route. You can keep running through the camera cut.
 - In the **eye room**, the camera recovers after death or reloading a save. Movement follows the panning view. Mouse clicks account for the camera's zoom and the doorway threshold.
 

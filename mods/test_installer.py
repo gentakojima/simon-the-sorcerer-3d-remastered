@@ -125,6 +125,7 @@ class InstallationTests(unittest.TestCase):
         game=self.base/"Game"
         game.mkdir(parents=True)
         plus.opciones(game,dict(plus.INICIAL,journal=True,temple_walls=True,
+                                temple_interiors=True,flyby_arches=True,
                                 altar_mask=True,hd_textures=False,eye_camera=True))
         with patch.object(plus,"WINDOWS",True), patch.object(plus,"codificar_libro",return_value="1"), \
                 patch.object(plus,"importar_libro") as read_book, \
@@ -134,6 +135,8 @@ class InstallationTests(unittest.TestCase):
             call.assert_called_once_with([str(game/"SimonPadPlus.exe"),"SimonPlus.exe"],cwd=game)
             self.assertEqual(read_book.call_count,2)
             self.assertEqual(os.environ["SIMON_TEMPLE_WALLS"],"0")
+            self.assertEqual(os.environ["SIMON_TEMPLE_INTERIORS"],"0")
+            self.assertEqual(os.environ["SIMON_FLYBY_ARCHES"],"0")
             self.assertEqual(os.environ["SIMON_ALTAR_MASK"],"0")
             self.assertEqual(os.environ["SIMON_EYE_CAMERA"],"1")
             self.assertTrue(plus.leer(game)["temple_walls"])

@@ -28,7 +28,8 @@ static void selectTempleModel(void) {
     /* This is the game's NetImmerse filebuf::open import. Check the
        specific read site in the supported GOG and Steam executables. */
     if (readModel) return;
-    useTomb=opcion("SIMON_ALTAR_MASK") || opcion("SIMON_TEMPLE_WALLS") || opcion("SIMON_CHAMBER_ES");
+    useTomb=opcion("SIMON_ALTAR_MASK") || opcion("SIMON_TEMPLE_WALLS") ||
+            opcion("SIMON_CHAMBER_ES") || opcion("SIMON_TEMPLE_INTERIORS");
     int signs=opcion("SIMON_WAY_SIGNS");
     useRavine=opcion("SIMON_RAVINE_ROCK");
     useLowerForest=signs || useRavine || opcion("SIMON_CONTEST_POSTER");

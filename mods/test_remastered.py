@@ -1,4 +1,4 @@
-"""Isolated round-trip and binary compatibility tests for mods 008–087."""
+"""Isolated round-trip and binary compatibility tests for mods 008–089."""
 from pathlib import Path
 import hashlib
 import json
@@ -178,10 +178,72 @@ class Remastered(unittest.TestCase):
         plus.preparar(self.juego,"1280x720",self.cfg)
         self.assertNotIn(b"s3dfx.dll",(self.juego/"SimonPlus.exe").read_bytes())
 
+    def test_temple_interior_is_independent_and_uses_the_installed_language(self):
+        temple=self.juego/"Data/Z1Temple"
+        temple.mkdir()
+        source=(plus.JUEGO/"Data/Z1Temple/tomb.nif").read_bytes()
+        (temple/"tomb.nif").write_bytes(source)
+        self.cfg["temple_interiors"]=True
+        for lang,walls,rebirth in (("en",False,None),("de",True,"Sanctum.de"),("es",True,"Sanctum.es")):
+            with self.subTest(lang=lang):
+                data=("Steam "+lang).encode()
+                (self.juego/"Data/Data.sim").write_bytes(data)
+                (self.juego/".steam-edition.json").write_text(json.dumps(
+                    {"language":lang,"data":hashlib.sha256(data).hexdigest()}))
+                self.cfg.update(temple_walls=walls,chamber_es=walls)
+                plus.preparar(self.juego,"1280x720",self.cfg)
+                result=(temple/"altarHD.nif").read_bytes()
+                for name in ("TempleFaith","TempleDeath","TempleWisdom"):
+                    self.assertEqual(result.count(plus.texture_bytes(name+"."+lang,1)),1)
+                self.assertEqual(result.count(plus.texture_bytes("RebirthFloor",1)),1)
+                self.assertEqual(result.count(plus.texture_bytes("RoomWall",1)),int(walls))
+                if rebirth:
+                    self.assertEqual(result.count(plus.texture_bytes(rebirth,1)),1)
+                self.assertIn(b"s3dfx.dll",(self.juego/"SimonPlus.exe").read_bytes())
+        self.assertTrue((temple/"tomb.nif").read_bytes()==source)
+        self.cfg["hd_textures"]=False
+        plus.preparar(self.juego,"1280x720",self.cfg)
+        self.assertNotIn(b"s3dfx.dll",(self.juego/"SimonPlus.exe").read_bytes())
+
+    def test_arches_alone_redirect_the_flyby(self):
+        data=self.juego/"Data"
+        fly=data/"Openingflyby"
+        fly.mkdir()
+        for name in ("Openingflyby.sim","openfly.nif"):
+            shutil.copy(plus.JUEGO/"Data/Openingflyby"/name,fly)
+        shutil.copy(plus.JUEGO/"Data/Data.sim",data)
+        self.cfg["flyby_arches"]=True
+        plus.preparar(self.juego,"1280x720",self.cfg)
+        patched=(data/"Openingfolio/openfly.nif").read_bytes()
+        self.assertEqual(patched,plus.model_textures((fly/"openfly.nif").read_bytes(),
+                                                    plus.FLYBY_ARCHES,plus.FLYBY_COPIES))
+        self.assertFalse((data/"Z1Temple/altarHD.nif").exists())
+        self.assertTrue((fly/"openfly.nif").read_bytes()==(plus.JUEGO/"Data/Openingflyby/openfly.nif").read_bytes())
+
+    def test_temple_letters_fit_their_shared_wall_in_every_language(self):
+        for wall,row in plus.MURAL_ROWS.items():
+            original=(plus.RECURSOS/(wall+".rgb")).read_bytes()
+            variants=set()
+            for lang in plus.LANGUAGES:
+                if wall=="Sanctum" and lang in ("en","es"):
+                    continue
+                with self.subTest(wall=wall,language=lang):
+                    name=wall+"."+lang
+                    band=(plus.RECURSOS/(name+".band.rgb")).read_bytes()
+                    result=plus.texture_bytes(name,1)
+                    start=row*1024*3
+                    self.assertEqual(len(result),len(original))
+                    self.assertEqual(len(band),128*1024*3)
+                    self.assertTrue(result==original[:start]+band+original[start+len(band):])
+                    self.assertNotEqual(hashlib.sha256(result).digest(),hashlib.sha256(original).digest())
+                    digest=hashlib.sha256(band).digest()
+                    self.assertNotIn(digest,variants)
+                    variants.add(digest)
+
     def test_temple_and_gate_only_replace_selected_image_records(self):
         cases=(("Openingflyby/openfly.nif",plus.GATE+plus.GARDEN+plus.PYRAMID+plus.TOWER_SKY+
-                plus.CHURCH+plus.RAVINE+plus.directions(plus.INTRO_SIGNS,"de")),
-               ("Z1Temple/tomb.nif",plus.ALTAR+plus.TEMPLE_WALLS),
+                plus.CHURCH+plus.RAVINE+plus.FLYBY_ARCHES+plus.directions(plus.INTRO_SIGNS,"de")),
+               ("Z1Temple/tomb.nif",plus.ALTAR+plus.TEMPLE_WALLS+plus.directions(plus.TEMPLE_INTERIORS,"es")),
                ("Zone2Forest/Z2LOWERLAND.NIF",plus.RAVINE[:4]+
                 plus.directions(plus.FOREST_SIGNS+plus.WELCOME+plus.CONTEST_POSTER,"es")),
                ("Zone2Forest/Z2UPPERLAND.NIF",plus.RAVINE),
@@ -193,7 +255,8 @@ class Remastered(unittest.TestCase):
             with self.subTest(path=path):
                 source=(plus.JUEGO/"Data"/path).read_bytes()
                 self.assertEqual(source,plus.model_textures(source,()))
-                repeats=plus.LOWER_COPIES if path.endswith("Z2LOWERLAND.NIF") else {}
+                repeats={"Z2LOWERLAND.NIF":plus.LOWER_COPIES,"openfly.nif":plus.FLYBY_COPIES,
+                         "tomb.nif":plus.TEMPLE_COPIES}.get(Path(path).name,{})
                 output=plus.model_textures(source,changes,repeats)
                 expected={sha:(a,b,name,index) for _,_,sha,name,a,b,index in changes}
                 remaining={sha:repeats.get(sha,plus.FRAME_COPIES.get(sha,1)) for sha in expected}
@@ -211,7 +274,7 @@ class Remastered(unittest.TestCase):
                     self.assertTrue(output[other:stop]==source[pos:begin])
                     self.assertEqual(struct.unpack_from("<3I",output,stop),(a,b,kind))
                     size=a*b*(kind+2)
-                    rgb=(plus.RECURSOS/(name+(".rgb" if kind==1 else ".rgba"))).read_bytes()
+                    rgb=plus.texture_bytes(name,kind)
                     self.assertTrue(output[stop+12:stop+12+size]==rgb[index*size:(index+1)*size])
                     pos,other=end,stop+12+size
                 self.assertFalse(any(remaining.values()))

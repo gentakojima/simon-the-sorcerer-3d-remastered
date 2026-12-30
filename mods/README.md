@@ -367,7 +367,7 @@ during dialogue or on the title screen.
 | On the next launch (`*`) | Resolution, full screen, HD textures, mouse, controller, on launch and loading audio |
 
 **HD textures** controls the 3D surface replacements in 047, 049, 050,
-054, 057, 063–068, 071–076 and 086. Turning it off keeps each individual selection for the next
+054, 057, 063–068, 071–076, 086, 088 and 089. Turning it off keeps each individual selection for the next
 time you turn it on. HUD, menus, subtitles and loading illustrations
 keep their own settings.
 
@@ -506,6 +506,8 @@ Use the in-game book for preferences on both platforms.
 | 085 | Guides keyboard and controller movement along walls and brakes at a head-on approach. |
 | 086 | Redraws the Gnome Firing Contest poster in the installed language. Works independently of the direction signs in 071. |
 | 087 | Rounds turns on point-and-click routes and keeps Simon moving. Uses 014, 023 and 032. |
+| 088 | Restores the floors, passage walls, stairs and chamber inscriptions inside the temple. The murals use the installed language. |
+| 089 | Reworks the archways, the warrior's stone circle and the suspension bridge pillars in the opening flyby. |
 
 To prepare without launching, run `./steam.sh --install-only` for Steam or
 `./gog.sh "/path/to/game" --install-only` for GOG. The Windows equivalents
@@ -549,11 +551,16 @@ triggers rollback. If the OS cannot restore a file, keep any
 [New artwork, prompts and build instructions](recursos/plus/Art.md)
 
 The flyby uses a private `Data/Openingfolio/openfly.nif`. The adapter
-redirects the temple model read to `Data/Z1Temple/altarHD.nif` when 049
-or 054 is enabled. Both files are built from the installed originals.
+redirects the temple model read to `Data/Z1Temple/altarHD.nif` when 049,
+054, 088 or the Spanish inscription from 072 is active. Both files are built from the installed originals.
 The packer identifies each source image by dimensions and SHA-256. It
 preserves the rest of the scene, including animation and collision data.
 The save still refers to the original scene name.
+
+Run [pack-temple.sh](recursos/plus/pack-temple.sh) to rebuild the panels
+and lettering for 088 and 089. This requires ImageMagick 7, a C compiler,
+`pkg-config`, Cairo development files and DejaVu Sans. Players can use
+the included RGB files directly.
 
 To rebuild the 13 SGI textures from the supplied atlas with ImageMagick 7,
 run `mods/recursos/plus/pack-hud.sh`. The atlas is the reproducible input for

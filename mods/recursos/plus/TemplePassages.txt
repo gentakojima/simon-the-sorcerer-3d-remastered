@@ -1,0 +1,9 @@
+Simon the Sorcerer 3D Remastered
+Built-in image_gen for mod 088 using zero-based records 13, 96, 251, 265 of the supplied Data/Z1Temple/tomb.nif.
+
+Use case: precise-object-edit. Make one TWO TO ONE LANDSCAPE texture atlas of the walls and passage supports of a 1990s 3D adventure game temple. The four supplied original vertical material maps correspond to EXACTLY FOUR adjacent vertical strips, touching at the exact 25%, 50%, 75% points horizontally. Each strip is a complete rectangular 1:2 wall UV map from its top to bottom. Same order as input from left to right with each feature carefully aligned to the original. Strong flat design without added details. All strips equal width.
+Leftmost quarter as reference ONE: warm honey sandstone with a narrow vertical blank tall inset beveled rectangular panel in its center covering the middle 60 percent of this strip's width, dark thin triple rim, hairline crack in the middle right side. Top and bottom rows of small stone slabs.
+Second quarter: exact darker brown and gold post from reference two, a deep narrow rectangular niche at top and bottom, a dark slim inset panel between them from top quarter to bottom quarter filled with a stepped angular relief with central lozenge and strokes matching the original.
+Third quarter: plain very pale bright warm sandstone wall with small top and bottom courses of wide blocks and golden dark hairline cracks running in from edges. NO pattern for this strip.
+Fourth quarter: same pale golden stone with the precise long vertically inset gilded panel and dark brown grooved carving. Preserve the central angular diamond and the smaller angular details above and below it.
+Even ambient light, deep ochre shadows in recesses, slightly porous, subtle aging, fine gold highlights. Hand painted and crisp. No objects, no shadows from objects, no lighting gradient, no text, no writing or letters, no perspective, no margins or outside framing. Full bleed.
