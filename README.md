@@ -137,10 +137,10 @@ Controller support still needs refinement, particularly around obstacles and tra
 
 ### Fast travel
 
-- **Redrawn maps** of the forest and city use a rebuilt interface that makes destinations easier to find and select with a mouse, keyboard or controller.
+- **Redrawn maps** of the forest and city use a rebuilt interface that makes destinations easier to find and select with a mouse, keyboard or controller. You can follow Simon's marker on the same map throughout the journey.
 - **Shorter telephone box sequences** keep Simon's entrance, spin and disappearance. The exit animation is shorter too. Scene skipping is disabled during travel so the game can finish the trip safely.
 
-| Faster telephone travel | Choosing a destination |
+| Faster telephone travel | [Choosing a destination](mods/previews/forest-map.jpg) |
 | --- | --- |
 | ![Simon enters the telephone box, spins, disappears and arrives at the other end](mods/previews/telephone.gif) | ![Moving between destinations on the redrawn forest map](mods/previews/travel-map.gif) |
 
@@ -204,24 +204,19 @@ To use the original 3D textures, set **Settings → HD textures** to **Off** and
 
 ### Chapter Two
 
-- Around the **Tree of Life**, the steps and stonework have been reworked. The right stick lets you look around the temple grounds while Simon moves independently.
+- Around the **Tree of Life**, the steps and stonework have been reworked.
 - Entering **Judas's hut** refreshes the camera so the sides of the room remain visible on wide displays.
 - The **forest signposts** use rounded medieval lettering. The welcome board at Acre Gap keeps its blackletter place name. The gnomish clue stays in its own script.
 - The **Gnome Firing Contest poster** has been redrawn on parchment. The announcement for the fifth annual contest follows the installed language.
 - At the **waterfall**, higher depth precision reduces flicker where the water meets the rocks.
-- The **telephone boxes** open a new illustrated map. You can follow Simon's marker on the same map throughout the journey.
 
-| [Forest travel map](mods/previews/forest-map.jpg) | [Tree of Life](mods/previews/tree.jpg) |
-| --- | --- |
-| ![Travel destinations in the forest](mods/previews/forest-map.jpg) | ![Stonework and steps near the tree](mods/previews/tree.jpg) |
-
-| [Forest signposts](mods/previews/signs.jpg) | [Gnome Firing Contest](mods/previews/contest-es.jpg) |
-| --- | --- |
-| ![New lettering on the forest arrows](mods/previews/signs.jpg) | ![The contest notice at Acre Gap in Spanish](mods/previews/contest-es.jpg) |
+| [Tree of Life](mods/previews/tree.jpg) | [Forest signposts](mods/previews/signs.jpg) | [Gnome Firing Contest](mods/previews/contest-es.jpg) |
+| --- | --- | --- |
+| ![Stonework and steps near the tree](mods/previews/tree.jpg) | ![New lettering on the forest arrows](mods/previews/signs.jpg) | ![The contest notice at Acre Gap](mods/previews/contest-es.jpg) |
 
 ### Chapters Three through Six
 
-Each chapter has a new panoramic loading page in the installed language. The city also has a redrawn travel map. The later chapter illustrations have been checked in the game using test loads. Full playthrough testing is still pending.
+So far, Chapters Three through Six have only received the [general improvements](#general-improvements) described above. Development currently focuses on changes that benefit the whole game and on specific fixes for Chapters One and Two. Full playthrough testing of the later chapters is still pending.
 
 ## Game ending
 
