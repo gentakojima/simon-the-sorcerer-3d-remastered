@@ -537,6 +537,27 @@ class Remastered(unittest.TestCase):
 
 
 class Standalone(unittest.TestCase):
+    def test_translation_credit_follows_the_installed_language(self):
+        # A minimal credits procedure and its end marker need no game files.
+        def encoded(text):
+            return bytes(255-c if c>32 else c for c in text.encode("cp1252"))
+
+        def script(existing=""):
+            body=encoded("OnKey Press Any MenuSetup\r\n"+existing+"WaitTime 1\r\n")
+            start=4+2*54
+            return struct.pack("<II50sI50s",2,start,b"credits.txt",start+len(body),b"")+body
+
+        name=encoded("Robotnick")
+        title=encoded("Traducción original al español")
+        for lang in plus.LANGUAGES:
+            with self.subTest(lang=lang):
+                result=plus.credit_script(script(),lang)
+                self.assertEqual(result.count(name),int(lang=="es"))
+                self.assertEqual(result.count(title),int(lang=="es"))
+                self.assertEqual(result.count(encoded("GPT Astra 6.3")),1)
+        existing=script('Credit "Robotnick" 6\r\n')
+        self.assertEqual(plus.credit_script(existing,"es").count(name),1)
+
     def test_controller_upgrades_keep_manual_preferences(self):
         cfg=plus.validar_opciones({"journal":True,"camera_controls":False})
         self.assertFalse(cfg["camera_controls"])
