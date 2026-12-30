@@ -205,6 +205,7 @@ To use the original 3D textures, set **Settings → HD textures** to **Off** and
 - On the **temple ramps**, click the floor near the bottom of the screen to keep walking towards the camera, uphill or downhill. At the blind bend, Simon follows the corridor around the corner so you can see where to go next.
 - In the **boulder chase**, the boulder falls as before and then rolls **20% more slowly**, giving roughly ten seconds along the full route. You can keep running through the camera cut.
 - In the **eye room**, mouse clicks and camera-relative controls stay aligned with the view as Simon crawls, stands up behind a pillar or returns to the rebirth pad. The camera also recovers when loading a save.
+- **A visual cue for the eye puzzle** lets you play without sound. The room brightens as the eye opens and dims as it closes. You can watch the light on the floor even when Simon is crouching behind a pillar.
 
 | [Chapter One](mods/previews/chapter-one.jpg) | [The temple](mods/previews/temple.jpg) |
 | --- | --- |

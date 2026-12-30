@@ -480,7 +480,8 @@ def variante(original, medida, opciones, cargar):
         chapter_progress(exe)
     if (opciones.get("camera_clip") or opciones.get("camera_peek")
             or opciones.get("free_camera") or opciones.get("mouse_camera")
-            or opciones.get("mouse_look") or opciones.get("chakara")) and opciones["adaptador"]:
+            or opciones.get("mouse_look") or opciones.get("chakara")
+            or opciones.get("eye_light")) and opciones["adaptador"]:
         camera_clipping(exe)
     if opciones.get("travel_map") and opciones["adaptador"]:
         travel_input(exe)
@@ -1239,7 +1240,7 @@ def preparar(juego, medida, opciones):
     if (temple or grounds or lower or simon or opciones.get("camera_controls") or opciones.get("chapter_one")
             or opciones.get("chapter_cards") or opciones.get("depth_buffer") or opciones.get("travel_map")
             or opciones.get("sprint") or opciones.get("chakara") or opciones.get("compact_actions")
-            or opciones.get("slower_boulder") or opciones.get("eye_camera")
+            or opciones.get("slower_boulder") or opciones.get("eye_camera") or opciones.get("eye_light")
             or opciones.get("camera_clip") or opciones.get("camera_peek")
             or opciones.get("free_camera") or opciones.get("mouse_camera") or opciones.get("analog_movement")
             or opciones.get("fast_booths") or opciones.get("wall_slide") or opciones.get("mouse_look")):
@@ -1374,7 +1375,7 @@ CLAVES = {8: "hd", 9: "completa", 10: "guia", 11: "salir", 12: "partidas",
           79: "sprint", 80: "chakara", 81: "compact_actions", 82: "free_camera",
           83: "analog_movement", 84: "fast_booths", 85: "wall_slide", 86: "contest_poster",
           87: "smooth_routes", 88: "temple_interiors", 89: "flyby_arches",
-          90: "mouse_camera", 91: "object_actions", 92: "mouse_look"}
+          90: "mouse_camera", 91: "object_actions", 92: "mouse_look", 93: "eye_light"}
 INICIAL = {**dict.fromkeys(CLAVES.values(), False), "resolucion": "1280x720",
            "perfil": "auto", "silencio": False, "mando": True, "fps": False, "fps_limit": 60,
            "subtitle_size": "large", "subtitle_background": "dark", "hd_textures": True}
@@ -1610,7 +1611,7 @@ def lanzar(juego, original, prueba=False):
                   "ravine_rock", "depth_buffer", "travel_map", "sprint", "chakara", "compact_actions",
                   "free_camera", "analog_movement", "fast_booths", "wall_slide", "contest_poster",
                   "smooth_routes", "temple_interiors", "flyby_arches", "mouse_camera", "object_actions",
-                  "mouse_look"):
+                  "mouse_look", "eye_light"):
         os.environ["SIMON_"+clave.upper()] = str(int(active[clave]))
     os.environ["SIMON_CHAMBER_ES"] = str(int(active["chamber_es"] and language(juego)=="es"))
     os.environ["SIMON_LOAD_SILENCE"] = str(int(cfg["load_silence"] and cfg["silencio"]))

@@ -86,6 +86,7 @@ NAMES = (
     "Drag with the right mouse button to orbit Simon and hold left for actions",
     "Show active objects in the eye frame and approach them for the selected action",
     "Aim with the mouse in first person and turn the camera while crouching",
+    "Light the temple as the eye opens so the puzzle can be played without sound",
 )
 
 

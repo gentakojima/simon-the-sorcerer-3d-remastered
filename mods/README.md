@@ -250,7 +250,11 @@ toward the doorway. Mouse picking, keyboard directions and the left stick
 use the view axes the engine renders. This keeps them aligned when the
 camera pans or retains a rotation after Simon stands up or respawns.
 Clicks account for the active zoom and extend through the open doorway.
-The eye's visibility rules are unchanged.
+
+Mod 093 lets you follow the eye without sound. The light on the floor and
+walls fades up and down with the eyelids, including when you crouch or
+look away. The eye's timing, line of sight and sound cues are unchanged.
+The effect works with both original and HD textures.
 
 The temple boulder keeps its original fall. Mod 060 slows its roll by
 20%, increasing the full path from 8.1 to about 10 seconds. Only the
@@ -553,6 +557,7 @@ Use the in-game book for preferences on both platforms.
 | 090 | Adds right-button camera control outdoors and reserves the action list for a long left press. Uses 014. |
 | 091 | Previews active objects under the cursor and lets Simon walk up to perform the chosen action. Uses 014, 023, 035 and 081. |
 | 092 | Adds relative mouse aiming in first person and lets you turn and look around while crouching. Uses 014 and 090. |
+| 093 | Brightens the temple room as the eye opens and dims it as the eye closes. |
 
 To prepare without launching, run `./steam.sh --install-only` for Steam or
 `./gog.sh "/path/to/game" --install-only` for GOG. The Windows equivalents
@@ -593,6 +598,7 @@ triggers rollback. If the OS cannot restore a file, keep any
 [Outdoor camera](recursos/plus/orbit.h) · [Analog movement](recursos/plus/analog.h) ·
 [Wall sliding](recursos/plus/wall_slide.h) · [Telephone boxes](recursos/plus/booths.h) ·
 [Eye camera](recursos/plus/eye_camera.h) ·
+[Eye lighting](recursos/plus/eye_light.h) ·
 [New artwork, prompts and build instructions](recursos/plus/Art.md)
 
 The flyby uses a private `Data/Openingfolio/openfly.nif`. The adapter

@@ -22,12 +22,8 @@ static int cinematicTask(BYTE *task) {
    the script in a few frames would otherwise leave the playable room in
    darkness. Complete just this one-shot ramp at its scripted endpoint. */
 static void finishTombLight(void) {
-    BYTE *(__attribute__((thiscall)) *find)(BYTE*,const char*)=(void*)0x411540;
-    BYTE *node=find(juego,"Z1R1LIGHT5");
-    if (!node || *(DWORD*)node!=0x5bba70 || *(DWORD*)(node+0x8c)!=1) return;
-    BYTE **children=*(BYTE***)(node+0x84);
-    if (!children || !*children || *(DWORD*)*children!=0x5bb9b0) return;
-    BYTE *light=*children;
+    BYTE *light=sceneLight("Z1R1LIGHT5");
+    if (!light) return;
     float *dimmer=(float*)(light+0xbc);
     if (*dimmer>=0 && *dimmer<1.f) {
         *dimmer=1.f;

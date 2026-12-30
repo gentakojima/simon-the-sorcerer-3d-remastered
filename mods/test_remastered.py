@@ -1,4 +1,4 @@
-"""Isolated round-trip and binary compatibility tests for mods 008–092."""
+"""Isolated round-trip and binary compatibility tests for mods 008–093."""
 from pathlib import Path
 import hashlib
 import json
@@ -587,6 +587,14 @@ class Standalone(unittest.TestCase):
         existing=script('Credit "Robotnick" 6\r\n')
         self.assertEqual(plus.credit_script(existing,"es").count(name),1)
 
+    def test_eye_light_works_independently_of_textures_and_camera_recovery(self):
+        self.assertEqual(plus.CLAVES[93],"eye_light")
+        self.assertFalse(plus.validar_opciones({})["eye_light"])
+        existing={"journal":True,"hd_textures":False,"eye_camera":False}
+        self.assertTrue(plus.scene_options(plus.validar_opciones(existing))["eye_light"])
+        existing["eye_light"]=False
+        self.assertFalse(plus.validar_opciones(existing)["eye_light"])
+
     def test_controller_upgrades_keep_manual_preferences(self):
         cfg=plus.validar_opciones({"journal":True,"camera_controls":False})
         self.assertFalse(cfg["camera_controls"])
@@ -809,7 +817,7 @@ class Standalone(unittest.TestCase):
     def test_geometry_picking_navigation_and_hud(self):
         for test in ("test_picking","test_navigation","test_hud","test_camera_motion","test_boulder",
                      "test_depth","test_travel","test_chakara","test_actions","test_orbit","test_wall_slide",
-                     "test_window"):
+                     "test_window","test_eye_light"):
             with self.subTest(test=test):
                 binary=self.juego/test
                 subprocess.run(["cc","-std=c11","-O2","-Wall","-Wextra","-Werror",

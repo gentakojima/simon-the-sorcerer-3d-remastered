@@ -33,6 +33,49 @@ static BYTE *juego;
 #include "camera_peek.h"
 #include "chakara.h"
 #include "first_person.h"
+#include "eye_light.h"
+
+static BYTE *sceneNode(const char *name) {
+    return ((BYTE* (__attribute__((thiscall)) *)(BYTE*,const char*))0x411540)(juego,name);
+}
+static BYTE *sceneLight(const char *name) {
+    BYTE *node=sceneNode(name);
+    if (!node || *(DWORD*)node!=0x5bba70 || *(DWORD*)(node+0x8c)!=1) return NULL;
+    BYTE **children=*(BYTE***)(node+0x84);
+    if (!children || !*children || *(DWORD*)*children!=0x5bb9b0) return NULL;
+    return *children;
+}
+
+static int eyeLight,eyeLit;
+static float templeLightGain(void) {
+    BYTE **entry=CAMPO(BYTE**,0x2650);
+    for (int i=0;entry && i<512;i++,entry=(BYTE**)entry[1]) {
+        BYTE *task=entry[0];
+        if (!task || task[0x15]) continue;
+        const char *name=*(const char**)(task+0x1c);
+        if (!name || stricmp(name,"Z1R4Eye")) continue;
+        BYTE *top=sceneNode("Z1R4EYELID1"),*bottom=sceneNode("Z1R4EYELID2");
+        if (top && bottom && *(DWORD*)top==0x5bd040 && *(DWORD*)bottom==0x5bd040)
+            return eyeLightGain(*(float*)(top+0x48),*(float*)(bottom+0x48));
+        break;
+    }
+    return 1.f;
+}
+static void templeLights(int restore) {
+    /* Only these lights illuminate the room. Keep gameplay, saved games
+       and the HUD independent of the gain used for this world view. */
+    static const char *const names[]={"Z1R4LIGHT1","Z1R4LIGHT2","Z1R4LIGHT3",
+                                     "Z1R4LIGHT4","Z1R4LIGHT6","Z1R4LIGHT7"};
+    static EyeDimmer lamps[sizeof names/sizeof *names];
+    int temple=juego && FLAG(512)==5;
+    float gain=temple && !restore?templeLightGain():1.f;
+    if (!restore && gain==1.f) return;
+    for (unsigned i=0;i<sizeof lamps/sizeof *lamps;i++) {
+        BYTE *light=temple?sceneLight(names[i]):NULL;
+        if (eyeDimmer(lamps+i,light?(float*)(light+0xbc):NULL,gain,restore)) light[0xfc]=1;
+    }
+    eyeLit=!restore;
+}
 
 /* 062. Fixed cameras can leave the culling planes at 4:3 indefinitely.
    Update the linked world transform just as the game's Frustum command
@@ -73,6 +116,7 @@ static void WINAPI beforeCamera(BYTE *cam) {
     const float *viewport=(const float*)(cam+0x178);
     if (viewport[0]!=0 || viewport[1]!=1 || viewport[2]!=1 || viewport[3]!=0) return;
     if (cameraClip) fitWorldCamera(cam);
+    if (eyeLight && !eyeLit && game==juego && FLAG(512)==5) templeLights(0);
     if (chakaraEnabled) readyChakara(game,cam);
     if (!peekView && (freeCamera || mouseCamera || crawlPitch || peek.x || peek.y)) {
         float *transform=(float*)(cam+0x30);
@@ -152,6 +196,7 @@ static HRESULT WINAPI presentar(Surf *s,Surf *alt,DWORD flags) {
     }
     primaria=s;
     juego=*(BYTE**)0x68f1c4;
+    if (eyeLit) templeLights(1);
     int loading=loadingFrame();
     beforeFrame(loading);
     if (juego && back) {
@@ -287,7 +332,8 @@ HRESULT WINAPI SimonCreate(GUID *id,IDirectDraw **r,IUnknown *u) {
     if (SUCCEEDED(h) && (*r)->lpVtbl!=&inicial.v) {
         selectTempleModel();
         deepBuffer=opcion("SIMON_DEPTH_BUFFER");
-        if ((opcion("SIMON_CAMERA_CLIP") || opcion("SIMON_CAMERA_PEEK") ||
+        eyeLight=opcion("SIMON_EYE_LIGHT");
+        if ((eyeLight || opcion("SIMON_CAMERA_CLIP") || opcion("SIMON_CAMERA_PEEK") ||
              opcion("SIMON_FREE_CAMERA") || opcion("SIMON_MOUSE_CAMERA") ||
              opcion("SIMON_MOUSE_LOOK") || opcion("SIMON_CHAKARA"))
             && *(BYTE*)0x4a691f==0xe8 &&
