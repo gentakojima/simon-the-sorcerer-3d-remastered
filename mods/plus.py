@@ -13,6 +13,8 @@ import subprocess
 import tempfile
 
 from localization import LANGUAGES, translator
+from trader import (SHOPKEEPER, SHOPKEEPER_COPIES, TOMB_TRADER, TRADER_BANDS,
+                    TRADER_COPIES, TRADER_LETTERING, shop_lettering, trader_pixels)
 
 MODS = Path(__file__).resolve().parent
 WINDOWS = os.name == "nt"
@@ -1005,7 +1007,7 @@ FLYBY_COPIES = {FLYBY_ARCHES[2][2]:2}
 # The same relief appears on a Wisdom pedestal and a Faith door pillar.
 TEMPLE_COPIES = {sha:2 for _,_,sha,name,_,_,i in TEMPLE_INTERIORS
                  if name=="TempleCorners" and i==0}
-LOCALIZED_TEXTURES = ("Ways","Welcome","Contest","TempleFaith","TempleWisdom","TempleDeath")
+LOCALIZED_TEXTURES = ("Ways","Welcome","Contest","TempleFaith","TempleWisdom","TempleDeath") + TRADER_LETTERING
 MURAL_ROWS = {"TempleFaith":640,"TempleWisdom":456,"TempleDeath":240,"Sanctum":646}
 
 def directions(maps, lang):
@@ -1053,8 +1055,10 @@ LOWER_COPIES = {RAVINE[3][2]:2}
 
 
 def texture_bytes(name, kind):
-    """Share the 1024-pixel wall between translations. See pack-murals.c."""
+    """Keep the shared artwork separate from localized text where possible."""
     wall, _, lang = name.partition(".")
+    if wall in TRADER_BANDS and lang:
+        return trader_pixels(RECURSOS, wall, lang, kind)
     if wall in MURAL_ROWS and lang and name != "Sanctum.es":
         if kind != 1 or lang not in LANGUAGES:
             raise ValueError(f"Unexpected mural format in {name}")
@@ -1176,7 +1180,7 @@ def journal_script(source):
 SCENE_TEXTURES = ("flyby_door", "gate_garden", "pyramid_stairs", "altar_mask", "temple_walls",
                   "tree_floor", "temple_grounds", "tree_stairs", "judas_hut", "simon_faces", "simon_outfit",
                   "way_signs", "chamber_es", "tower_sky", "village_huts", "church_walls", "ravine_rock",
-                  "contest_poster", "temple_interiors", "flyby_arches")
+                  "contest_poster", "temple_interiors", "flyby_arches", "tomb_trader")
 
 
 def scene_options(opciones):
@@ -1224,6 +1228,9 @@ def preparar(juego, medida, opciones):
         grounds += JUDAS_HUT
     if opciones.get("village_huts"):
         grounds += VILLAGE_HUTS
+    vendor = SHOPKEEPER if opciones.get("tomb_trader") else ()
+    if vendor:
+        grounds += directions(TOMB_TRADER,lang)
     lower = ()
     if signs:
         grounds += directions(FOREST_SIGNS,lang)
@@ -1258,6 +1265,7 @@ def preparar(juego, medida, opciones):
             ("Data","simon.nif","simonHD.nif",simon),
             ("Data/Zone2Forest","Z2LOWERLAND.NIF","lowerHD.nif",lower),
             ("Data/Zone2Forest","Z2UPPERLAND.NIF","upperHD.nif",upper),
+            ("Data/Zone2Forest","Z2SUB2SOUVENIRPRIEST.nif","vendorHD.nif",vendor),
             ("Data/Z1Temple","tomb.nif","altarHD.nif",temple),
             ("Data/Zone2Forest","Z2SUB2TEMPLEGROUNDS.nif","groundsHD.nif",grounds)):
         if not textures:
@@ -1265,8 +1273,12 @@ def preparar(juego, medida, opciones):
         model = juego/folder/source
         if (juego/"Data").is_symlink() or model.parent.is_symlink() or model.is_symlink():
             raise ValueError(f"Unexpected link in {model}")
-        repeats = {"lowerHD.nif":LOWER_COPIES, "altarHD.nif":TEMPLE_COPIES}.get(target)
-        recursos[f"{folder}/{target}"] = model_textures(model.read_bytes(),textures,repeats)
+        repeats = {"lowerHD.nif":LOWER_COPIES, "altarHD.nif":TEMPLE_COPIES,
+                   "groundsHD.nif":TRADER_COPIES, "vendorHD.nif":SHOPKEEPER_COPIES}.get(target)
+        data = model.read_bytes()
+        if target == "groundsHD.nif" and vendor:
+            data = shop_lettering(data)
+        recursos[f"{folder}/{target}"] = model_textures(data,textures,repeats)
     if opciones.get("hud_hd"):
         folder = juego / "HUD-HD"
         if folder.is_symlink():
@@ -1375,7 +1387,8 @@ CLAVES = {8: "hd", 9: "completa", 10: "guia", 11: "salir", 12: "partidas",
           79: "sprint", 80: "chakara", 81: "compact_actions", 82: "free_camera",
           83: "analog_movement", 84: "fast_booths", 85: "wall_slide", 86: "contest_poster",
           87: "smooth_routes", 88: "temple_interiors", 89: "flyby_arches",
-          90: "mouse_camera", 91: "object_actions", 92: "mouse_look", 93: "eye_light"}
+          90: "mouse_camera", 91: "object_actions", 92: "mouse_look", 93: "eye_light",
+          94: "tomb_trader"}
 INICIAL = {**dict.fromkeys(CLAVES.values(), False), "resolucion": "1280x720",
            "perfil": "auto", "silencio": False, "mando": True, "fps": False, "fps_limit": 60,
            "subtitle_size": "large", "subtitle_background": "dark", "hd_textures": True}
@@ -1611,7 +1624,7 @@ def lanzar(juego, original, prueba=False):
                   "ravine_rock", "depth_buffer", "travel_map", "sprint", "chakara", "compact_actions",
                   "free_camera", "analog_movement", "fast_booths", "wall_slide", "contest_poster",
                   "smooth_routes", "temple_interiors", "flyby_arches", "mouse_camera", "object_actions",
-                  "mouse_look", "eye_light"):
+                  "mouse_look", "eye_light", "tomb_trader"):
         os.environ["SIMON_"+clave.upper()] = str(int(active[clave]))
     os.environ["SIMON_CHAMBER_ES"] = str(int(active["chamber_es"] and language(juego)=="es"))
     os.environ["SIMON_LOAD_SILENCE"] = str(int(cfg["load_silence"] and cfg["silencio"]))

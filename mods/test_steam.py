@@ -53,6 +53,11 @@ class SteamTests(unittest.TestCase):
             {extra}
         }}''')
 
+    def test_edition_rebuilds_both_tomb_trader_models(self):
+        source=["Z2SUB2TEMPLEGROUNDS.nif","Z2SUB2SOUVENIRPRIEST.nif"]
+        private=["groundsHD.nif","VendorHD.NIF"]
+        self.assertEqual(steam.ignore("Zone2Forest",source+private),private)
+
     def test_selects_installed_depot(self):
         self.assertEqual(steam.manifest(),self.manifest)
         for name,(depot,code) in steam.DEPOTS.items():

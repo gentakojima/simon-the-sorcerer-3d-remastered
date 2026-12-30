@@ -186,6 +186,7 @@ Replacement artwork is being added in groups as development progresses. The [art
 | Opening flyby | The entrance gate carries the Remastered logo. The camera passes through restored arches and flies over the warrior's stone circle and the pillars of the rope bridge. Other work covers the hedges, pyramid, church, ravine and mountains. |
 | Temple interiors | The Chamber of Rebirth has a new floor, carved altar and doorway. Restored stonework continues through the corridors, stairs and other chambers, including the floor mosaics and carved wall panels. |
 | Temple grounds | Reworked stonework covers the exterior walls, paving and steps around the Tree of Life. |
+| [Tomb Trader](mods/recursos/plus/Art.md#tomb-trader) | The shopkeeper, carved entrance and souvenir stall have new artwork. You can make out the miniature pyramids, individual postcards and Choker Cola cans up close. Both sides of the sign, the product labels and the till display follow the installed language. |
 | Village and forest | Reworked hut façades include doors, windows and nameplates. The forest has new rock and waterfall textures. |
 | Signs and inscriptions | The wooden arrows, village welcome board, Gnome Firing Contest poster and four temple chamber inscriptions use the installed language. All seven languages are supported. |
 

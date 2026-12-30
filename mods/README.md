@@ -412,7 +412,7 @@ during dialogue or on the title screen.
 | On the next launch (`*`) | Resolution, full screen, HD textures, mouse, controller, on launch and loading audio |
 
 **HD textures** controls the 3D surface replacements in 047, 049, 050,
-054, 057, 063–068, 071–076, 086, 088 and 089. Turning it off keeps each individual selection for the next
+054, 057, 063–068, 071–076, 086, 088, 089 and 094. Turning it off keeps each individual selection for the next
 time you turn it on. HUD, menus, subtitles and loading illustrations
 keep their own settings.
 
@@ -556,6 +556,7 @@ Use the in-game book for preferences on both platforms.
 | 091 | Previews active objects under the cursor and lets Simon walk up to perform the chosen action. Uses 014, 023, 035 and 081. |
 | 092 | Adds relative mouse aiming in first person and lets you turn and look around while crouching. Uses 014 and 090. |
 | 093 | Brightens the temple room as the eye opens and dims it as the eye closes. |
+| 094 | Redraws [Tomb Trader](recursos/plus/Art.md#tomb-trader), the merchant and his stock. The sign, postcard rack, packaging and animated cash register support all seven languages. |
 
 To prepare without launching, run `./steam.sh --install-only` for Steam or
 `./gog.sh "/path/to/game" --install-only` for GOG. The Windows equivalents
@@ -609,6 +610,13 @@ Run [pack-temple.sh](recursos/plus/pack-temple.sh) to rebuild the panels
 and lettering for 088 and 089. This requires ImageMagick 7, a C compiler,
 `pkg-config`, Cairo development files and DejaVu Sans. Players can use
 the included RGB files directly.
+
+For 094, [trader.py](trader.py) identifies the shop and vendor textures
+in the installed game. The launcher builds `groundsHD.nif` and
+`vendorHD.nif` in the private copy. On two-sided surfaces such as the
+door, the two faces use separate lettering so the words read correctly
+from either side. See the [artwork notes](recursos/plus/Art.md#tomb-trader)
+to change a translation or rebuild the textures.
 
 To rebuild the 13 SGI textures from the supplied atlas with ImageMagick 7,
 run `mods/recursos/plus/pack-hud.sh`. The atlas is the reproducible input for

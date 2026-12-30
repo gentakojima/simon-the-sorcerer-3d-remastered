@@ -1,6 +1,6 @@
 # Remastered artwork and prompts
 
-These files were made with the built-in image generator using local game artwork as reference. Each prompt is stored alongside its PNG. The game uses the saved paintings and does not call an image generator.
+These files were made with the built-in image generator using local game artwork as reference. The tables below link to the saved paintings and their prompts. The game uses the saved paintings and does not call an image generator.
 
 | Mod | Illustration | Source | Prompt |
 | --- | --- | --- | --- |
@@ -71,6 +71,19 @@ The chapter artwork uses the [Remastered wordmark](Remastered.png) and its [orig
 | 088 | Faith, Wisdom and Death murals | [TempleFaith](TempleFaith.png) ([prompt](TempleFaith.txt)) · [TempleWisdom](TempleWisdom.png) ([prompt](TempleWisdom.txt)) · [TempleDeath](TempleDeath.png) ([prompt](TempleDeath.txt)) |
 | 089 | Archways and suspension bridge pillars | [FlybyPillars](FlybyPillars.png) ([prompt](FlybyPillars.txt)) · [FlybyCaps](FlybyCaps.png) ([prompt](FlybyCaps.txt)) · [FlybyLintels](FlybyLintels.png) ([prompt](FlybyLintels.txt)) |
 | 089 | The warrior's stone circle | [FlybyCircle](FlybyCircle.png) ([prompt](FlybyCircle.txt)) · [FlybyStones](FlybyStones.png) ([prompt](FlybyStones.txt)) |
+| 094 | Tomb Trader, shopkeeper and merchandise | [Paintings and prompts](trader/Prompts.md) · [Lettering](trader/labels.h) · [Texture packer](trader/pack.c) |
+
+## Tomb Trader
+
+| Souvenir counter | Postcard rack | Sign at the pyramid |
+| --- | --- | --- |
+| ![The merchant with model pyramids and cans of Choker Cola](../../previews/trader.jpg) | ![Illustrated postcards on the wire rack](../../previews/trader-postcards.jpg) | ![The Spanish message on one side of the folding sign](../../previews/trader-board.jpg) |
+
+The shopkeeper's drink uses the same Choker Cola label as the cans on the counter. His eight facial frames share a headcloth and face while the eyes and mouth change. The postcard display holds 23 cards with 12 illustrations and one empty pocket.
+
+The two sides of the folding sign share the Tomb Trader logo and a translated caption. Each hand still points towards the shop. The door, postcard rack, posters, bins, souvenir boxes and cash register also use the installed language. The register keeps its original 22 animation frames.
+
+To edit a translation, change [labels.h](trader/labels.h) and run [pack-trader.sh](pack-trader.sh). The packer reads the [saved artwork](trader/Prompts.md) and uses Cairo, FreeType, `pkg-config` and the bold faces of DejaVu Sans, Sans Mono and Serif. Set `DEJAVU_DIR` if the TTF files are outside `/usr/share/fonts/truetype/dejavu`. Players use the included RGB and RGBA files directly.
 
 ## Temple walls and opening scenery
 
@@ -127,6 +140,7 @@ mods/recursos/plus/pack-surfaces.sh
 mods/recursos/plus/pack-temple.sh
 mods/recursos/plus/pack-simon.sh
 mods/recursos/plus/pack-signs.sh
+mods/recursos/plus/pack-trader.sh
 mods/recursos/plus/pack-chapter.sh
 ```
 

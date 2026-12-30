@@ -1,4 +1,4 @@
-"""Isolated round-trip and binary compatibility tests for mods 008–093."""
+"""Isolated round-trip and binary compatibility tests for mods 008–094."""
 from pathlib import Path
 import hashlib
 import json
@@ -14,6 +14,7 @@ from unittest.mock import patch
 import configurar
 import plus
 import remastered
+import trader
 
 
 @unittest.skipUnless((plus.MODS.parent/"originales/001_sin_snafu/Simon3D.exe").is_file(),
@@ -178,6 +179,63 @@ class Remastered(unittest.TestCase):
         plus.preparar(self.juego,"1280x720",self.cfg)
         self.assertNotIn(b"s3dfx.dll",(self.juego/"SimonPlus.exe").read_bytes())
 
+    def test_tomb_trader_without_other_scene_mods(self):
+        forest=self.juego/"Data/Zone2Forest"
+        forest.mkdir()
+        names=("Z2SUB2TEMPLEGROUNDS.nif","Z2SUB2SOUVENIRPRIEST.nif")
+        for name in names:
+            shutil.copyfile(plus.JUEGO/"Data/Zone2Forest"/name,forest/name)
+        self.cfg["tomb_trader"]=True
+        drink=plus.texture_bytes("trader/Drink",1)
+        for lang in plus.LANGUAGES:
+            with self.subTest(lang=lang):
+                # The first pass has no Steam marker and should use English.
+                if lang!="en":
+                    data=("Steam "+lang).encode()
+                    (self.juego/"Data/Data.sim").write_bytes(data)
+                    (self.juego/".steam-edition.json").write_text(json.dumps(
+                        {"language":lang,"data":hashlib.sha256(data).hexdigest()}))
+                plus.preparar(self.juego,"1280x720",self.cfg)
+                grounds=(forest/"groundsHD.nif").read_bytes()
+                board=plus.texture_bytes("trader/Board."+lang,1)
+                size=512*1024*3
+                self.assertEqual(grounds.count(board[:size]),1)
+                self.assertEqual(grounds.count(board[size:]),1)
+                self.assertIn(plus.texture_bytes("trader/Cards."+lang,2),grounds)
+                self.assertEqual(grounds.count(drink),1)
+                self.assertEqual((forest/"vendorHD.nif").read_bytes().count(drink),1)
+                self.assertFalse((forest/"lowerHD.nif").exists())
+                self.assertIn(b"s3dfx.dll",(self.juego/"SimonPlus.exe").read_bytes())
+        self.cfg["hd_textures"]=False
+        plus.preparar(self.juego,"1280x720",self.cfg)
+        self.assertNotIn(b"s3dfx.dll",(self.juego/"SimonPlus.exe").read_bytes())
+        for name in names:
+            self.assertTrue((forest/name).read_bytes()==(plus.JUEGO/"Data/Zone2Forest"/name).read_bytes())
+
+    def test_shop_lettering_changes_only_selected_uvs(self):
+        source=(plus.JUEGO/"Data/Zone2Forest/Z2SUB2TEMPLEGROUNDS.nif").read_bytes()
+        mapped=trader.shop_lettering(source)
+        restored=bytearray(mapped)
+        for shape,(_,offset,count,kind,_) in trader.SHOP_UVS.items():
+            marker=b"\x0a\0\0\0NiTriShape"+struct.pack("<I",shape)
+            base=source.index(marker)+len(marker)+offset
+            for i in range(count):
+                pos=base+12*i+(4 if kind=="wood" else 0)
+                old=struct.unpack_from("<f",source,pos)[0]
+                new=struct.unpack_from("<f",mapped,pos)[0]
+                if kind=="split":
+                    self.assertAlmostEqual(new*2-i//4,old,places=6)
+                elif kind=="wood":
+                    self.assertTrue(0<new<.12)
+                else:
+                    self.assertAlmostEqual(new+old,1,places=6)
+                restored[pos:pos+4]=source[pos:pos+4]
+        self.assertTrue(restored==source)
+        with self.assertRaises(ValueError):
+            trader.shop_lettering(mapped)
+        with self.assertRaises(ValueError):
+            trader.shop_lettering(source[:128])
+
     def test_temple_interior_is_independent_and_uses_the_installed_language(self):
         temple=self.juego/"Data/Z1Temple"
         temple.mkdir()
@@ -248,14 +306,17 @@ class Remastered(unittest.TestCase):
                 plus.directions(plus.FOREST_SIGNS+plus.WELCOME+plus.CONTEST_POSTER,"es")),
                ("Zone2Forest/Z2UPPERLAND.NIF",plus.RAVINE),
                ("simon.nif",plus.SIMON_FACES+plus.SIMON_OUTFIT),
+               ("Zone2Forest/Z2SUB2SOUVENIRPRIEST.nif",plus.SHOPKEEPER),
                ("Zone2Forest/Z2SUB2TEMPLEGROUNDS.nif",
                 plus.TREE_FLOOR+plus.TEMPLE_GROUNDS+plus.TREE_STAIRS+plus.JUDAS_HUT+plus.VILLAGE_HUTS+
-                plus.RAVINE[1:3]+plus.directions(plus.FOREST_SIGNS,"ru")))
+                plus.RAVINE[1:3]+plus.directions(plus.FOREST_SIGNS+plus.TOMB_TRADER,"ru")))
         for path,changes in cases:
             with self.subTest(path=path):
                 source=(plus.JUEGO/"Data"/path).read_bytes()
                 self.assertEqual(source,plus.model_textures(source,()))
                 repeats={"Z2LOWERLAND.NIF":plus.LOWER_COPIES,"openfly.nif":plus.FLYBY_COPIES,
+                         "Z2SUB2TEMPLEGROUNDS.nif":plus.TRADER_COPIES,
+                         "Z2SUB2SOUVENIRPRIEST.nif":plus.SHOPKEEPER_COPIES,
                          "tomb.nif":plus.TEMPLE_COPIES}.get(Path(path).name,{})
                 output=plus.model_textures(source,changes,repeats)
                 expected={sha:(a,b,name,index) for _,_,sha,name,a,b,index in changes}
@@ -679,6 +740,44 @@ class Standalone(unittest.TestCase):
         cfg["hd_textures"]=True
         self.assertTrue(plus.scene_options(cfg)["contest_poster"])
         self.assertFalse(plus.scene_options(cfg)["way_signs"])
+
+    def test_tomb_trader_localized_art_and_animation(self):
+        self.assertEqual(plus.CLAVES[94],"tomb_trader")
+        cfg=plus.validar_opciones({"journal":True,"hd_textures":False})
+        self.assertTrue(cfg["tomb_trader"])
+        self.assertFalse(plus.scene_options(cfg)["tomb_trader"])
+        self.assertFalse(plus.validar_opciones({"journal":True,"tomb_trader":False})["tomb_trader"])
+        distinct={name:set() for name in ("Board","Cards","Register")}
+        for lang in plus.LANGUAGES:
+            with self.subTest(lang=lang):
+                for records in (plus.directions(plus.TOMB_TRADER,lang),plus.SHOPKEEPER):
+                    for name in {item[3] for item in records}:
+                        tiles=[r for r in records if r[3]==name]
+                        self.assertEqual([r[-1] for r in tiles],list(range(len(tiles))))
+                        stem=name.partition(".")[0].split("/")[1]
+                        kind=2 if stem in ("Name","Pennants","Easel","Cards") else 1
+                        w,h=tiles[0][4:6]
+                        data=plus.texture_bytes(name,kind)
+                        length=w*h*(kind+2)
+                        self.assertEqual(len(data),length*len(tiles),name)
+                        if kind==2:
+                            self.assertTrue({0,255}<=set(data[3::4]),name)
+                        if stem in distinct:
+                            distinct[stem].add(hashlib.sha256(data).digest())
+                        if stem=="Board":
+                            # Same caption, different pointing hands.
+                            split=w*704*3
+                            self.assertTrue(data[:split]==data[length:length+split])
+                            self.assertTrue(data[split:length]!=data[length+split:])
+                        if stem=="Register":
+                            frames=[data[i*length:(i+1)*length] for i in range(len(tiles))]
+                            self.assertEqual(len(set(frames)),22)
+                            self.assertEqual(len({f[:44*w*3]+f[76*w*3:] for f in frames}),1)
+        for name,versions in distinct.items():
+            self.assertEqual(len(versions),len(plus.LANGUAGES),name)
+        for name,kind in (("Cards.es",1),("Board.de",2),("Register.xx",1)):
+            with self.assertRaises(ValueError):
+                plus.texture_bytes("trader/"+name,kind)
 
     def test_sign_language_and_gnomic_clue(self):
         clues=set()
