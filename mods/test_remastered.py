@@ -728,6 +728,22 @@ class Standalone(unittest.TestCase):
         self.assertLess(len(pcm)/176400,.330)
         self.assertFalse(any(pcm))
 
+    def test_temple_corridor_panels_wrap_without_dark_vertical_lines(self):
+        data=plus.texture_bytes("TempleDado",1)
+        stride=512*3
+        self.assertEqual(len(data),4*512*stride)
+        # Across the repeat the two outer pixels should average to the
+        # midpoint of the clean stone on either side, within RGB rounding.
+        for panel,margin in enumerate((7,7,3,7)):
+            with self.subTest(panel=panel):
+                for y in range(512):
+                    start=(panel*512+y)*stride
+                    row=data[start:start+stride]
+                    for c in range(3):
+                        border=row[c]+row[c-3]
+                        stone=row[3*margin+c]+row[c-3*(margin+1)]
+                        self.assertLessEqual(abs(border-stone),2,(y,c))
+
     def test_hd_textures_toggle_preserves_individual_choices(self):
         cfg = plus.validar_opciones({"journal":True,"altar_mask":False})
         self.assertTrue(cfg["hd_textures"])

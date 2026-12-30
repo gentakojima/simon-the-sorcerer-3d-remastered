@@ -10,8 +10,19 @@ pack() {
     height=$3
     count=$4
     shift 4
-    magick "$@" -alpha off -filter Lanczos -resize "${width}x${height}!" \
-        -depth 8 -adjoin "rgb:$dest.rgb"
+    set -- "$@" -alpha off -filter Lanczos -resize "${width}x${height}!"
+    if [ "$dest" = TempleDado ]; then
+        # Stack the four squares. Interpolate across each horizontal wrap
+        # from the first clean columns, keeping the painted mortar in place.
+        # The third panel's fine fret comes closer to the edge than the rest.
+        set -- "$@" -append -fx '
+            margin = floor(j/w)==2 ? 3 : 7;
+            offset = i < w/2 ? i : i-w;
+            (offset < -margin || offset >= margin) ? u :
+                (u.p{w-margin-1,j}*(margin-offset) +
+                 u.p{margin,j}*(margin+1+offset))/(2*margin+1)'
+    fi
+    magick "$@" -depth 8 -adjoin "rgb:$dest.rgb"
     test "$(wc -c < "$dest.rgb")" -eq "$((width*height*count*3))"
     sha256sum "$dest.rgb"
 }
