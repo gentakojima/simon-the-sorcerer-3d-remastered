@@ -59,6 +59,21 @@ The chapter artwork uses the [Remastered wordmark](Remastered.png) and its [orig
 | 075 | Stained glass | [Glass](Glass.png) ([prompt](Glass.txt)) · [GlassKnots](GlassKnots.png) ([prompt](GlassKnots.txt)) |
 | 076 | Rock, ledges and waterfall | [Ravine](Ravine.png) ([prompt](Ravine.txt)) · [RavineLedge](RavineLedge.png) ([prompt](RavineLedge.txt)) · [RavineShelf](RavineShelf.png) ([prompt](RavineShelf.txt)) · [RavineFalls](RavineFalls.png) ([prompt](RavineFalls.txt)) |
 | 078 | Travel maps and desk | [TravelForest](TravelForest.png) ([prompt](TravelForest.txt)) · [TravelCity](TravelCity.png) ([prompt](TravelCity.txt)) · [TravelDesk](TravelDesk.png) ([prompt](TravelDesk.txt)) |
+| 086 | Gnome Firing Contest | [Parchment](Contest.png) ([prompt](Contest.txt)) · [Spanish in-game view](../../previews/contest-es.jpg) |
+
+## Signs and lettering
+
+The [sign packer](pack-signs.c) sets the directions, the welcome board and the fifth annual Gnome Firing Contest notice in English, German, French, Italian, Spanish, Polish and Russian. The game selects a single language at launch. The two groups of gnomish glyphs are identical in all seven versions.
+
+The poster uses a 512 × 1024 texture. Its ornaments are painted into the paper. Typesetting the announcement separately keeps place names consistent with the direction signs. The Spanish text uses *lanzamiento de gnomos*, as in the competition dialogue. The rounded Latin lettering includes a hand-drawn lowercase g to keep it distinct from s at a distance.
+
+The following build assets are included with their SIL Open Font License notices. Players do not need to install fonts.
+
+| Lettering | Typeface and source | License |
+| --- | --- | --- |
+| Latin directions and posters | [Uncial Antiqua](https://github.com/google/fonts/tree/main/ofl/uncialantiqua) | [OFL](lettering/uncialantiqua/OFL.txt) |
+| Latin welcome board | [UnifrakturCook](https://github.com/google/fonts/tree/main/ofl/unifrakturcook) | [OFL](lettering/unifrakturcook/OFL.txt) |
+| Cyrillic | [Triodion](https://github.com/google/fonts/tree/main/ofl/triodion) | [OFL](lettering/triodion/OFL.txt) |
 
 ## Chapters Two to Six
 
@@ -76,7 +91,7 @@ The [panoramic spread](ChapterSpread.png) and each localized page are separate f
 
 ## Rebuild from the saved artwork
 
-From the project directory, use ImageMagick 7 to convert the RGB textures. The chapter packer needs a C compiler, Cairo development files and DejaVu Sans and Serif. These are build dependencies only.
+From the project directory, use ImageMagick 7 to convert the RGB textures. The chapter packer needs a C compiler, Cairo development files and DejaVu Sans and Serif. The sign packer also needs FreeType and `pkg-config` with the `cairo-ft` and `freetype2` modules. These are build dependencies only.
 
 ```bash
 mods/recursos/plus/pack-door.sh

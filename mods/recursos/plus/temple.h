@@ -3,13 +3,13 @@
    The game still sees its normal scene name and serializes that same name. */
 typedef void *(__attribute__((thiscall)) *SceneReader)(void *,const char *,int);
 static SceneReader readModel;
-static int useTomb,useGrounds,useSimon,useSigns,useRavine;
+static int useTomb,useGrounds,useSimon,useLowerForest,useRavine;
 static void *__attribute__((thiscall)) openSceneModel(void *self,const char *path,int mode) {
     const char *replacement=NULL;
     if (path && mode==0x21) {
         if (useSimon && !_stricmp(path,"data\\simon.nif"))
             replacement="Data\\simonHD.nif";
-        if ((useSigns || useRavine) && !_stricmp(path,"data\\Zone2Forest\\Z2LOWERLAND.nif"))
+        if (useLowerForest && !_stricmp(path,"data\\Zone2Forest\\Z2LOWERLAND.nif"))
             replacement="Data\\Zone2Forest\\lowerHD.nif";
         if (useRavine && !_stricmp(path,"data\\Zone2Forest\\Z2UPPERLAND.nif"))
             replacement="Data\\Zone2Forest\\upperHD.nif";
@@ -29,12 +29,13 @@ static void selectTempleModel(void) {
        specific read site in the supported GOG and Steam executables. */
     if (readModel) return;
     useTomb=opcion("SIMON_ALTAR_MASK") || opcion("SIMON_TEMPLE_WALLS") || opcion("SIMON_CHAMBER_ES");
-    useSigns=opcion("SIMON_WAY_SIGNS");
+    int signs=opcion("SIMON_WAY_SIGNS");
     useRavine=opcion("SIMON_RAVINE_ROCK");
-    useGrounds=useSigns || useRavine || opcion("SIMON_TREE_FLOOR") || opcion("SIMON_TEMPLE_GROUNDS") ||
+    useLowerForest=signs || useRavine || opcion("SIMON_CONTEST_POSTER");
+    useGrounds=signs || useRavine || opcion("SIMON_TREE_FLOOR") || opcion("SIMON_TEMPLE_GROUNDS") ||
                opcion("SIMON_TREE_STAIRS") || opcion("SIMON_JUDAS_HUT") || opcion("SIMON_VILLAGE_HUTS");
     useSimon=opcion("SIMON_SIMON_FACES") || opcion("SIMON_SIMON_OUTFIT");
-    if (!useTomb && !useGrounds && !useSimon) return;
+    if (!useTomb && !useGrounds && !useLowerForest && !useSimon) return;
     SceneReader *entry=(SceneReader*)0x5ba1c0;
     if (memcmp((void*)0x4d80b3,"\x8b\xcf\xff\x15\xc0\xa1\x5b\x00",8)) return;
     DWORD old;

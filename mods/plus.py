@@ -789,11 +789,15 @@ WELCOME = (
     (64,32,"80367868cd33fbc4f5f2c24dea39871756553c3a848fa411040b5adb584afac0",
      "Welcome",512,256,0),
 )
+CONTEST_POSTER = (
+    (64,128,"699a41836420492187117efceec88cd30f7abafcf361439cc927a113b2907e4f",
+     "Contest",512,1024,0),
+)
 
 def directions(maps, lang):
     if lang not in LANGUAGES:
         raise ValueError("Unsupported signpost language")
-    return tuple((w,h,sha,src+"."+lang if src in ("Ways","Welcome") else src,a,b,i)
+    return tuple((w,h,sha,src+"."+lang if src in ("Ways","Welcome","Contest") else src,a,b,i)
                  for w,h,sha,src,a,b,i in maps)
 
 
@@ -941,7 +945,8 @@ def journal_script(source):
 
 SCENE_TEXTURES = ("flyby_door", "gate_garden", "pyramid_stairs", "altar_mask", "temple_walls",
                   "tree_floor", "temple_grounds", "tree_stairs", "judas_hut", "simon_faces", "simon_outfit",
-                  "way_signs", "chamber_es", "tower_sky", "village_huts", "church_walls", "ravine_rock")
+                  "way_signs", "chamber_es", "tower_sky", "village_huts", "church_walls", "ravine_rock",
+                  "contest_poster")
 
 
 def scene_options(opciones):
@@ -986,6 +991,8 @@ def preparar(juego, medida, opciones):
     if signs:
         grounds += directions(FOREST_SIGNS,lang)
         lower = directions(FOREST_SIGNS+WELCOME,lang)
+    if opciones.get("contest_poster"):
+        lower += directions(CONTEST_POSTER,lang)
     upper = ()
     if ravine:
         upper = RAVINE
@@ -993,7 +1000,7 @@ def preparar(juego, medida, opciones):
         grounds += RAVINE[1:3]
     simon = (SIMON_FACES if opciones.get("simon_faces") else ()) + (
         SIMON_OUTFIT if opciones.get("simon_outfit") else ())
-    if (temple or grounds or simon or opciones.get("camera_controls") or opciones.get("chapter_one")
+    if (temple or grounds or lower or simon or opciones.get("camera_controls") or opciones.get("chapter_one")
             or opciones.get("chapter_cards") or opciones.get("depth_buffer") or opciones.get("travel_map")
             or opciones.get("sprint") or opciones.get("chakara") or opciones.get("compact_actions")
             or opciones.get("slower_boulder") or opciones.get("eye_camera")
@@ -1125,7 +1132,7 @@ CLAVES = {8: "hd", 9: "completa", 10: "guia", 11: "salir", 12: "partidas",
           71: "way_signs", 72: "chamber_es", 73: "tower_sky", 74: "village_huts",
           75: "church_walls", 76: "ravine_rock", 77: "depth_buffer", 78: "travel_map",
           79: "sprint", 80: "chakara", 81: "compact_actions", 82: "free_camera",
-          83: "analog_movement", 84: "fast_booths", 85: "wall_slide"}
+          83: "analog_movement", 84: "fast_booths", 85: "wall_slide", 86: "contest_poster"}
 INICIAL = {**dict.fromkeys(CLAVES.values(), False), "resolucion": "1280x720",
            "perfil": "auto", "silencio": False, "mando": True, "fps": False, "fps_limit": 60,
            "subtitle_size": "large", "subtitle_background": "dark", "hd_textures": True}
@@ -1358,7 +1365,7 @@ def lanzar(juego, original, prueba=False):
                   "camera_clip", "tree_floor", "temple_grounds", "simon_faces", "simon_outfit",
                   "tree_stairs", "judas_hut", "camera_peek", "chapter_cards", "way_signs", "village_huts",
                   "ravine_rock", "depth_buffer", "travel_map", "sprint", "chakara", "compact_actions",
-                  "free_camera", "analog_movement", "fast_booths", "wall_slide"):
+                  "free_camera", "analog_movement", "fast_booths", "wall_slide", "contest_poster"):
         os.environ["SIMON_"+clave.upper()] = str(int(active[clave]))
     os.environ["SIMON_CHAMBER_ES"] = str(int(active["chamber_es"] and language(juego)=="es"))
     os.environ["SIMON_LOAD_SILENCE"] = str(int(cfg["load_silence"] and cfg["silencio"]))

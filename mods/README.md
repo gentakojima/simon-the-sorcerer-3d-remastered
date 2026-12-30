@@ -84,7 +84,7 @@ if the Steam manifest describes a pending update. It verifies the executable
 before patching a copy. A different or unrecognized build in an existing folder
 is preserved. Keep your saved games backed up before changing builds.
 
-The project has menu artwork, chapter pages, direction signs and UI text for English,
+The project has menu artwork, chapter pages, signs, posters and UI text for English,
 German, French, Italian, Spanish, Polish and Russian. Voices and game scripts come from the installed
 depot. Spanish Steam and English GOG were tested with game data. Other UI
 layouts were exercised using local test data. Individual depots can differ in
@@ -359,7 +359,7 @@ during dialogue or on the title screen.
 | On the next launch (`*`) | Resolution, full screen, HD textures, mouse, controller, on launch and loading audio |
 
 **HD textures** controls the 3D surface replacements in 047, 049, 050,
-054, 057, 063–068 and 071–076. Turning it off keeps each individual selection for the next
+054, 057, 063–068, 071–076 and 086. Turning it off keeps each individual selection for the next
 time you turn it on. HUD, menus, subtitles and loading illustrations
 keep their own settings.
 
@@ -386,7 +386,8 @@ Restart the game after changing the loading audio.
 [Hold to skip in Spanish](previews/skip.jpg) · [English](previews/skip-en.jpg) ·
 [Dialogue](previews/subtitles.jpg) · [Responses](previews/choices.jpg) ·
 [Credits](previews/credits.jpg) · [Temple chase](previews/boulder.jpg) ·
-[Tree of Life](previews/tree.jpg) · [Signs](previews/signs.jpg) · [Forest map](previews/forest-map.jpg) ·
+[Tree of Life](previews/tree.jpg) · [Signs](previews/signs.jpg) · [Contest poster](previews/contest-es.jpg) ·
+[Forest map](previews/forest-map.jpg) ·
 [Mouse actions](previews/actions.jpg) · [Chakara](previews/chakara.jpg)
 
 ## Install, check or revert one mod
@@ -480,7 +481,7 @@ Use the in-game book for preferences on both platforms.
 | 068 | Replaces walls, door and window textures at Judas's hut. |
 | 069 | Adds a small right-stick camera pan in shoulder view. Use the left trigger for first person. |
 | 070 | Loads the localized panoramic illustrations for Chapters Two to Six. |
-| 071 | Localizes the direction signs in the forest and keeps the gnomish clue in its original script. |
+| 071 | Restores period lettering on the wooden directions and the Acre Gap welcome sign. The gnomish clue stays in its original script. |
 | 072 | Adds the Spanish inscription to the Chamber of Rebirth. |
 | 073 | Redraws the mountains and sky behind the tower in the flyby. |
 | 074 | Adds the village façades and the Killah, High and Max nameplates. |
@@ -495,6 +496,7 @@ Use the in-game book for preferences on both platforms.
 | 083 | Adds instant steering and analog walking and running. Uses 056 with a controller. |
 | 084 | Shortens telephone box entrances and exits in the forest and city. |
 | 085 | Guides keyboard and controller movement along walls and brakes at a head-on approach. |
+| 086 | Redraws the Gnome Firing Contest poster in the installed language. Works independently of the direction signs in 071. |
 
 To prepare without launching, run `./steam.sh --install-only` for Steam or
 `./gog.sh "/path/to/game" --install-only` for GOG. The Windows equivalents

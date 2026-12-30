@@ -1,4 +1,4 @@
-"""Isolated round-trip and binary compatibility tests for mods 008–085."""
+"""Isolated round-trip and binary compatibility tests for mods 008–086."""
 from pathlib import Path
 import hashlib
 import json
@@ -153,11 +153,37 @@ class Remastered(unittest.TestCase):
         self.assertEqual((self.juego/"Chapter1HD.png").read_bytes(),
                          (plus.RECURSOS/"Chapter1.png").read_bytes())
 
+    def test_contest_poster_without_other_scene_mods(self):
+        forest=self.juego/"Data/Zone2Forest"
+        forest.mkdir()
+        name="Z2LOWERLAND.NIF"
+        source=(plus.JUEGO/"Data/Zone2Forest"/name).read_bytes()
+        (forest/name).write_bytes(source)
+        self.cfg["contest_poster"]=True
+        for lang in plus.LANGUAGES:
+            with self.subTest(lang=lang):
+                data=("Steam "+lang).encode()
+                (self.juego/"Data/Data.sim").write_bytes(data)
+                (self.juego/".steam-edition.json").write_text(json.dumps(
+                    {"language":lang,"data":hashlib.sha256(data).hexdigest()}))
+                plus.preparar(self.juego,"1280x720",self.cfg)
+                patched=(forest/"lowerHD.nif").read_bytes()
+                poster=(plus.RECURSOS/f"Contest.{lang}.rgb").read_bytes()
+                self.assertEqual(len(patched),len(source)-64*128*3+len(poster))
+                self.assertEqual(patched.count(poster),1)
+                self.assertIn(b"s3dfx.dll",(self.juego/"SimonPlus.exe").read_bytes())
+                self.assertFalse((forest/"groundsHD.nif").exists())
+        self.assertEqual((forest/name).read_bytes(),source)
+        self.cfg["hd_textures"]=False
+        plus.preparar(self.juego,"1280x720",self.cfg)
+        self.assertNotIn(b"s3dfx.dll",(self.juego/"SimonPlus.exe").read_bytes())
+
     def test_temple_and_gate_only_replace_selected_image_records(self):
         cases=(("Openingflyby/openfly.nif",plus.GATE+plus.GARDEN+plus.PYRAMID+plus.TOWER_SKY+
                 plus.CHURCH+plus.RAVINE+plus.directions(plus.INTRO_SIGNS,"de")),
                ("Z1Temple/tomb.nif",plus.ALTAR+plus.TEMPLE_WALLS),
-               ("Zone2Forest/Z2LOWERLAND.NIF",plus.RAVINE[:4]+plus.directions(plus.FOREST_SIGNS+plus.WELCOME,"es")),
+               ("Zone2Forest/Z2LOWERLAND.NIF",plus.RAVINE[:4]+
+                plus.directions(plus.FOREST_SIGNS+plus.WELCOME+plus.CONTEST_POSTER,"es")),
                ("Zone2Forest/Z2UPPERLAND.NIF",plus.RAVINE),
                ("simon.nif",plus.SIMON_FACES+plus.SIMON_OUTFIT),
                ("Zone2Forest/Z2SUB2TEMPLEGROUNDS.nif",
@@ -513,6 +539,24 @@ class Standalone(unittest.TestCase):
                     self.assertEqual(data[25],6)  # RGBA
                 unique.add(hashlib.sha256(data).digest())
             self.assertEqual(len(unique),len(plus.LANGUAGES))
+
+    def test_contest_languages_and_hd_switch(self):
+        distinct=set()
+        for lang in plus.LANGUAGES:
+            records=plus.directions(plus.CONTEST_POSTER,lang)
+            self.assertEqual(len(records),1)
+            w,h,_,name,a,b,i=records[0]
+            self.assertEqual((w,h,name,a,b,i),(64,128,"Contest."+lang,512,1024,0))
+            raw=(plus.RECURSOS/(name+".rgb")).read_bytes()
+            self.assertEqual(len(raw),a*b*3)
+            distinct.add(hashlib.sha256(raw).digest())
+        self.assertEqual(len(distinct),len(plus.LANGUAGES))
+        cfg=plus.validar_opciones({"journal":True,"way_signs":False,"hd_textures":False})
+        self.assertTrue(cfg["contest_poster"])
+        self.assertFalse(plus.scene_options(cfg)["contest_poster"])
+        cfg["hd_textures"]=True
+        self.assertTrue(plus.scene_options(cfg)["contest_poster"])
+        self.assertFalse(plus.scene_options(cfg)["way_signs"])
 
     def test_sign_language_and_gnomic_clue(self):
         clues=set()
