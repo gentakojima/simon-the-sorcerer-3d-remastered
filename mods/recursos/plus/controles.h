@@ -65,6 +65,10 @@ static int modelo(DWORD n) {
     }
     return GENERICO;
 }
+static int firstPersonInput(void) {
+    return nativeDirections(&motion,CAMPO(BYTE,0x2fc) || inChakaraMode(juego),
+                            CAMPO(BYTE*,0x294),CAMPO(BYTE*,0x4f0),CAMPO(BYTE*,0x50c));
+}
 static void detectar(int escapeDown) {
     static DWORD proximo;
     static int conectado=-1, tipo,ultimoPerfil=-1;
@@ -89,7 +93,8 @@ static void detectar(int escapeDown) {
             XINPUT_GAMEPAD *p=&estado.Gamepad;
             int x=!!(p->wButtons&XINPUT_GAMEPAD_DPAD_RIGHT)-!!(p->wButtons&XINPUT_GAMEPAD_DPAD_LEFT);
             int y=!!(p->wButtons&XINPUT_GAMEPAD_DPAD_UP)-!!(p->wButtons&XINPUT_GAMEPAD_DPAD_DOWN);
-            stickActive=cameraControls && analogMovement?
+            int relative=cameraControls && !firstPersonInput();
+            stickActive=relative && analogMovement?
                 analogEngaged(p->sThumbLX,p->sThumbLY,stickActive):
                 stickEngaged(p->sThumbLX,p->sThumbLY,stickActive);
             if (!x && !y && !stickActive) stickReady=1;
@@ -99,7 +104,7 @@ static void detectar(int escapeDown) {
                 sprintButton(&sprint,!!(p->wButtons&XINPUT_GAMEPAD_LEFT_THUMB),
                              mundo && !lookHeld && !panel && !apuntando && !inChakaraMode(juego),
                              x || y || stickActive,p->bRightTrigger>80);
-            if (cameraControls && stickReady && !(p->wButtons&(XINPUT_GAMEPAD_START|XINPUT_GAMEPAD_B)) &&
+            if (relative && stickReady && !(p->wButtons&(XINPUT_GAMEPAD_START|XINPUT_GAMEPAD_B)) &&
                 !lookHeld) {
                 if (x || y) {stickMode=MOVE_DPAD;stickX=x;stickY=y;}
                 else if (stickActive) {stickMode=MOVE_STICK;stickX=p->sThumbLX;stickY=p->sThumbLY;}
@@ -107,7 +112,7 @@ static void detectar(int escapeDown) {
             if (stickMode || p->wButtons || p->bLeftTrigger>80 || p->bRightTrigger>80 ||
                 abs(p->sThumbLX)>14500 || abs(p->sThumbLY)>14500 ||
                 abs(p->sThumbRX)>14500 || abs(p->sThumbRY)>14500 ||
-                (freeCamera && cameraControls && orbitInput(rightX,rightY))) {
+                (freeCamera && relative && orbitInput(rightX,rightY))) {
                 ultimoPad=ahora;
                 dispositivo=tipo;
                 andando=panel=mantener=apuntando=0;
@@ -563,7 +568,7 @@ static int outdoorScene(BYTE *game,BYTE *cam) {
     if (game!=juego || !game || !cam ||
         cam!=CAMPO(BYTE*,0x4ec) || FLAG(512)!=6 || !CAMPO(BYTE*,0x59c) ||
         !CAMPO(BYTE*,0x5a0) || CAMPO(BYTE*,0x508)!=CAMPO(BYTE*,0x5a0) ||
-        !mundo || !playableScene() || CAMPO(BYTE,0x6cb) ||
+        !mundo || !playableScene() || CAMPO(BYTE,0x6cb) || CAMPO(BYTE,0x2fc) ||
         menu || libro || choosing || apuntando || skip.fast || inChakaraMode(game) ||
         loadingFrame() || (GetAsyncKeyState(VK_TAB)&0x8000) ||
         GetForegroundWindow()!=*(HWND*)0x68f1c8) return 0;
@@ -694,7 +699,10 @@ static void WINAPI controllerMovement(BYTE *keys,BYTE *game,BYTE *walk) {
     WallGlide previous=glide;
     glide=(WallGlide){0};
     gait=(PlayerGait){0};
-    if (game==juego && inChakaraMode(game)) {motion.device=0;return;}
+    /* SimonPadPlus already sends tank directions for the stick and
+       D-pad. Preserve those and the keyboard's original scan codes.
+       Recheck here because the pose may have changed since detectar. */
+    if (game && game==juego && firstPersonInput()) return;
     /* The game has already queried the Caps Lock toggle for this frame.
        Supply the same one-frame request, with its three native exclusions.
        Preserve keyboard input and never change the OS lock state. */
@@ -795,7 +803,7 @@ static void WINAPI cameraMovement(BYTE *keys,BYTE *game) {
 
 static int canPeek(BYTE *game,BYTE *cam) {
     return peekEnabled && game==juego && game && cam && CAMPO(BYTE*,0x4ec)==cam &&
-           pad && !lookHeld && mundo && !apuntando && !andando && !choosing && !panel &&
+           pad && !lookHeld && mundo && !CAMPO(BYTE,0x2fc) && !apuntando && !andando && !choosing && !panel &&
            !libro && !menu && !skip.fast && !loadingFrame() && playableScene() &&
            !(GetAsyncKeyState(VK_TAB)&0x8000) && GetForegroundWindow()==*(HWND*)0x68f1c8;
 }

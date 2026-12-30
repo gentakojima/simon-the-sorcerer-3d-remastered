@@ -218,6 +218,11 @@ direction to carry on along the original path. Release it or change the
 stick angle by at least 22.5° to follow the new view. **Tank** restores
 the original turn and forward/back controls.
 
+While Simon is crouching, the arrow keys, left stick and D-pad always
+use tank controls. Left and right turn him in place. Up crawls forward
+and down backs up. Standing up restores the movement mode you selected
+in the book. First-person look and Chakara aiming keep their own controls.
+
 With mod 082 and camera-relative movement, use the right stick to orbit
 Simon in the outdoor areas around the temple and in the open world.
 The view keeps its heading when you release the stick. The left stick
@@ -250,9 +255,9 @@ the keyboard's Caps Lock state alone.
 
 Mod 061 restores the moving camera near the eye on loading a save and
 after a death at the third rebirth pad. The view looks down the corridor
-toward the doorway. Mouse picking, keyboard directions and the left stick
-use the view axes the engine renders. This keeps them aligned when the
-camera pans or retains a rotation after Simon stands up or respawns.
+toward the doorway. Mouse picking uses the view axes the engine renders.
+Camera-relative movement follows those axes again when Simon stands up
+or respawns, even if the camera is still panning.
 Clicks account for the active zoom and extend through the open doorway.
 As the camera moves, a high click over the entrance can still lead you
 through it even if the ceiling behind Simon crosses the line of sight.
@@ -526,7 +531,7 @@ Use the in-game book for preferences on both platforms.
 | 053 | Keeps the title flyby synchronized when you return from the book. |
 | 054 | Replaces six textures on the walls, mural and doorway of the first room. |
 | 055 | Extends routes through the opening room's door past the camera change. |
-| 056 | Enables camera-relative movement with a keyboard or controller. Toggle in Options. |
+| 056 | Enables camera-relative movement in third person with a keyboard or controller. Crouching always uses tank controls. |
 | 057 | Adds high-resolution stone rails and steps below Simon on the pyramid. |
 | 058 | Loads the localized panoramic Chapter One page with a working glass indicator. |
 | 059 | Moves the Adventure Soft emblem lower on the main loading image. Uses 029. |

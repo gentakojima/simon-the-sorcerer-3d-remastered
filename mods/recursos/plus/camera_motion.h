@@ -8,6 +8,16 @@ typedef struct {
     int device,zone,followPan;
 } CameraMotion;
 enum { MOVE_KEYS=1, MOVE_STICK, MOVE_DPAD };
+/* The posture flag and the camera can switch on different frames. Stop
+   tracking the old stick direction throughout both transitions, even
+   when crouching briefly or loading a save with a fixed camera. */
+static int nativeDirections(CameraMotion *motion,int crouching,const void *camera,
+                            const void *crawl,const void *head) {
+    if (!crouching && (!camera || (camera!=crawl && camera!=head))) return 0;
+    *motion=(CameraMotion){0};
+    return 1;
+}
+
 static int sameGesture(const CameraMotion *motion,int device,float x,float y) {
     float length=hypotf(x,y);
     return device && device==motion->device && length>.001f && isfinite(length) &&

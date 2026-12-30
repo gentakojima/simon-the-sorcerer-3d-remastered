@@ -66,6 +66,30 @@ static void analogStick(void) {
         assert(gaitStart(&g,base+80,start,GAIT_OTHER,.4f)==old);
     }
 }
+static void crouchControls(void) {
+    float hall[12]={[9]=1},room[12]={[10]=1},x,y;
+    int crawl,head;
+    for (int device=MOVE_KEYS;device<=MOVE_DPAD;device++) {
+        CameraMotion m={0};
+        assert(!nativeDirections(&m,0,hall,&crawl,&head));
+        assert(cameraVector(&m,hall,10,5,device,0,1,&x,&y) && closeTo(y,1));
+        m.followPan=1;
+        /* R3/Z changes posture before the camera switches. Stay in
+           tank mode as long as either signal is still present. */
+        assert(nativeDirections(&m,1,hall,&crawl,&head));
+        assert(!m.device && !m.followPan);
+        assert(nativeDirections(&m,1,&crawl,&crawl,&head));
+        assert(nativeDirections(&m,1,NULL,NULL,NULL));
+        assert(nativeDirections(&m,0,&crawl,&crawl,&head));
+        /* Even a held input on the next step uses the standing view. */
+        assert(!nativeDirections(&m,0,room,&crawl,&head));
+        assert(cameraVector(&m,room,90,5,device,0,1,&x,&y));
+        assert(closeTo(x,-1) && closeTo(y,0));
+        assert(nativeDirections(&m,0,&head,&crawl,&head));
+        assert(!m.device && !nativeDirections(&m,0,NULL,NULL,NULL));
+    }
+}
+
 static void eyeDirection(void) {
     /* After standing behind the column, the camera node's last column
        points almost straight up. The actual screen right points west. */
@@ -95,6 +119,7 @@ static void eyeDirection(void) {
 }
 
 int main(void) {
+    crouchControls();
     eyeDirection();
     analogStick();
     float front[12]={[4]=1,[8]=1,[9]=1},back[12]={[4]=-1,[8]=1,[9]=-1};
