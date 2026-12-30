@@ -11,12 +11,18 @@ pack() {
     count=$4
     shift 4
     set -- "$@" -alpha off -filter Lanczos -resize "${width}x${height}!"
-    # Stack the panels and blend only the painted borders at each wrap.
-    # The fine fret needs less space. On the taller sheet only the plain
-    # brickwork repeats here, with a deeper shadow on the right.
+    # Stack the panels in material order. For horizontal repeats, measure
+    # the painted margin on each side in output pixels. Leave the continuous
+    # mortar joints in the original stonework and all separate panels alone.
     case "$dest" in
-        TempleDado)  edges='lhs = floor(4*j/h)==2 ? 3 : 7; rhs = lhs;' ;;
-        TempleBands) edges='lhs = j<h/4 ? 6 : 0; rhs = j<h/4 ? 12 : 0;' ;;
+        TempleDado)     edges='lhs = floor(4*j/h)==2 ? 3 : 7; rhs = lhs;' ;;
+        TempleBands)    edges='lhs = j<h/4 ? 6 : (j<3*h/4 ? 4 : 0); rhs = 2*lhs;' ;;
+        TempleChambers) edges='lhs = 5; rhs = 7;' ;;
+        TempleTrim)     edges='lhs = j<h/2 ? 5 : 0; rhs = j<h/2 ? 6 : 0;' ;;
+        TempleFrieze)   edges='lhs = j>=2*h/3 ? 4 : 0; rhs = j>=2*h/3 ? 6 : 0;' ;;
+        TempleLintels)  edges='lhs = j>=3*h/4 ? 2 : 0; rhs = lhs;' ;;
+        TemplePlinths)  edges='lhs = j<h/4 ? 5 : 0; rhs = lhs;' ;;
+        TempleCorners)  edges='lhs = floor(4*j/h)%2==0 ? 3 : 0; rhs = lhs;' ;;
         *) edges='' ;;
     esac
     if [ -n "$edges" ]; then

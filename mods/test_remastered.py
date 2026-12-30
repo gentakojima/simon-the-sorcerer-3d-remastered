@@ -749,17 +749,29 @@ class Standalone(unittest.TestCase):
         self.assertLess(len(pcm)/176400,.330)
         self.assertFalse(any(pcm))
 
-    def test_temple_corridor_panels_wrap_without_dark_vertical_lines(self):
-        stride=512*3
+    def test_temple_panels_wrap_without_dark_vertical_lines(self):
         # A wrap should be a smooth transition with no dip darker than
-        # the two clean columns on either side, even on the taller sheet.
-        for name,height,edges in (("TempleDado",512,[(7,7),(7,7),(3,3),(7,7)]),
-                                  ("TempleBands",1024,[(6,12)])):
+        # the clean columns on either side. None marks a separate panel
+        # or a joint in the original masonry.
+        for name,edges in (
+                ("TempleDado",[(7,7),(7,7),(3,3),(7,7)]),
+                ("TempleBands",[(6,12),(4,8),(4,8),None]),
+                ("TempleChambers",[(5,7)]*4),
+                ("TempleTrim",[(5,6),(5,6),None,None]),
+                ("TempleFrieze",[None,None,(4,6)]),
+                ("TempleLintels",[None,None,None,(2,2)]),
+                ("TemplePlinths",[(5,5),None,None,None]),
+                ("TempleCorners",[(3,3),None,(3,3),None])):
+            sizes={(w,h) for _,_,_,sheet,w,h,_ in plus.TEMPLE_INTERIORS if sheet==name}
+            (width,height),=sizes
+            stride=width*3
             data=plus.texture_bytes(name,1)
-            self.assertEqual(len(data),4*height*stride)
-            for panel,(left,right) in enumerate(edges):
+            self.assertEqual(len(data),len(edges)*height*stride)
+            for panel,margins in enumerate(edges):
+                if margins is None:
+                    continue
                 with self.subTest(sheet=name,panel=panel):
-                    self.check_panel_wrap(data,panel*height,height,stride,left,right)
+                    self.check_panel_wrap(data,panel*height,height,stride,*margins)
 
     def check_panel_wrap(self,data,offset,height,stride,left,right):
         for y in range(offset,offset+height):
