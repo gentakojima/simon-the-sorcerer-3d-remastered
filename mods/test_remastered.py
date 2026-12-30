@@ -352,6 +352,22 @@ class Remastered(unittest.TestCase):
         self.assertEqual((self.juego/"SimonMod.txt").read_bytes().splitlines()[1], b"2560 * 1080 * 32")
         self.assertEqual((self.juego/"Simon3D.exe").read_bytes(), self.base)
 
+    def test_fullscreen_launch_owns_its_window(self):
+        plus.instalar(self.juego, 9, "aplicar")
+        for enabled in (False, True):
+            with self.subTest(controller=enabled), patch("os.execvp") as execute, patch("os.chdir"), \
+                 patch.dict(os.environ, WINEPREFIX="/tmp/test/wine", SIMON_MANDO=str(int(enabled))), \
+                 patch.object(plus, "monitor", return_value="3440x1440"), \
+                 patch.object(plus, "virtual_mode", side_effect=AssertionError("unexpected registry access")):
+                (self.juego/"SimonMando.exe").touch()
+                plus.lanzar(self.juego, "1024x768")
+                args=execute.call_args.args[1]
+                self.assertEqual(args[0], "wine")
+                self.assertEqual(args[1], "SimonPadPlus.exe" if enabled else "SimonPlus.exe")
+                self.assertIn("SimonPlus.exe", args)
+                self.assertNotIn("explorer", args)
+                self.assertEqual((self.juego/"SimonMod.txt").read_bytes().splitlines()[1], b"3440 * 1440 * 32")
+
     def test_book_changes_survive_restart(self):
         for item in (3, 5):
             folder = next((plus.MODS.parent / "originales").glob(f"{item:03}_*"))

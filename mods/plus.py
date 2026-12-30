@@ -1330,7 +1330,12 @@ def preparar(juego, medida, opciones):
         recursos["LibroHD.bmp"] = (RECURSOS / "LibroHD.bmp").read_bytes()
     if opciones["adaptador"]:
         recursos["s3dfx.dll"] = (RECURSOS / "s3dfx.dll").read_bytes()
-    args = [] if WINDOWS else ["wine", "explorer", "/desktop=Simon3D," + medida]
+    # In full screen let the compositor talk to Simon's own window. A
+    # separate Wine desktop owns the window-manager pings and input focus
+    # even when the game inside it is still rendering and reading XInput.
+    args = [] if WINDOWS else ["wine"]
+    if not WINDOWS and not opciones.get("completa"):
+        args.extend(["explorer", "/desktop=Simon3D," + medida])
     if os.getenv("SIMON_MANDO", "1") != "0" and (juego / "SimonMando.exe").exists():
         recursos["SimonPadPlus.exe"] = (RECURSOS / "SimonPadPlus.exe").read_bytes()
         args.append("SimonPadPlus.exe")
@@ -1639,7 +1644,8 @@ def lanzar(juego, original, prueba=False):
         dxvk = os.getenv("DXVK_CONFIG", "").strip()
         if not re.search(r"(?:^|[;\n])\s*dxvk\.enablePresentTiming\s*=", dxvk):
             os.environ["DXVK_CONFIG"] = (dxvk+"; " if dxvk else "")+"dxvk.enablePresentTiming = False"
-    with virtual_mode(medida) as restore_mode:
+    desktop = contextlib.nullcontext(False) if cfg["completa"] else virtual_mode(medida)
+    with desktop as restore_mode:
         if not cfg["libro"] and not restore_mode:
             os.chdir(juego)
             os.execvp(args[0], args)

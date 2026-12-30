@@ -222,6 +222,14 @@ class SteamTests(unittest.TestCase):
         self.assertEqual((self.game/"ddraw.dll").read_bytes(),b"optional renderer")
         self.assertIn("d3d9.maxFrameRate",os.environ["DXVK_CONFIG"])
 
+    def test_proton_fullscreen_passes_the_executable_and_arguments_directly(self):
+        proton,entry=self.tools()
+        for game in (["SimonPlus.exe","-snafu"],["SimonPadPlus.exe","SimonPlus.exe"]):
+            with self.subTest(command=game):
+                cmd=runtime.command(self.game,["wine",*game])
+                self.assertEqual(cmd,[str(entry),"--verb=waitforexitandrun","--",str(proton),
+                                      "waitforexitandrun",*game])
+
     def test_status_predicts_renderer_without_writing(self):
         self.tools()
         (self.game/"ddraw.dll").touch()

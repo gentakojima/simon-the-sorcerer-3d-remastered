@@ -4,6 +4,35 @@
 static HWND wheelWindow;
 static int focusWheel,itemWheel;
 static int travelActive,travelWheel;
+/* 090. The old 640x480 child window and status bar still receive mouse
+   messages even though DirectDraw paints the whole display. Treat all
+   three client areas as one. A right drag must never call the default
+   window procedure's context menu, even under a fixed camera.
+   Keep polling for DirectInput. No capture, nested loop or cursor clip. */
+static int cancelRight;
+static void interruptRight(void) {
+    drag.held=drag.hand=drag.moved=0;
+    cancelRight=1;
+}
+static int rightMessage(UINT msg,LPARAM pos) {
+    if (!mouseCamera) return 0;
+    if (msg==WM_RBUTTONDOWN || msg==WM_RBUTTONDBLCLK) {
+        if (actionMenu() && !menuPress && GetForegroundWindow()==wheelWindow) {
+            menuPress=1;
+            menuChoice=-1;
+        }
+        return 1;
+    }
+    /* A keyboard context-menu request uses (-1,-1). */
+    return msg==WM_RBUTTONUP || (msg==WM_CONTEXTMENU && pos!=(LPARAM)-1);
+}
+static LRESULT CALLBACK viewChildProc(HWND w,UINT msg,WPARAM key,LPARAM pos,
+                                      UINT_PTR id,DWORD_PTR data) {
+    (void)data;
+    if (msg==WM_NCDESTROY) RemoveWindowSubclass(w,viewChildProc,id);
+    else if (rightMessage(msg,pos)) return 0;
+    return DefSubclassProc(w,msg,key,pos);
+}
 static LRESULT CALLBACK focusWindowProc(HWND w,UINT msg,WPARAM key,LPARAM pos,
                                         UINT_PTR id,DWORD_PTR data) {
     (void)data;
@@ -12,14 +41,17 @@ static LRESULT CALLBACK focusWindowProc(HWND w,UINT msg,WPARAM key,LPARAM pos,
         wheelWindow=NULL;
         focusWheel=travelWheel=itemWheel=menuPress=0;
         titleMouse=(TitleInput){0};
-    } else if (msg==WM_KILLFOCUS || msg==WM_CANCELMODE) {
+    } else if (msg==WM_KILLFOCUS || msg==WM_CANCELMODE || (msg==WM_ACTIVATEAPP && !key)) {
         titleMouse=(TitleInput){0};
+        if (mouseCamera) interruptRight();
+    } else if (rightMessage(msg,pos)) {
+        return 0;
     } else if (titleMouse.screen && (msg==WM_LBUTTONDOWN || msg==WM_LBUTTONDBLCLK) &&
                GetForegroundWindow()==w) {
         titleDown(&titleMouse,(short)LOWORD(pos),(short)HIWORD(pos));
-    } else if (actionMenu() && !menuPress && GetForegroundWindow()==w &&
+    } else if (actionMenu() && !menuPress &&
                (msg==WM_LBUTTONDOWN || msg==WM_LBUTTONDBLCLK ||
-                msg==WM_RBUTTONDOWN || msg==WM_RBUTTONDBLCLK)) {
+                msg==WM_RBUTTONDOWN || msg==WM_RBUTTONDBLCLK) && GetForegroundWindow()==w) {
         menuPress=1;
         menuChoice=(msg==WM_LBUTTONDOWN || msg==WM_LBUTTONDBLCLK)?
             actionHit(&popup,(short)LOWORD(pos),(short)HIWORD(pos)):-1;
@@ -39,10 +71,18 @@ static LRESULT CALLBACK focusWindowProc(HWND w,UINT msg,WPARAM key,LPARAM pos,
     return DefSubclassProc(w,msg,key,pos);
 }
 static void listenForWheel(void) {
-    if ((!travelActive && (!raton || !(hudExamine || compactActions || menuHD))) || wheelWindow) return;
+    if ((!travelActive && (!raton || !(hudExamine || compactActions || menuHD || mouseCamera))) || wheelWindow) return;
     HWND w=*(HWND*)0x68f1c8;
-    if (w && GetWindowThreadProcessId(w,NULL)==GetCurrentThreadId() &&
-        SetWindowSubclass(w,focusWindowProc,1,0)) wheelWindow=w;
+    if (!w || GetWindowThreadProcessId(w,NULL)!=GetCurrentThreadId() ||
+        !SetWindowSubclass(w,focusWindowProc,1,0)) return;
+    wheelWindow=w;
+    if (!mouseCamera) return;
+    HWND children[]={*(HWND*)0x68f1cc,*(HWND*)0x68f1d0};
+    for (int i=0;i<2;i++) {
+        HWND child=children[i];
+        if (child && GetParent(child)==w && GetWindowThreadProcessId(child,NULL)==GetCurrentThreadId())
+            SetWindowSubclass(child,viewChildProc,1,0);
+    }
 }
 static int playableScene(void) {
     return !CAMPO(BYTE,0x6c8) && !CAMPO(BYTE,0x6c9) && !CAMPO(BYTE,0xae)

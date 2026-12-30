@@ -785,7 +785,8 @@ static void endDrag(int restore) {
 }
 #include "mouse_look.h"
 static void releaseMouseView(void) {
-    endDrag(0);
+    if (mouseCamera) interruptRight();
+    else endDrag(0);
     endSight(0);
     crawlPitch=0;
     drag.manual=mouseViewAvailable=eyePress=0;
@@ -827,7 +828,10 @@ static void manejar(POINT pt,SHORT left,SHORT right,TitleInput title) {
     anterior=pulsado;derAnterior=dere;
     pulsado=!!(left&0x8000);
     dere=!!(right&0x8000);
-    if ((px!=xViejo || py!=yViejo || pulsado || dere || sprintClick) && pt.x>=0 && pt.y>=0 &&
+    /* A held button isn't fresh mouse input. In particular a lost release
+       must not take the controls back from the keyboard or controller. */
+    if ((px!=xViejo || py!=yViejo || (pulsado && !anterior) || (dere && !derAnterior) || sprintClick) &&
+        pt.x>=0 && pt.y>=0 &&
         pt.x<ancho && pt.y<alto && xViejo>=0) dispositivo=RATON;
     if (!pulsado) *(BYTE*)0x67c4ed=0;
     if (mouseLook && viewMouse(pt)) {
@@ -1220,6 +1224,12 @@ static void controles(void) {
     }
     SHORT left=raton?GetAsyncKeyState(VK_LBUTTON):0;
     SHORT right=raton?GetAsyncKeyState(VK_RBUTTON):0;
+    /* Never turn a button held through a focus change into a fresh press
+       on the item slot or into an exit from first-person view. */
+    if (cancelRight) {
+        cancelRight=!!(right&0x8000);
+        right=0;
+    }
     if (!inBooth) skipInput(!!(left&0x8000));
     if (skip.fast) mundo=0;
     if (canSkip) *(BYTE*)0x690460=(BYTE)skip.fast;
@@ -1263,6 +1273,7 @@ static void controles(void) {
     if (raton) {
         POINT p;
         if (GetCursorPos(&p) && ScreenToClient(*(HWND*)0x68f1c8,&p)) manejar(p,left,right,title);
+        else if (mouseCamera) interruptRight();
         updateOrder();
     }
     emitir();
