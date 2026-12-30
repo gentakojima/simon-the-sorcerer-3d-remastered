@@ -29,6 +29,45 @@ static void doorway(float y,float height,int posts) {
                        (NavPoint){x,0,height},WALL_MESH);
     }
 }
+static void eyeDoorAfterRebirth(void) {
+    /* Slot 5 after walking halfway down the hall. The same top-centre
+       click now hits the ceiling behind Simon, above the open door. */
+    memset(nav,0,sizeof *nav);
+    routeGrid(nav->start,nav->start);
+    for (int i=0;i<grid.w*grid.h;i++) nav->cell[i].clearance=1.e7f;
+    cameraGate.eyeValid=1;
+    cameraGate.eye=(NavPoint){510,0,175};
+    const float camera[]={-738,0,325},ray[]={1.094f,-.01f,.117f};
+    beginPicking(&nav->pick,camera,ray);
+    NavPoint a={190,-50,237},b={190,50,237},c={190,-50,350};
+    checkLintel(a,b,c);
+    assert(nav->count==1);
+    for (int y=-50;y<=50;y+=100)
+        rasterTriangle((NavPoint){174,y,0},(NavPoint){206,y,0},(NavPoint){190,y,280},WALL_MESH);
+    NavHit *roof=nav->pick.hit+WALL_MESH;
+    *roof=(NavHit){.t=208,.point={-510,-2,349}};
+    NavTarget t={0};
+    assert(pickPassage(&t) && t.goal.x>510 && t.goal.y==0);
+    /* Occluders in front of Simon, a closed door, a side click or a
+       different room must never qualify for the overhead correction. */
+    roof->point.x=80;
+    assert(!pickPassage(&t));
+    roof->point.x=-510;
+    nav->cell[cellAt((NavPoint){190,0,0})].clearance=0;
+    assert(!pickPassage(&t));
+    nav->count=0;
+    nav->pick.ray.y=.2f;
+    checkLintel(a,b,c);
+    assert(!nav->count);
+    nav->pick.ray.y=0;
+    nav->start.y=300;
+    checkLintel(a,b,c);
+    assert(!nav->count);
+    nav->start.y=0;
+    cameraGate.eyeValid=0;
+    checkLintel(a,b,c);
+    assert(!nav->count);
+}
 static void descendingHall(void) {
     /* A long slope below the old fixed height range, as in save 3. */
     memset(nav,0,sizeof *nav);
@@ -293,7 +332,7 @@ int main(void) {
     assert(!beyondCameraCut(gate,-2694));
     gate.through.x=1;gate.middle.y+=100;
     assert(!beyondCameraCut(gate,-2694));
-    cameraGate.eyeValid=0;
+    eyeDoorAfterRebirth();
     doorway(-160,200,1);
     assert(!pickPassage(&t)); /* an unpaired post */
     doorway(-160,135,2);

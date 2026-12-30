@@ -97,6 +97,20 @@ static float wallDistance(float x,float y,float floor,NavPoint a,NavPoint b,NavP
     }
     return d;
 }
+/* The eye door has one camera trigger beyond its two posts. Match the
+   span from the corridor side only, including after the rebirth pan. */
+static float eyeDoorDistance(Passage p) {
+    if (!cameraGate.eyeValid || p.through.x<=.95f || nav->start.x>=cameraGate.eye.x-140) return 0;
+    NavPoint d=minusPoint(cameraGate.eye,p.middle),across={p.through.y,-p.through.x,0};
+    float distance=dotPoint(d,p.through);
+    return distance>140 && distance<420 && fabsf(dotPoint(d,across))<35?distance:0;
+}
+static int aboveEyeDoor(Passage p) {
+    return nav->pick.ray.z>0 && eyeDoorDistance(p) &&
+           p.middle.x-nav->start.x<NAV_RADIUS*NAV_STEP &&
+           fabsf(cameraGate.eye.y-nav->start.y)<200 && fabsf(cameraGate.eye.z-nav->start.z)<200;
+}
+
 /* A horizontal lower edge of a vertical wall can be the top of a doorway.
    Project only spans directly under the pointer. The completed collision
    map below decides whether they really lead to walkable floor. */
@@ -115,9 +129,14 @@ static void checkLintel(NavPoint a,NavPoint b,NavPoint top) {
     if (depth<p->nearPlane || depth>=p->farPlane) return;
     NavPoint contact=minusPoint(offsetPoint(p->eye,p->ray,depth),middle);
     float side=fabsf(dotPoint(contact,across));
-    if (side>width*.5f+3 || contact.z>4 || contact.z< -330) return;
+    if (side>width*.5f+3 || contact.z< -330) return;
     if (slope<0) through=minusPoint((NavPoint){0},through);
-    nav->passages[nav->count++]=(Passage){middle,through,width,depth,side};
+    Passage span={middle,through,width,depth,side};
+    /* As the view tilts up a click above this opening can land on the
+       underside of the roof behind Simon. Keep the span under the click
+       for the floor, clearance and occlusion tests in pickPassage. */
+    if (contact.z>4 && (contact.z>330 || !aboveEyeDoor(span))) return;
+    nav->passages[nav->count++]=span;
 }
 static void scanTriangle(NavPoint a,NavPoint b,NavPoint c,int wall,float minZ) {
     if (doorways && wall==WALL_MESH && nav->pick.enabled && minZ>nav->start.z+95) {
@@ -371,13 +390,9 @@ static int beyondCameraCut(Passage p,float floor) {
     NavPoint across={p.through.y,-p.through.x,0};
     /* The eye closes its door on a single trigger. There is no paired
        reverse trigger. The normal 120-unit exit ends in the doorway. */
-    if (cameraGate.eyeValid && p.through.x>.95f && nav->start.x<cameraGate.eye.x-140) {
-        NavPoint d=minusPoint(cameraGate.eye,p.middle);
-        float distance=dotPoint(d,p.through);
-        if (distance>140 && distance<420 && fabsf(dotPoint(d,across))<35 &&
-            fabsf(cameraGate.eye.z-floor)<200)
-            return (int)ceilf((distance+20)/NAV_STEP)*NAV_STEP;
-    }
+    float distance=eyeDoorDistance(p);
+    if (distance && fabsf(cameraGate.eye.z-floor)<200)
+        return (int)ceilf((distance+20)/NAV_STEP)*NAV_STEP;
     if (!cameraGate.valid) return 0;
     NavPoint a=cameraGate.a,b=cameraGate.b;
     if (fabsf(a.z-floor)>200 || fabsf(b.z-floor)>200) return 0;
@@ -402,8 +417,13 @@ static int pickPassage(NavTarget *target) {
     for (int i=0;i<nav->count;i++) {
         Passage p=nav->passages[i];
         if (p.depth>=depth) continue;
-        float wall=nav->pick.hit[WALL_MESH].t,floor=nav->pick.hit[FLOOR_MESH].t;
-        if ((wall && wall+12<p.depth) || (floor && floor+16<p.depth)) continue;
+        const NavHit *wall=nav->pick.hit+WALL_MESH;
+        float floor=nav->pick.hit[FLOOR_MESH].t;
+        if (floor && floor+16<p.depth) continue;
+        if (wall->t && wall->t+12<p.depth) {
+            int roof=wall->point.z>p.middle.z && wall->point.x<nav->start.x && aboveEyeDoor(p);
+            if (!roof) continue;
+        }
         int k=cellAt(p.middle);
         if (k<0 || !walkable(k)) continue;
         float z=nav->cell[k].z,h=p.middle.z-z;

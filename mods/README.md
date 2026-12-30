@@ -254,6 +254,8 @@ toward the doorway. Mouse picking, keyboard directions and the left stick
 use the view axes the engine renders. This keeps them aligned when the
 camera pans or retains a rotation after Simon stands up or respawns.
 Clicks account for the active zoom and extend through the open doorway.
+As the camera moves, a high click over the entrance can still lead you
+through it even if the ceiling behind Simon crosses the line of sight.
 
 Mod 093 lets you follow the eye without sound. The light on the floor and
 walls fades up and down with the eyelids, including when you crouch or
