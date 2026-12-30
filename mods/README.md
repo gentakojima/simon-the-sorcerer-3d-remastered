@@ -223,7 +223,8 @@ keep their own framing. Hold the left trigger for first person.
 
 With mod 083, the left stick and D-pad turn Simon instantly in
 camera-relative mode. Tilt the stick gently to walk and further to run.
-At full tilt the running animation and stride are about 10% faster.
+At full tilt the running animation and stride are about 50% faster
+than the original run. Sprint reaches 160% of the original sprint speed.
 Hold the right trigger to walk. The D-pad retains digital speed control.
 
 Mod 085 helps with wall collisions on a keyboard or controller. Approach
@@ -287,6 +288,13 @@ around obstacles. If a door or character blocks the route, the
 game can retry up to three times. An unreachable point can lead to a nearby
 reachable spot. Unregistered scenery and a completely hidden floor can still
 require another click.
+
+Mod 087 rounds bends before Simon begins moving. It checks each curve
+against the same walls, floor heights and gaps used by the route planner.
+The mouse looks ahead along the path and keeps the current stride through
+the bend. Simon can still turn on the spot at the start or to face a
+clicked object at the end. Use `python3 -B mods/remastered.py 087 revert`
+to restore the previous turns.
 
 With 038, click inside an open doorway to walk across its threshold. The
 planner checks the height of walls at each grid cell, looks for a lintel,
@@ -497,6 +505,7 @@ Use the in-game book for preferences on both platforms.
 | 084 | Shortens telephone box entrances and exits in the forest and city. |
 | 085 | Guides keyboard and controller movement along walls and brakes at a head-on approach. |
 | 086 | Redraws the Gnome Firing Contest poster in the installed language. Works independently of the direction signs in 071. |
+| 087 | Rounds turns on point-and-click routes and keeps Simon moving. Uses 014, 023 and 032. |
 
 To prepare without launching, run `./steam.sh --install-only` for Steam or
 `./gog.sh "/path/to/game" --install-only` for GOG. The Windows equivalents

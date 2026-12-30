@@ -96,6 +96,7 @@ Mouse controls still need work, especially in tight spaces and around doorways.
 
 - **Click to move** sends Simon to the spot you choose. He runs on a single click and walks on a double-click by default. You can swap the two in Options.
 - **Pathfinding** lets Simon plan a route around obstacles such as the altar in the first room. For open doors, he aims for a point beyond the threshold so he can keep moving through a camera change.
+- **Smoother turns** let Simon walk or run around corners in one continuous movement. He starts turning before each bend and follows a tighter path when there is little room.
 - **Targeting** takes the camera angle and zoom into account. Click a wall to approach the floor beneath it, or click an object to approach it and turn towards it.
 - **Contextual actions** appear on a right-click or a long left-click. Choose Action or Examine, with Use available when Simon is holding an item.
 - **HUD shortcuts** let you examine the object by the eye or open Inventory from the hand. Turn the wheel over either frame to cycle through available targets or items.
@@ -107,7 +108,7 @@ Controller support still needs refinement, particularly around obstacles and tra
 
 - **Gamepad input** works through XInput. Button prompts use the detected controller layout. You can choose Xbox, PlayStation, Nintendo or generic labels manually.
 - **Instant steering** in camera-relative mode turns Simon towards the left stick and starts him moving in the same step. You can reverse direction without waiting for him to turn in place.
-- **Analog speed** lets you ease from a walk into a run by tilting the stick further. At full tilt Simon runs about 10% faster than his original run. Hold the right trigger to walk.
+- **Analog speed** lets you ease from a walk into a run by tilting the stick further. At full tilt Simon runs about 50% faster than his original run. With sprint enabled he sprints about 60% faster than his original sprint. Hold the right trigger to walk.
 - **Independent outdoor camera** lets you orbit Simon with the right stick in the temple grounds and the open world when using camera-relative movement. The view stays where you leave it, even when Simon turns around. Fixed shots and scripted scenes keep their own cameras.
 - **First-person look** uses the left trigger. Move the right stick to look around while holding it.
 - **Stick buttons** put the sprint toggle on the left stick and crouch or stand on the right.

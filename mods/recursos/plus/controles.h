@@ -132,12 +132,13 @@ static int fastTurn;
 /* Mod 032. Only the mouse's autopilot controls yaw here. Use the same
    update as the game when it turns Simon towards a point. No global
    speed or camera settings change, and movement still uses collisions. */
-static float turnTo(float angle) {
+static float turnTo(float angle,int following) {
     DWORD elapsed=ahora-turnTick;
     turnTick=ahora;
     if (!isfinite(angle) || !isfinite(CAMPO(float,0x27f8))) return angle;
     float limit=.007854f*min(80u,elapsed); /* 450 degrees per second */
-    float step=fmaxf(-limit,fminf(limit,angle));
+    /* A moving route already has its angular limit from bendSteer. */
+    float step=following?angle:fmaxf(-limit,fminf(limit,angle));
     if (fabsf(angle)<.012f || !step) return angle;
     CAMPO(float,0x27f8)=remainderf(CAMPO(float,0x27f8)-step,6.283185307f);
     ((void (__attribute__((thiscall)) *)(BYTE*))0x474930)(juego);
@@ -195,7 +196,8 @@ static void avanzar(void) {
     float dx=destinoX-p[0], dy=destinoY-p[1];
     float distancia=hypotf(dx,dy);
     if (route.zone!=FLAG(512) || !isfinite(distancia)) {andando=0;return;}
-    while (!route.turning && distancia<=(route.index+1<route.used?10.f:13.f)) {
+    NavPoint feet={p[0],p[1],p[2]};
+    while (!route.turning && (distancia<=(route.index+1<route.used?10.f:13.f) || passedBend(feet))) {
         if (++route.index>=route.used) {
             if (!faceTargets || !route.target.face) {andando=0;return;}
             route.turning=1;progreso=ahora;
@@ -211,12 +213,16 @@ static void avanzar(void) {
         dx=route.target.focus.x-p[0];dy=route.target.focus.y-p[1];
         float angle=atan2f(m[4]*dx-m[1]*dy,-m[1]*dx-m[4]*dy);
         if (hypotf(dx,dy)<2 || fabsf(angle)<.045f) andando=0;
-        else if (fastTurn) turnTo(angle);
+        else if (fastTurn) turnTo(angle,0);
         else necesarias[angle>0?VK_LEFT:VK_RIGHT]=1;
         return;
     }
     if (hypotf(p[0]-ultimoX,p[1]-ultimoY)>3) {
         ultimoX=p[0];ultimoY=p[1];progreso=ahora;
+    }
+    if (route.curved && route.index+1<route.used) {
+        NavPoint aim=routeAim(feet,distancia,corriendo);
+        dx=aim.x-p[0];dy=aim.y-p[1];
     }
     float angulo=atan2f(m[4]*dx-m[1]*dy,-m[1]*dx-m[4]*dy);
     if (usePaths && route.used) {
@@ -225,16 +231,20 @@ static void avanzar(void) {
         } else if (ahora-route.changed>670 && route.attempts<3) {
             /* A moving character or a door may now block a previously
                valid segment. Replan from Simon's actual position. */
-            route.blocks[route.attempts++]=(NavPoint){p[0]+37*dx/distancia,p[1]+37*dy/distancia,p[2]+30};
+            float reach=37.f/navMax(1.f,hypotf(dx,dy));
+            route.blocks[route.attempts++]=(NavPoint){p[0]+reach*dx,p[1]+reach*dy,p[2]+30};
             if (planRoute(p,NULL,NULL)<=0) {andando=0;return;}
             destinoX=route.way[0].x;destinoY=route.way[0].y;
             progreso=ahora;
             return;
         }
     }
-    if (fastTurn && dispositivo==RATON && !CAMPO(BYTE,0x6c9) && !CAMPO(BYTE,0x2b08))
-        angulo=turnTo(angulo);
-    else if (fabsf(angulo)>.10f) necesarias[angulo>0?VK_LEFT:VK_RIGHT]=1;
+    if (fastTurn && dispositivo==RATON && !CAMPO(BYTE,0x6c9) && !CAMPO(BYTE,0x2b08)) {
+        int following=route.curved && enviadas[VK_UP];
+        if (following)
+            angulo=bendSteer(feet,-m[1],-m[4],angulo,ahora-turnTick,CAMPO(BYTE,0x2e8));
+        angulo=turnTo(angulo,following);
+    } else if (fabsf(angulo)>.10f) necesarias[angulo>0?VK_LEFT:VK_RIGHT]=1;
     if (fabsf(angulo)<(route.used?.28f:.42f)) {
         necesarias[VK_UP]=1;
         /* Shift is the game's WALK modifier. Keep it through every
@@ -605,7 +615,14 @@ static int steerWalls(float *dx,float *dy,WallGlide last) {
     memcpy(&feet,node+0x30,sizeof feet);
     if (!navFinite(feet)) return SLIDE_CLEAR;
     float elapsed=CAMPO(float,0x2cc)-CAMPO(float,0x2c4);
-    WallProbe probe=wallProbe(feet,*dx,*dy,elapsed,CAMPO(BYTE,0x2f7) || CAMPO(BYTE,0x2e8));
+    int runningFast=CAMPO(BYTE,0x2f7) || CAMPO(BYTE,0x2e8);
+    float rate=1.f;
+    if (cameraControls && analogMovement && stickMode==MOVE_STICK && !sprint.walk &&
+        !CAMPO(BYTE,0x300)) {
+        float speed=stickPace(hypotf((float)stickX,(float)stickY));
+        rate=gaitRate(runningFast?GAIT_SPRINT:GAIT_RUN,speed,0);
+    }
+    WallProbe probe=wallProbe(feet,*dx,*dy,elapsed,runningFast,rate);
     wallFollow(&probe,last);
     SceneGeometry scene={.face=wallFace,.context=&probe};
     visitRegistry(&scene,CAMPO(BYTE*,0x608),WALL_MESH);
@@ -925,6 +942,7 @@ static void controles(void) {
         shortcuts=opcion("SIMON_SHORTCUTS");
         usePaths=opcion("SIMON_PATHFINDING");
         fastTurn=opcion("SIMON_FAST_TURN");
+        smoothRoutes=fastTurn && opcion("SIMON_SMOOTH_ROUTES");
         faceTargets=opcion("SIMON_FACE_TARGETS");
         doorways=opcion("SIMON_DOORWAYS");
         longRoutes=opcion("SIMON_LONG_ROUTES");

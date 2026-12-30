@@ -15,7 +15,8 @@ static void analogStick(void) {
         assert(speed>previous && g.running==(r>=20900));
         previous=speed;
     }
-    assert(closeTo(previous,1.10f));
+    assert(closeTo(previous,1.50f));
+    assert(closeTo(stickPace(19400.f),.08f+1.02f*.5f*.825f));
     assert(closeTo(stickSpeed(&g,-32768,32767,0),previous));
     stickSpeed(&g,0,18400,0);
     assert(g.running);
@@ -26,7 +27,8 @@ static void analogStick(void) {
     float full=stickSpeed(&g,32500,0,1);
     assert(!g.running && closeTo(gaitRate(GAIT_WALK,full,1),1));
     assert(closeTo(gaitRate(GAIT_WALK,.3f,0),.9f));
-    assert(closeTo(gaitRate(GAIT_RUN,full,0),1.10f));
+    assert(closeTo(gaitRate(GAIT_RUN,full,0),1.50f));
+    assert(closeTo(gaitRate(GAIT_SPRINT,full,0),1.60f));
     assert(closeTo(gaitRate(GAIT_OTHER,full,0),1));
     assert(gaitFrame(2480,160,4640,9600,3520)==11360);
     assert(gaitFrame(11360,9600,3520,160,4640)==2480);
@@ -42,9 +44,9 @@ static void analogStick(void) {
         float start=base-1000;
         for (int i=0;i<=fps[j];i++) {
             float now=base+(float)i*4800/fps[j];
-            start=gaitStart(&g,now,start,GAIT_RUN,1.10f);
+            start=gaitStart(&g,now,start,GAIT_RUN,1.50f);
         }
-        assert(fabsf(start-(base-1480))<=2);
+        assert(fabsf(start-(base-3400))<=2);
         float old=start;
         assert(gaitStart(&g,base+4880,start,GAIT_WALK,.4f)==old);
         assert(gaitStart(&g,base+5880,start,GAIT_WALK,.4f)==old);

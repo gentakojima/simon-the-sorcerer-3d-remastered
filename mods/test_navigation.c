@@ -60,6 +60,64 @@ static void descendingHall(void) {
         assert(navSearch(k)==k && nav->cell[k].z< -480);
     }
 }
+static void curvedRoute(void) {
+    /* A left turn around an obstacle. The full corner can be rounded,
+       but aiming directly at the exit cuts through the wall. */
+    memset(nav,0,sizeof *nav);
+    routeGrid(nav->start,nav->start);
+    for (int k=0;k<grid.w*grid.h;k++) {
+        NavPoint p=navPoint(k);
+        nav->cell[k].clearance=p.x>=30 && p.y<=90?0:1.e7f;
+    }
+    route.way[0]=(NavPoint){0,120,0};
+    NavPoint end={170,120,0};
+    route.way[1]=end;
+    route.target=(NavTarget){.face=1,.focus={220,140,0}};
+    route.used=2;
+    route.index=0;
+    roundRoute();
+    assert(route.curved && route.used>3);
+    assert(routeLength(route.way[route.used-1],end)==0);
+    assert(route.target.face && route.target.focus.x==220);
+    assert(!clearChord(nav->start,end));
+    int diagonal=0;
+    for (int j=0;j<route.used;j++) {
+        NavPoint a=j?route.way[j-1]:nav->start,b=route.way[j];
+        assert(clearChord(a,b));
+        if (b.x>a.x+.5f && b.y>a.y+.5f) diagonal++;
+    }
+    assert(diagonal>=3);
+    assert(!passedBend(nav->start));
+    NavPoint passed=route.way[1];
+    assert(passedBend(passed));
+    NavPoint aim=routeAim(passed,routeLength(passed,route.way[0]),1);
+    assert(clearChord(passed,aim) && aim.y>passed.y);
+    route.index=route.used-1;
+    assert(!passedBend(end));
+    /* Turn rates are in real time. At an obstructed corner the old
+       heading would leave the valid floor, so take the new one now. */
+    float step=bendSteer(nav->start,0,1,-1.2f,16,0);
+    assert(step<-.16f && step>-.17f);
+    assert(fabsf(bendSteer(nav->start,0,1,-1.2f,32,0)-2*step)<.001f);
+    assert(bendSteer((NavPoint){20,0,0},1,0,1.3f,32,0)==1.3f);
+
+    /* The only valid floor is one grid cell wide. A long preview may
+       not jump the gap even if both endpoints are on walkable cells. */
+    for (int k=0;k<grid.w*grid.h;k++) {
+        NavPoint p=navPoint(k);
+        nav->cell[k].z=p.x==0 || p.y==120?0:INFINITY;
+        nav->cell[k].clearance=1.e7f;
+    }
+    assert(!clearChord((NavPoint){0,100,0},(NavPoint){20,120,0}));
+    assert(!clearChord(nav->start,(NavPoint){NAN,0,0}));
+    assert(!clearChord(nav->start,(NavPoint){-10000,0,0}));
+    route.way[0]=(NavPoint){0,120,0};route.way[1]=end;
+    route.used=2;route.index=0;
+    aim=routeAim((NavPoint){0,100,0},20,2);
+    assert(aim.x==0 && aim.y==120);
+    nav->cell[cellAt((NavPoint){0,110,0})].z=28;
+    assert(!clearChord(nav->start,route.way[0]));
+}
 int main(void) {
     assert(planRoute(NULL,NULL,NULL)==-1); /* mod 023 disabled */
     nav=calloc(1,sizeof *nav);
@@ -132,6 +190,7 @@ int main(void) {
     doorway(-160,200,2);
     assert(!nav->count && !pickPassage(&t));
     descendingHall();
+    curvedRoute();
     free(nav);
     return 0;
 }

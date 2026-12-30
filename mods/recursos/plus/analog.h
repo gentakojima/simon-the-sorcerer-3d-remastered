@@ -14,20 +14,26 @@ static int analogEngaged(int x,int y,int previous) {
     return (float)x*x+(float)y*y>=radius*radius;
 }
 
+static float stickPace(float radius) {
+    float t=fminf(1.f,fmaxf(0.f,(radius-6800.f)/25200.f));
+    /* Keep the walk and the walk/run transition intact. Ease in the
+       additional speed only above the threshold for starting a run. */
+    float high=fmaxf(0.f,(t-.56f)/.44f);
+    return .08f+1.02f*t*(.65f+.35f*t)+.40f*high*high*(3.f-2.f*high);
+}
 static float stickSpeed(StickGait *g,int x,int y,int walk) {
     float radius=hypotf((float)x,(float)y);
     /* Separate thresholds keep small corrections from switching gait.
        A diagonal can exceed the nominal axis range. */
     g->running=!walk && radius>=(g->running?18300.f:20900.f);
-    float t=fminf(1.f,fmaxf(0.f,(radius-6800.f)/25200.f));
-    return .08f+1.02f*t*(.65f+.35f*t);
+    return stickPace(radius);
 }
 
 static float gaitRate(int clip,float speed,int walk) {
     /* Native walk and run cover roughly 120 and 360 units per second. */
     if (clip==GAIT_WALK) return fminf(walk?1.f:1.9f,3.f*speed);
     if (clip==GAIT_RUN) return fmaxf(.48f,speed);
-    if (clip==GAIT_SPRINT) return fmaxf(.55f,speed);
+    if (clip==GAIT_SPRINT) return fmaxf(.55f,speed+.10f*fmaxf(0.f,speed-.5f));
     return 1.f;
 }
 

@@ -13,10 +13,10 @@ typedef struct {
     WallContact contact[SLIDE_CONTACTS];
 } WallProbe;
 
-static WallProbe wallProbe(NavPoint feet,float dx,float dy,float tickStep,int sprint) {
+static WallProbe wallProbe(NavPoint feet,float dx,float dy,float tickStep,int sprint,float rate) {
     /* Allow for one native stride, even at 30 FPS. */
     float dt=navClamp(tickStep/4800.f,.004f,.064f);
-    float step=(sprint?835.f:405.f)*dt;
+    float step=navMax(sprint?835.f:405.f,(sprint?760.f:370.f)*rate)*dt;
     return (WallProbe){.feet=feet,.dx=dx,.dy=dy,.step=step,
                        .ahead=navMax(26.f,step+14.f)};
 }

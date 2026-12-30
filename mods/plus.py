@@ -1132,7 +1132,8 @@ CLAVES = {8: "hd", 9: "completa", 10: "guia", 11: "salir", 12: "partidas",
           71: "way_signs", 72: "chamber_es", 73: "tower_sky", 74: "village_huts",
           75: "church_walls", 76: "ravine_rock", 77: "depth_buffer", 78: "travel_map",
           79: "sprint", 80: "chakara", 81: "compact_actions", 82: "free_camera",
-          83: "analog_movement", 84: "fast_booths", 85: "wall_slide", 86: "contest_poster"}
+          83: "analog_movement", 84: "fast_booths", 85: "wall_slide", 86: "contest_poster",
+          87: "smooth_routes"}
 INICIAL = {**dict.fromkeys(CLAVES.values(), False), "resolucion": "1280x720",
            "perfil": "auto", "silencio": False, "mando": True, "fps": False, "fps_limit": 60,
            "subtitle_size": "large", "subtitle_background": "dark", "hd_textures": True}
@@ -1365,7 +1366,8 @@ def lanzar(juego, original, prueba=False):
                   "camera_clip", "tree_floor", "temple_grounds", "simon_faces", "simon_outfit",
                   "tree_stairs", "judas_hut", "camera_peek", "chapter_cards", "way_signs", "village_huts",
                   "ravine_rock", "depth_buffer", "travel_map", "sprint", "chakara", "compact_actions",
-                  "free_camera", "analog_movement", "fast_booths", "wall_slide", "contest_poster"):
+                  "free_camera", "analog_movement", "fast_booths", "wall_slide", "contest_poster",
+                  "smooth_routes"):
         os.environ["SIMON_"+clave.upper()] = str(int(active[clave]))
     os.environ["SIMON_CHAMBER_ES"] = str(int(active["chamber_es"] and language(juego)=="es"))
     os.environ["SIMON_LOAD_SILENCE"] = str(int(cfg["load_silence"] and cfg["silencio"]))

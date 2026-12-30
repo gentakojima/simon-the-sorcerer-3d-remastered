@@ -1,7 +1,7 @@
 /* Mod 023. Read the active collision registries at click time. The
    original game still turns, walks, collides and runs its triggers. */
 enum { NAV_RADIUS=96, NAV_EXTRA=352, NAV_MAX=2*NAV_RADIUS+1+NAV_EXTRA,
-       NAV_CAPACITY=NAV_MAX*NAV_MAX, NAV_ROUTE=128, NAV_STEP=10 };
+       NAV_CAPACITY=NAV_MAX*NAV_MAX, NAV_ROUTE=128, NAV_STEP=10, NAV_CURVE_STEPS=12 };
 typedef struct {
     float z,clearance;
     int score,cost,previous,heap;
@@ -31,13 +31,13 @@ typedef struct {
 } Navigation;
 static Navigation *nav;
 static struct {
-    NavPoint way[NAV_ROUTE],goal,blocks[3];
+    NavPoint way[NAV_ROUTE*(NAV_CURVE_STEPS+1)],goal,blocks[3];
     NavTarget target;
-    int used,index,zone,attempts,turning;
+    int used,index,zone,attempts,turning,curved;
     float best;
     DWORD changed;
 } route;
-static int usePaths,faceTargets,doorways,longRoutes;
+static int usePaths,faceTargets,doorways,longRoutes,smoothRoutes;
 /* 055. A cut to the reverse camera can be much further from the door
    than its collision mesh. Use the script's trigger pair in world space.
    Never keep pointers to nodes across a load or change of zone. */
@@ -341,9 +341,11 @@ static int lineOfSight(int from,int to) {
     return 1;
 }
 static int cellAt(NavPoint p) {
+    if (!navFinite(p)) return -1;
     int i=(int)floorf(navX(p.x)+.5f),j=(int)floorf(navY(p.y)+.5f);
     return i<0 || j<0 || i>=grid.w || j>=grid.h ? -1 : j*grid.w+i;
 }
+#include "smooth_routes.h"
 static int beyondCameraCut(Passage p,float floor) {
     NavPoint across={p.through.y,-p.through.x,0};
     /* The eye closes its door on a single trigger. There is no paired
@@ -414,7 +416,7 @@ static int pickPassage(NavTarget *target) {
     return found;
 }
 static int planRoute(const float *start,const float *eye,const float *ray) {
-    route.index=route.used=0;
+    route.index=route.used=route.curved=0;
     if (!usePaths) return -1;
     if (!nav) nav=malloc(sizeof *nav);
     if (!nav) return -1;
@@ -483,6 +485,7 @@ static int planRoute(const float *start,const float *eye,const float *ray) {
         k=nav->chain[j];route.way[route.used++]=navPoint(k);
         n=j;
     }
+    if (smoothRoutes && route.used>1) roundRoute();
     route.best=1.e8f;route.changed=ahora;
     return route.used;
 }

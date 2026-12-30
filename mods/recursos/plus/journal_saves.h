@@ -185,10 +185,15 @@ static void journalSaves(HDC dc) {
         JournalSlot *slot=&jb.saves[k];
         if (!jb.modal) jot(cajaLibro(135,y,333,80),JSLOT+i);
         if (sel) ornament(dc,132,y+39,15,8,inkRed);
-        char id[12];snprintf(id,sizeof id,"%02d",k+1);
-        ink(dc,148,y,38,78,id,31,sel?inkRed:inkGold,1);
         WCHAR title[96];slotName(k,title,96);
-        inscription(dc,cajaLibro(199,y,260,78),title,33,sel||hi?inkRed:slot->used?inkBrown:inkFaint,0,DT_LEFT);
+        char id[12];snprintf(id,sizeof id,"%02d",k+1);
+        /* Names like "05 - Temple" already carry the matching slot
+           number. Keep the full label in the details and edit fields. */
+        int numbered=slot->available && title[0]==id[0] && title[1]==id[1] &&
+                     title[2]==' ' && title[3]=='-' && title[4]==' ' && title[5];
+        if (!numbered) ink(dc,148,y,38,78,id,31,sel?inkRed:inkGold,1);
+        inscription(dc,numbered?cajaLibro(148,y,311,78):cajaLibro(199,y,260,78),title,
+                    33,sel||hi?inkRed:slot->used?inkBrown:inkFaint,0,DT_LEFT);
         if (sel || hi) journalLine(dc,180,y+74,264,inkGold);
     }
     if (!jb.modal) journalPager(dc,0,jb.slot/6,7,"Previous","Next");
