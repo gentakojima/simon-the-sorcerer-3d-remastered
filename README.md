@@ -4,9 +4,11 @@
 
 Play Simon 3D in widescreen with a mouse, a controller or the original keyboard controls. The launcher builds a separate, playable copy from **your installed game**. It leaves the original installation and its saves alone.
 
+**Mouse and controller support are experimental.** Both still need improvement. There is also [no fix yet for the final puzzle](#game-ending).
+
 ![The Remastered title screen in ultrawide](mods/previews/loading.jpg)
 
-[Windows](#windows) · [Linux](#linux) · [General improvements](#general-improvements) · [By chapter](#improvements-by-chapter) · [Controls](#controls) · [Updating and saves](#updating-and-saves)
+[Windows](#windows) · [Linux](#linux) · [General improvements](#general-improvements) · [Artwork](#reworked-artwork) · [By chapter](#improvements-by-chapter) · [Game ending](#game-ending) · [Controls](#controls) · [Updating and saves](#updating-and-saves)
 
 ## Before you start
 
@@ -69,30 +71,104 @@ If Steam detection fails, set `SIMON_STEAM_HOME` to the Steam client folder or `
 
 ## General improvements
 
-| Area | Changes |
-| --- | --- |
-| Display | 1280 × 720 by default, HD and ultrawide presets up to 5120 × 2160, a wider 3D view, a proportionally scaled HUD, full-screen option, FPS counter and 30, 45, 60, 100, 230 or unlimited FPS. |
-| Rendering | Wider camera coverage through scene changes, including indoor cutscenes. The game selects a higher-precision depth buffer if the driver supports it. |
-| Movement | Camera-relative keyboard and controller movement, optional tank controls, a gentle right-stick look around the shoulder camera and sprinting with all three input methods. Click a wall to approach its base or an object to face it. |
-| Interaction | Point-and-click paths around obstacles, a compact action menu and controller-specific hints. The travel maps keep their proportions and show the destination on a dark strip. |
-| Menus | Faster fades, persistent main menu, integrated Settings, an inventory and save book with four tabs, and a close button. Quit from the book exits the game. The launcher can open your saves on startup. |
-| Dialogue | Larger subtitles with adjustable backgrounds, clickable responses, a recent dialogue history including skipped lines, and a hold-to-skip indicator. The original introductions play by default. |
-| Loading | Panoramic title art and six localized chapter pages. The minimum display time is 500 ms. Short audio plays the final two notes once at startup. Chapter-only, silent and original audio modes are also available. |
-| Artwork | Redrawn menu lettering, wizard-hat pointer, HUD and book. Higher-resolution textures for Simon's expressions and clothes, the entrance gate, hedges, pyramid, church, ravine and mountain backdrop. |
-| Credits | Centered credits include the fan project and the original Spanish translation. |
+### Widescreen and rendering
 
-**To turn off the enhanced 3D textures**, open **Settings → HD textures**, choose **Off**, close the book and restart. This restores the original surfaces while keeping your resolution, HUD, menus and subtitles. An asterisk marks every option that needs a restart.
+- **Widescreen support** expands the 3D view to 16∶9 and 21∶9. The menus, book, HUD, subtitles, credits and loading screens adapt to the selected aspect ratio.
+- **Higher resolutions** start at 1280 × 720 by default. Presets go up to 5120 × 2160.
+- **Full screen** is available in the book's Options tab.
+- **Proton support** lets the Linux Steam launcher start the game with the installed Steam runtime. It selects the active language automatically.
+- **Optional Vulkan rendering** is available through D7VK on Linux. Use `--d7vk` to try it for one session.
+- **Depth precision** improves on supported graphics drivers. This reduces flicker where surfaces overlap, especially around water and rocks.
+- **Frame rate control** lets you cap the game at 30, 45, 60, 100 or 230 FPS, or leave it uncapped. You can change the limit during play.
+- **An optional FPS counter** shows how the game runs on your system.
+
+### Movement and controls
+
+- **Camera-relative movement** makes Simon follow the direction you press on screen. Hold a direction through a fixed camera cut to keep moving along the same path. Release it or change direction to use the new view.
+- **Classic tank controls** remain available under **Options → Movement**.
+- **Wall sliding** helps keyboard and controller players keep moving along walls and railings. In camera-relative mode Simon resumes the direction you are holding once the way is clear. On a head-on approach he brakes before impact.
+- **Sprint** is available with every input method. Use Caps Lock on a keyboard, middle-click a destination with the mouse or press the left stick on a controller.
+- **On-screen prompts** follow the device you last used. They disappear during conversations and scripted scenes.
+
+### Point-and-click controls · Experimental
+
+Mouse controls still need work, especially in tight spaces and around doorways.
+
+- **Click to move** sends Simon to the spot you choose. He runs on a single click and walks on a double-click by default. You can swap the two in Options.
+- **Pathfinding** lets Simon plan a route around obstacles such as the altar in the first room. For open doors, he aims for a point beyond the threshold so he can keep moving through a camera change.
+- **Targeting** takes the camera angle and zoom into account. Click a wall to approach the floor beneath it, or click an object to approach it and turn towards it.
+- **Contextual actions** appear on a right-click or a long left-click. Choose Action or Examine, with Use available when Simon is holding an item.
+- **HUD shortcuts** let you examine the object by the eye or open Inventory from the hand. Turn the wheel over either frame to cycle through available targets or items.
+- **An on-screen keyboard** lets you name a save with the mouse.
+
+### Controller support · Experimental
+
+Controller support still needs refinement, particularly around obstacles and transitions between camera types.
+
+- **Gamepad input** works through XInput. Button prompts use the detected controller layout. You can choose Xbox, PlayStation, Nintendo or generic labels manually.
+- **Instant steering** in camera-relative mode turns Simon towards the left stick and starts him moving in the same step. You can reverse direction without waiting for him to turn in place.
+- **Analog speed** lets you ease from a walk into a run by tilting the stick further. At full tilt Simon runs about 10% faster than his original run. Hold the right trigger to walk.
+- **Independent outdoor camera** lets you orbit Simon with the right stick in the temple grounds and the open world when using camera-relative movement. The view stays where you leave it, even when Simon turns around. Fixed shots and scripted scenes keep their own cameras.
+- **First-person look** uses the left trigger. Move the right stick to look around while holding it.
+- **Stick buttons** put the sprint toggle on the left stick and crouch or stand on the right.
+
+### Fast travel
+
+- **Redrawn maps** of the forest and city use a rebuilt interface that makes destinations easier to find and select with a mouse, keyboard or controller.
+- **Shorter telephone box sequences** keep Simon's entrance, spin and disappearance. The exit animation is shorter too. Scene skipping is disabled during travel so the game can finish the trip safely.
+
+### Menus and the book
+
+- **Faster menu fades** shorten the wait when you open the title menu or select an entry.
+- **The title menu** stays visible until you press Back or Esc. Settings opens the same options you can reach during play.
+- **A new four-tab book** puts Inventory, Saves, History and Options together. Click the × in the top right to close it.
+- **Book shortcuts** open Inventory with Space or take you straight to Saves with Esc.
+- **In-game settings** mark changes that require a restart with an asterisk. Close the book to save your choices.
+- **The launch preference** can take you straight to the Saves tab when a saved game is available.
+- **Quit** in the book closes the game after confirmation.
 
 ![The English options book with the HD textures switch](mods/previews/book.jpg)
+
+### Dialogue and cutscenes
+
+- **Subtitles** use larger text on a full-width translucent background. You can change the size and background or turn subtitles off.
+- **Dialogue choices** use the same text settings. Click anywhere on a reply to select it, including a wrapped line.
+- **Dialogue history** keeps the last 200 lines from the current session, including lines you skipped. Open History in the book or press H.
+- **Tap to advance** moves past one line of speech.
+- **Hold to skip** fast-forwards to the next decision or playable section. A circular indicator appears after 300 ms and fills at 1.25 seconds. The original introductions play by default.
+
+### Loading
+
+- **Short loading audio** plays the last two notes of the theme by default. The opening screen plays the excerpt only once.
+- **Other audio options** let you hear the theme at chapter starts, keep the original track, use the glass sound alone or choose silence.
+- **Minimum display time** keeps each loading screen visible for at least half a second, even on a fast drive.
+
+## Reworked artwork
+
+Replacement artwork is being added in groups as development progresses. The [artwork notes](mods/recursos/plus/Art.md) list the individual assets.
+
+| Group | Reworked so far |
+| --- | --- |
+| Loading illustrations | The title screen and all six chapter pages have panoramic artwork with the main scene kept in the original 4∶3 area. Chapter titles follow the installed language. |
+| Interface | The main menu lettering, four-tab book, wizard-hat pointer and HUD frames and digits have been redrawn for higher resolutions. |
+| Maps | New illustrations cover the forest and city telephone networks. |
+| Simon | Higher-resolution faces cover his expressions and blinks. His clothes, hat, hair and shoes have also been redrawn. |
+| Opening flyby | The entrance gate carries the Remastered logo. Reworked scenery includes the surrounding stonework and hedges, pyramid steps and rails, church, ravine and mountain backdrop. |
+| Temple | The Chamber of Rebirth has a new altar carving, mural, walls and doorway. Outside, the work covers the temple walls, paving and steps around the Tree of Life. |
+| Village and forest | Reworked hut façades include doors, windows and nameplates. The forest has new rock and waterfall textures. |
+| Signs and notices | The wooden arrows, village welcome board and Gnome Firing Contest poster have new lettering in all seven supported languages. |
+
+**Planned artwork** will prioritize textures that look blurry in close-ups and surfaces that carry text, directions or clues. The plan is to translate readable in-world text into every language the game supports. Fictional writing that forms part of a puzzle, such as the gnomish sign, will keep its original script.
+
+To use the original 3D textures, set **Settings → HD textures** to **Off** and restart. This keeps the new interface and loading illustrations in place.
 
 ## Improvements by chapter
 
 ### Chapter One
 
-- **Arrival.** A new localized loading illustration keeps the action in the original 4∶3 area, extending the surroundings to 21∶9.
-- **Chamber of Rebirth.** Higher-resolution altar carving, walls and door frame. Mouse paths can go around the altar, approach the lever and continue through the doorway beyond the camera change.
-- **Boulder chase.** The boulder falls as before and then rolls **20% more slowly**, giving roughly ten seconds along the full route. You can keep running through the camera cut.
-- **Eye room.** The camera recovers after death or reloading a save. Movement follows the moving view, and clicks account for the camera's zoom and the doorway threshold.
+- In the **Chamber of Rebirth**, mouse paths can go around the altar, approach the lever and continue through the doorway as the camera changes. The Spanish inscription reads *Cámara del Renacer*.
+- In the **boulder chase**, the boulder falls as before and then rolls **20% more slowly**, giving roughly ten seconds along the full route. You can keep running through the camera cut.
+- In the **eye room**, the camera recovers after death or reloading a save. Movement follows the panning view. Mouse clicks account for the camera's zoom and the doorway threshold.
 
 | [Chapter One](mods/previews/chapter-one.jpg) | [The temple](mods/previews/temple.jpg) |
 | --- | --- |
@@ -100,29 +176,42 @@ If Steam detection fails, set `SIMON_STEAM_HOME` to the Steam client folder or `
 
 ### Chapter Two
 
-- **Tree of Life.** New floor, side walls, stone trim and closely spaced steps around the temple.
-- **Village.** Reworked doors, windows, hut walls and nameplates. The view inside Judas's hut now fills a widescreen display.
-- **Forest.** More legible signposts follow the installed language. The gnomish clue stays in its own script. Higher precision reduces flicker where the waterfall meets the rocks.
-- **Telephone boxes.** A new map keeps the volcano and butterfly easy to recognize. Select a destination with the mouse, arrow keys or controller. The blue marker travels across the same map.
-- **Chakara.** Simon holds it in view while aiming, including after each throw.
+- Around the **Tree of Life**, the steps and stonework have been reworked. The right stick lets you look around the temple grounds while Simon moves independently.
+- Entering **Judas's hut** refreshes the camera so the sides of the room remain visible on wide displays.
+- The **forest signposts** use rounded medieval lettering. The welcome board at Acre Gap keeps its blackletter place name. The gnomish clue stays in its own script.
+- The **Gnome Firing Contest poster** has been redrawn on parchment. The announcement for the fifth annual contest follows the installed language.
+- At the **waterfall**, higher depth precision reduces flicker where the water meets the rocks.
+- The **telephone boxes** open a new illustrated map. You can follow Simon's marker on the same map throughout the journey.
+- When you aim the **Chakara**, Simon keeps it in view between throws.
 
 | [Forest travel map](mods/previews/forest-map.jpg) | [Tree of Life](mods/previews/tree.jpg) |
 | --- | --- |
 | ![Travel destinations in the forest](mods/previews/forest-map.jpg) | ![Stonework and steps near the tree](mods/previews/tree.jpg) |
 
+| [Forest signposts](mods/previews/signs.jpg) | [Gnome Firing Contest](mods/previews/contest-es.jpg) |
+| --- | --- |
+| ![New lettering on the forest arrows](mods/previews/signs.jpg) | ![The contest notice at Acre Gap in Spanish](mods/previews/contest-es.jpg) |
+
 ### Chapters Three through Six
 
 Each chapter has a new panoramic loading page in the installed language. The city also has a redrawn travel map. The later chapter illustrations have been checked in the game using test loads. Full playthrough testing is still pending.
+
+## Game ending
+
+No fix for the game's final puzzle has been implemented yet.
 
 ## Controls
 
 | Action | Keyboard | Mouse or controller |
 | --- | --- | --- |
 | Show or hide the title menu | Enter or Esc | Click or use the bottom face button to show, Back to hide |
-| Move | Arrow keys | Left stick, D-pad or left-click to run. Double-click to walk. |
-| Sprint | Caps Lock | Middle-click the destination or click the right stick to toggle |
+| Move | Arrow keys | Tilt the left stick or use the D-pad. Left-click to run or double-click to walk. |
+| Walk | Hold Shift | Tilt the stick gently or hold RT / R2 |
+| Sprint | Caps Lock | Middle-click the destination or press the left stick (L3 / LS) to toggle |
 | Interact | Enter, X or Alt | Right-click or hold the left button for Action, Examine and Use when holding an item |
-| Look or crouch | Tab or Z | Right-click the eye frame. On a controller hold LT to look or click the left stick to crouch. |
+| Orbit outdoors | — | Move the right stick in camera-relative mode |
+| Look in first person | Hold Tab | Right-click the eye and choose Look or hold LT / L2 |
+| Crouch or stand up | Z | Right-click the eye and choose Crouch or press the right stick (R3 / RS) |
 | Throw the Chakara | Alt to aim, arrows, Enter | Use it, move the pointer to the edges to aim, click to throw and right-click to finish |
 | Inventory | Space | Click the hand frame or press the top face button |
 | Change item | C or Shift+C | Scroll over the hand frame or press LB or RB |
@@ -139,6 +228,7 @@ The game uses XInput. If a controller reports a generic identity, select a butto
 - Close the game and back up your private `Game` folder before updating this work in progress. Pull the latest changes or extract a new ZIP over the project files. Use the same launcher again.
 - Look under `Simon the Sorcerer 3D Remastered/versions/<edition>/Game`. The folder is `es` for Spanish Steam, `en` for English Steam and `gog` for GOG. A language change creates or reuses its own copy. The launcher keeps existing saves separate from Steam Cloud.
 - A backup of your saves needs `Data/SaveGames.txt` and **both** `Data/SimonSaveGameN.sim` and `Data/SimonSaveGameN.esd` for each slot. `Remastered.json` contains your settings. Cross-language save compatibility is unverified.
+- Each copy of this project has its own save folder. If your slots look empty after moving to another checkout, run `./steam.sh --status` or `.\steam.cmd --status` in each project and compare the reported paths. With the game closed, you can copy the save index and all matching pairs into an empty copy of the same edition and language. Back up both folders first. Replacing an index that already lists saves can hide them.
 - If an executable or existing copy is unrecognized, the installer stops. Check the original installation and keep the old private folder backed up before preparing another one. To uninstall, save your backups elsewhere and remove the private copy and this project.
 
 ## Project status and credits
