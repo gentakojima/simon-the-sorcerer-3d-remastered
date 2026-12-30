@@ -38,9 +38,10 @@ class Remastered(unittest.TestCase):
             plus.instalar(self.juego, n, "revertir")
             self.assertFalse(plus.leer(self.juego)[plus.CLAVES[n]])
         self.assertFalse((self.juego/plus.ARCHIVO).exists())
-        plus.instalar(self.juego, 13, "aplicar")
-        plus.instalar(self.juego, 13, "revertir")
-        self.assertFalse((self.juego/"Configurar.sh").exists())
+        with self.assertRaisesRegex(ValueError, "retired"):
+            plus.instalar(self.juego, 13, "aplicar")
+        for name in ("Settings.sh", "Configurar.sh", "Preview-HD.sh", "Probar-HD.sh", "Play.sh"):
+            self.assertFalse(os.path.lexists(self.juego/name))
         self.assertEqual((self.juego/"Simon3D.exe").read_bytes(), self.base)
 
     def test_remastered_upgrade_and_individual_mods(self):
@@ -245,9 +246,6 @@ class Remastered(unittest.TestCase):
     def test_conservar_ajenos(self):
         with self.assertRaises(ValueError):
             plus.variante(b"modificado", "1024x768", self.cfg, False)
-        (self.juego / "Configurar.sh").write_bytes(b"otro")
-        with self.assertRaises(ValueError):
-            plus.instalar(self.juego, 13, "aplicar")
         ajeno = self.juego / plus.ARCHIVO
         ajeno.write_bytes(b'{"opcion":1}')
         with self.assertRaises(ValueError):

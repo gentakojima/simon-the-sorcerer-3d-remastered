@@ -1,5 +1,6 @@
 """Installation and native launch checks with small synthetic game trees."""
 import contextlib
+import io
 import json
 import os
 from pathlib import Path
@@ -9,6 +10,7 @@ from unittest.mock import patch
 
 import configurar
 import plus
+import remastered
 import steam
 import steam_runtime
 
@@ -151,13 +153,20 @@ class InstallationTests(unittest.TestCase):
                 self.assertEqual(steam_runtime.command(game,["wine"]),["wine"])
                 self.assertTrue(os.environ["WINEDLLOVERRIDES"].startswith(override))
 
-    def test_settings_keeps_the_edition_selected_by_the_launcher(self):
-        self.assertEqual(configurar.launch_command(self.source),[self.source/"Jugar.sh"])
-        for marker,tail in ((steam.GOG_MARKER,["play","--gog"]),(steam.MARKER,["play"])):
-            path=self.source/marker
-            path.write_text("{}")
-            self.assertEqual(configurar.launch_command(self.source)[2:],[str(plus.MODS/"steam.py"),*tail])
-            path.unlink()
+    def test_no_desktop_settings_entry_points_or_renumbering(self):
+        self.assertFalse(hasattr(configurar,"ventana"))
+        self.assertFalse(list(plus.MODS.glob("013_*.py")))
+        for n,name in enumerate(remastered.NAMES,1):
+            self.assertEqual(bool(name),n!=13)
+            if name:
+                self.assertEqual(len(list(plus.MODS.glob(f"{n:03}_*.py"))),1)
+        self.assertEqual(remastered.NAMES[13],"Point and click")
+        for main, args in ((steam.main,["settings"]), (remastered.main,["013","status"]),
+                           (remastered.main,["013","open"])):
+            with patch("sys.argv",["launcher",*args]), contextlib.redirect_stderr(io.StringIO()), \
+                    self.assertRaises(SystemExit) as result:
+                main()
+            self.assertEqual(result.exception.code,2)
 
     def test_windows_steam_library_with_escaped_backslashes_and_unicode(self):
         home=self.source/"Steam"

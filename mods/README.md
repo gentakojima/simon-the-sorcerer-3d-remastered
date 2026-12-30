@@ -1,34 +1,34 @@
 # Simon the Sorcerer 3D Remastered · Mod reference
 
-This work in progress includes 61 numbered mods. Start with the
+This work in progress keeps the original mod numbers for compatibility. Start with the
 [installation guide for Windows and Linux](../README.md). These notes
 cover the controls, individual switches, local tests and asset builds.
 
 ## Play the Steam edition on Linux
 
-Open a terminal in the project directory and run `./Play.sh`. The shortcut
+Open a terminal in the project directory and run `./steam.sh`. The shortcut
 checks which language Steam has finished installing for app 1417950. It launches
 a private Remastered copy with Steam's Proton and the matching Steam Linux
 Runtime. A working Steam installation of Simon 3D is required for this path.
 
 | What you want | Command from the project directory |
 | --- | --- |
-| Play at the saved resolution | `./Play.sh` |
-| Require Proton and display the frame rate | `./Play.sh --proton --fps` |
-| Try a 100 FPS limit for one session | `./Play.sh --fps --fps-limit 100` |
-| Measure uncapped performance | `./Play.sh --benchmark --fps-limit unlimited` |
-| Try a 1920 × 1080 window for this session | `./Preview-HD.sh` |
-| Change settings before playing | `./Settings.sh` |
-| Show the selected language, runtime, renderer and location | `./Play.sh --status` |
+| Play at the saved resolution | `./steam.sh` |
+| Require Proton and display the frame rate | `./steam.sh --proton --fps` |
+| Try a 100 FPS limit for one session | `./steam.sh --fps --fps-limit 100` |
+| Measure uncapped performance | `./steam.sh --benchmark --fps-limit unlimited` |
+| Try a 1920 × 1080 window for this session | `./steam.sh preview` |
+| Show the selected language, runtime, renderer and location | `./steam.sh --status` |
 | Prepare the current language without playing | `python3 -B mods/steam.py install` |
-| Compare renderers on the same save | `./Play.sh --proton --builtin --benchmark` and `./Play.sh --proton --d7vk --benchmark` |
-| Try system Wine with its built-in renderer | `./Play.sh --wine --builtin` |
-| Play without the controller helper once | `SIMON_MANDO=0 ./Play.sh` |
+| Compare renderers on the same save | `./steam.sh --proton --builtin --benchmark` and `./steam.sh --proton --d7vk --benchmark` |
+| Try system Wine with its built-in renderer | `./steam.sh --wine --builtin` |
+| Play without the controller helper once | `SIMON_MANDO=0 ./steam.sh` |
 
-Use `./GOG.sh "/path/to/Simon the Sorcerer 3D"` to create the English GOG
-copy, then use `./GOG.sh`. The private folder is `versions/gog/Game` under
-`Simon the Sorcerer 3D Remastered`. The settings and preview commands take
-`--gog` for this copy. Older development folders can still use `Jugar.sh`.
+Use `./gog.sh "/path/to/Simon the Sorcerer 3D"` to create the English GOG
+copy, then use `./gog.sh`. The private folder is `versions/gog/Game` under
+`Simon the Sorcerer 3D Remastered`. Use `./steam.sh preview --gog` for a single
+1080p session with this copy. Open **Settings** on the main menu or press
+**F2** to change options in either edition.
 
 Full screen uses the primary monitor's current resolution. The first HD preset
 is 1280 × 720. Selecting a window size in the book also switches off full screen.
@@ -56,9 +56,8 @@ while crouching to stand up.
 Open Options with F2. **FPS limit** is directly below **Show FPS**. Choose
 30, 45, 60 (default), 100, 230 or Unlimited. The two settings are independent.
 The limit changes immediately and closing the book saves your selection.
-`./Settings.sh` offers the same choices on the Display tab. To override the
-stored limit for one launch, pass `--fps-limit` followed by a number from the
-list or `unlimited`. An explicit change in the book is still saved.
+To override the stored limit for one launch, pass `--fps-limit` followed by a
+number from the list or `unlimited`. An explicit change in the book is still saved.
 
 Mod 036 schedules DirectDraw flips using a high-resolution timer, leaving
 the simulation clock alone. It asks for unsynchronized swaps where supported
@@ -73,8 +72,8 @@ supports it and DirectDraw is selected. This runs the 32-bit game with the
 host's 64-bit graphics libraries. On the tested Intel GPU this avoided sporadic
 split locks in the 32-bit graphics path. The launcher leaves the Linux
 split-lock policy and Steam installation alone. Check `proton_wow64` with
-`./Play.sh --status`. To test the previous path once, use
-`PROTON_USE_WOW64=0 ./Play.sh`. The optional D7VK and system Wine modes keep
+`./steam.sh --status`. To test the previous path once, use
+`PROTON_USE_WOW64=0 ./steam.sh`. The optional D7VK and system Wine modes keep
 their existing defaults.
 
 ### Languages and files
@@ -111,13 +110,13 @@ their scripts, file names and checksums.
   optional D7VK library is installed. `--builtin` and `--d7vk` select the
   renderer for one session. D7VK requires mod 002 and a 32-bit Vulkan driver.
   Wine uses D7VK when installed. `--classic` is an alias for `--builtin` on
-  either Linux shortcut. Use `./GOG.sh --builtin` to run the mod without Vulkan.
+  either Linux shortcut. Use `./gog.sh --builtin` to run the mod without Vulkan.
 
 ### Frame limit measurements
 
 [Local runs with the limiter](fps-limits.csv) used Proton Experimental at
 3440 × 1440, with the FPS counter and keyboard guide on in the temple
-corridor facing the open doorway. Run `./Play.sh --proton --fps --benchmark --fps-limit 60`
+corridor facing the open doorway. Run `./steam.sh --proton --fps --benchmark --fps-limit 60`
 with the desired limit. Load the same slot and leave the
 camera still for at least seven seconds. The benchmark reports completed
 DirectDraw flips, which can exceed the monitor's refresh rate.
@@ -203,7 +202,7 @@ select the layout in Options.
 
 ### Camera and movement
 
-Choose **Movement** in Options or on the Controls tab of `./Settings.sh`.
+Choose **Movement** on the **Options** tab of the book.
 **Camera relative** is the Remastered default. Press a direction to move
 toward that side of the screen. On a camera cut, keep holding the same
 direction to carry on along the original path. Release it or change the
@@ -348,9 +347,8 @@ including the fade. The opening screen spans two initial loads, so Short
 suppresses the first audio request. **Chapter start** plays the longer excerpt only at
 the start of a new chapter. **Silent** keeps about 313 ms of silence.
 The 500 ms minimum for loading screens includes the time spent playing
-audio. The in-game choice takes effect after a restart. Both the book
-and the desktop configurator also offer the original track and the
-glass effect alone.
+audio. The book also offers the original track and the glass effect alone.
+Restart the game after changing the loading audio.
 
 ### Screenshots
 
@@ -376,7 +374,6 @@ scripts also retain their original command names for automation.
 ```bash
 python3 -B mods/remastered.py 008 apply --resolution 1920x1080
 python3 -B mods/remastered.py 010 apply --layout auto
-python3 -B mods/remastered.py 013 open
 python3 -B mods/remastered.py 016 status
 python3 -B mods/remastered.py 021 revert
 python3 -B mods/remastered.py 021 apply
@@ -385,8 +382,8 @@ python3 -B mods/remastered.py 021 apply
 The numbered launcher defaults to the current private Steam copy if available.
 Use `--game "./Simon the Sorcerer 3D Remastered/versions/gog/Game"` for GOG or
 specify another private copy explicitly. On Windows use `py -3` in place of
-`python3`. Linux launcher mods 002 and 007 and the GTK window in 013 are
-intended for Linux. Use the book for settings on Windows.
+`python3`. Mods 002 and 007 are Linux-specific. Number 013 is retired.
+Use the in-game book for preferences on both platforms.
 
 | Mod | Behavior |
 | --- | --- |
@@ -397,12 +394,11 @@ intended for Linux. Use the book for settings on Windows.
 | 005 | Skips both opening sequences for new games. Add `--keep-temple` to keep the awakening. View Intro is preserved. |
 | 006 | Plays the short theme once per chapter and removes the glass effect. |
 | 007 | Reads `settings.txt` for original modes and integrates the Remastered launcher. |
-| 008 | Enables widescreen and high resolutions. Installs Play and Preview-HD. |
+| 008 | Enables widescreen and high resolutions. |
 | 009 | Uses the display's native size in Wine's virtual desktop. |
 | 010 | Shows input hints. Layouts are `auto`, `xbox`, `playstation`, `nintendo` and `generic`. |
 | 011 | Quits to the desktop after confirmation in the book. |
 | 012 | Opens the load page on launch when complete saves exist. |
-| 013 | Installs Settings. Use the Game tab for loading and startup preferences. |
 | 014 | Adds point and click, an action panel and an on-screen keyboard. |
 | 015 | Accelerates the menu fades independently of the rest of the animation. |
 | 016 | Shows full-width subtitles. Text size and opacity are shared with 021. |
@@ -472,9 +468,9 @@ intended for Linux. Use the book for settings on Windows.
 | 080 | Shows Simon's raised hand while aiming and catching the Chakara. |
 | 081 | Adds a short action list, view controls on the eye and item shortcuts on the hand. Uses 014, 041 and 043. |
 
-To prepare without launching, run `./Play.sh --install-only` for Steam or
-`./GOG.sh "/path/to/game" --install-only` for GOG. The Windows equivalents
-are `Play.cmd --install-only` and `GOG.cmd "D:\path\to\game" --install-only`.
+To prepare without launching, run `./steam.sh --install-only` for Steam or
+`./gog.sh "/path/to/game" --install-only` for GOG. The Windows equivalents
+are `steam.cmd --install-only` and `gog.cmd "D:\path\to\game" --install-only`.
 Both installers leave 005 off so that a new game plays the introduction.
 
 Features that share the same interface have dependencies. With 033 enabled the
@@ -525,7 +521,7 @@ the packer. The game loads generated textures from `HUD-HD` and leaves
 `Icons` intact. The graphics were made with the built-in image generator
 using the original frames and digits from this installation as references.
 
-Use Python 3.10 or later for the launcher, PyGObject and GTK 3 for desktop settings,
+Use Python 3.10 or later for the launcher,
 a C compiler for geometry tests and the i686 MinGW-w64 POSIX compiler for
 Windows builds. On Linux, run these commands from the project root.
 The tests for the installer, settings, Steam detection and native C calculations

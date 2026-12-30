@@ -16,25 +16,27 @@ Play Simon 3D in widescreen with a mouse, a controller or the original keyboard 
 
 The first launch copies and prepares the game. Later launches reuse that copy. Start Remastered from this directory each time. Steam's normal Play button continues to launch the original.
 
+On both platforms, select **Settings** on the title screen, open the book's **Options** tab during play or press **F2**. Close the book to save changes. Options marked with an asterisk take effect on the next launch.
+
 ## Windows
 
-Install [Python for Windows](https://www.python.org/downloads/windows/) with the Python launcher or add Python to PATH. If you prefer the official embeddable distribution, create a `runtime` folder next to `Play.cmd` and extract it there. The launcher checks for `runtime\python.exe` first.
+Install [Python for Windows](https://www.python.org/downloads/windows/) with the Python launcher or add Python to PATH. If you prefer the official embeddable distribution, create a `runtime` folder next to `steam.cmd` and extract it there. The launcher checks for `runtime\python.exe` first.
 
 | Edition | First launch | Next time |
 | --- | --- | --- |
-| Steam | Double-click **`Play.cmd`**. It reads Steam's registry entry, library list and selected language. | Double-click `Play.cmd`. |
-| GOG, English | Drag the installed **folder** containing `Simon3D.exe` onto **`GOG.cmd`**. | Double-click `GOG.cmd`. |
+| Steam | Double-click **`steam.cmd`**. It reads Steam's registry entry, library list and selected language. | Double-click `steam.cmd`. |
+| GOG, English | Drag the installed **folder** containing `Simon3D.exe` onto **`gog.cmd`**. | Double-click `gog.cmd`. |
 
 You can also run the following in PowerShell from the project directory. Choose the command for your edition.
 
 ```powershell
-.\Play.cmd
-.\GOG.cmd "D:\GOG Games\Simon the Sorcerer 3D"
+.\steam.cmd
+.\gog.cmd "D:\GOG Games\Simon the Sorcerer 3D"
 ```
 
-Use `.\Play.cmd --install-only` to prepare Steam without playing, `.\Play.cmd --status` to check detection, or `.\Play.cmd preview` to try 1920 × 1080 for one session. If Steam lives in a custom library, set `$env:SIMON_STEAM_APPS = 'D:\SteamLibrary\steamapps'` before running the launcher.
+Use `.\steam.cmd --install-only` to prepare Steam without playing, `.\steam.cmd --status` to check detection, or `.\steam.cmd preview` to try 1920 × 1080 for one session. If Steam lives in a custom library, set `$env:SIMON_STEAM_APPS = 'D:\SteamLibrary\steamapps'` before running the launcher.
 
-Windows runs the patched copy directly with DirectDraw. Open **Settings** on the main menu to configure the game. Display modes depend on your driver. The Windows launchers have been tested using Windows Python under Wine. Testing on a native Windows PC is still pending.
+Windows runs the patched copy directly with DirectDraw. Display modes depend on your driver. The Windows launchers have been tested using Windows Python under Wine. Testing on a native Windows PC is still pending.
 
 ## Linux
 
@@ -43,28 +45,27 @@ For Steam, install a compatible Proton version and its Steam Linux Runtime. Laun
 **Steam** uses the installed language and prefers Proton with built-in DirectDraw.
 
 ```sh
-./Play.sh
+./steam.sh
 ```
 
-**GOG** uses Wine. Supply the original folder once, then use `./GOG.sh` on its own.
+**GOG** uses Wine. Supply the original folder once, then use `./gog.sh` on its own.
 
 ```sh
-./GOG.sh "/path/to/Simon the Sorcerer 3D"
+./gog.sh "/path/to/Simon the Sorcerer 3D"
 ```
 
-An English offline GOG installer can also be extracted into an empty directory with `innoextract`. Pass the extracted folder containing `Simon3D.exe` to `GOG.sh`.
+An English offline GOG installer can also be extracted into an empty directory with `innoextract`. Pass the extracted folder containing `Simon3D.exe` to `gog.sh`.
 
 | Task | Command |
 | --- | --- |
-| Check the Steam language, renderer and runtime | `./Play.sh --status` |
-| Prepare Steam without launching | `./Play.sh --install-only` |
-| Try 1080p once | `./Preview-HD.sh` |
-| Show FPS and limit this session to 60 | `./Play.sh --fps --fps-limit 60` |
-| Use the desktop configurator with GTK 3 and PyGObject | `./Settings.sh` or `./Settings.sh --gog` |
-| Try Vulkan through D7VK with a 32-bit Vulkan driver | `./Play.sh --d7vk` |
-| Use Wine's built-in renderer for GOG | `./GOG.sh --builtin` |
+| Check the Steam language, renderer and runtime | `./steam.sh --status` |
+| Prepare Steam without launching | `./steam.sh --install-only` |
+| Try 1080p once | `./steam.sh preview` |
+| Show FPS and limit this session to 60 | `./steam.sh --fps --fps-limit 60` |
+| Try Vulkan through D7VK with a 32-bit Vulkan driver | `./steam.sh --d7vk` |
+| Use Wine's built-in renderer for GOG | `./gog.sh --builtin` |
 
-If Steam detection fails, set `SIMON_STEAM_HOME` to the Steam client folder or `SIMON_STEAM_APPS` to the library's `steamapps` folder. Use `./Play.sh --proton` to require Proton explicitly.
+If Steam detection fails, set `SIMON_STEAM_HOME` to the Steam client folder or `SIMON_STEAM_APPS` to the library's `steamapps` folder. Use `./steam.sh --proton` to require Proton explicitly.
 
 ## General improvements
 

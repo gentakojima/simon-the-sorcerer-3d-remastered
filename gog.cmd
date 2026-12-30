@@ -1,4 +1,4 @@
 @echo off
 setlocal
-call "%~dp0Play.cmd" --gog %*
+call "%~dp0steam.cmd" --gog %*
 exit /b %errorlevel%

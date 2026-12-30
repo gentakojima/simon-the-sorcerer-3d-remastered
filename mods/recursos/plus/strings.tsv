@@ -29,7 +29,6 @@ Saved games	Spielstände	Sauvegardes	Salvataggi	Partidas	Zapisy gry	Сохран
 Chapter start	Kapitelbeginn	Début de chapitre	Inizio capitolo	Inicio de capítulo	Początek rozdziału	Начало главы
 Short	Kurz	Court	Breve	Corto	Krótki	Короткий
 Run on single click	Klick zum Rennen	Courir en un clic	Corsa con un clic	Correr con un clic	Bieg po kliknięciu	Бег по щелчку
-Double-click to use the other speed.	Doppelklick wechselt das Tempo.	Double-clique pour changer d’allure.	Doppio clic per cambiare velocità.	Haz doble clic para usar la otra velocidad.	Podwójne kliknięcie zmienia tempo.	Двойной щелчок меняет скорость.
 Silent	Stumm	Muet	Silenzioso	Silencio	Cisza	Без звука
 Original	Original	Original	Originale	Original	Oryginalny	Исходный
 Glass only	Nur Glas	Verre seul	Solo bicchiere	Solo el vaso	Tylko szklanka	Только стакан
@@ -101,30 +100,7 @@ Are you sure?	Wirklich?	Confirmer ?	Confermi?	¿Seguro?	Na pewno?	Вы увер�
 Original Spanish translation	Ursprüngliche spanische Übersetzung	Traduction espagnole originale	Traduzione spagnola originale	Traducción original al español	Oryginalne tłumaczenie hiszpańskie	Оригинальный перевод на испанский
 Remastered by	Remastered von	Version Remastered par	Versione Remastered di	Autor de la versión Remastered	Wersja Remastered	Автор версии Remastered
 With help from	Mit Unterstützung von	Avec l’aide de	Con l’aiuto di	Con la ayuda de	Przy wsparciu	При поддержке
-Display	Anzeige	Affichage	Schermo	Pantalla	Ekran	Экран
-Window resolution	Fensterauflösung	Résolution de la fenêtre	Risoluzione finestra	Resolución de ventana	Rozdzielczość okna	Разрешение окна
-Use original game settings	Spieleinstellungen verwenden	Réglages d’origine	Usa impostazioni originali	Usar los ajustes originales	Oryginalne ustawienia gry	Исходные настройки
-Dialogue	Dialoge	Dialogues	Dialoghi	Diálogos	Dialogi	Диалоги
-Game	Spiel	Jeu	Gioco	Juego	Gra	Игра
-Open saved games on launch if available	Beim Start Spielstände öffnen, falls vorhanden	Afficher les sauvegardes au démarrage si disponibles	Apri i salvataggi all’avvio, se presenti	Abrir las partidas guardadas al iniciar si las hay	Otwórz zapisy przy starcie, jeśli istnieją	Открывать сохранения при запуске, если есть
-Short theme at chapter start	Kurze Musik am Kapitelanfang	Thème court en début de chapitre	Tema breve a inizio capitolo	Tema breve al iniciar cada capítulo	Krótki motyw na początku rozdziału	Короткая тема в начале главы
-Controls	Steuerung	Commandes	Comandi	Controles	Sterowanie	Управление
-Enable controller (mod 004)	Controller aktivieren (Mod 004)	Activer la manette (mod 004)	Attiva controller (mod 004)	Activar mando (mod 004)	Włącz kontroler (mod 004)	Включить геймпад (мод 004)
-Auto-detect	Automatisch erkennen	Détection automatique	Rilevamento automatico	Detectar automáticamente	Wykryj automatycznie	Автоопределение
-Generic gamepad	Standard-Controller	Manette générique	Controller generico	Mando genérico	Kontroler standardowy	Обычный геймпад
-Show control hints	Tastenhilfe anzeigen	Afficher les commandes	Mostra suggerimenti	Mostrar indicaciones de controles	Pokaż podpowiedzi sterowania	Подсказки по управлению
-Point and click	Point-and-Click	Pointer et cliquer	Punta e clicca	Apuntar y hacer clic	Wskaż i kliknij	Управление мышью
-Settings changed. Please reopen this window.	Einstellungen geändert. Bitte Fenster erneut öffnen.	Réglages modifiés. Rouvrez la fenêtre.	Impostazioni modificate. Riapri la finestra.	Los ajustes han cambiado. Vuelve a abrir la ventana.	Ustawienia zmieniono. Otwórz okno ponownie.	Настройки изменились. Откройте окно заново.
-Saved for next launch	Für den nächsten Start gespeichert	Enregistré pour le prochain lancement	Salvato per il prossimo avvio	Guardado para el próximo inicio	Zapisano do następnego uruchomienia	Сохранено для следующего запуска
 Save	Speichern	Enregistrer	Salva	Guardar	Zapisz	Сохранить
-Save & play	Speichern und spielen	Enregistrer et jouer	Salva e gioca	Guardar y jugar	Zapisz i graj	Сохранить и играть
-Text size and background apply to both subtitles and replies.	Textgröße und Hintergrund gelten für Untertitel und Antworten.	La taille et le fond s’appliquent aux sous-titres et aux réponses.	Dimensione e sfondo si applicano a sottotitoli e risposte.	El tamaño y el fondo se aplican a los subtítulos y a las respuestas.	Wielkość i tło dotyczą napisów oraz odpowiedzi.	Размер и фон применяются к субтитрам и ответам.
-Enable point and click in Controls to choose replies with the mouse.	Für Antworten per Maus Point-and-Click unter Steuerung aktivieren.	Activez la souris dans Commandes pour choisir les réponses.	Attiva Punta e clicca in Comandi per scegliere le risposte.	Activa el ratón en Controles para elegir la respuesta con un clic.	Włącz sterowanie myszą, aby wybierać odpowiedzi.	Включите управление мышью для выбора ответов.
-Full screen uses your monitor’s native resolution.	Vollbild nutzt die native Monitorauflösung.	Le plein écran utilise la résolution native de l’écran.	Lo schermo intero usa la risoluzione nativa del monitor.	La pantalla completa usa la resolución nativa del monitor.	Pełny ekran korzysta z natywnej rozdzielczości monitora.	На весь экран используется разрешение монитора.
-Resolution changes take effect on the next launch.	Die Auflösung ändert sich beim nächsten Start.	La résolution changera au prochain lancement.	La risoluzione cambierà al prossimo avvio.	La resolución cambia al volver a abrir el juego.	Rozdzielczość zmieni się przy kolejnym uruchomieniu.	Разрешение изменится при следующем запуске.
-Click the ground to walk or double-click to run.	Klicken zum Gehen, Doppelklick zum Rennen.	Cliquez pour marcher, double-cliquez pour courir.	Clic per camminare, doppio clic per correre.	Haz clic en el suelo para caminar o doble clic para correr.	Kliknij, aby iść, lub kliknij dwukrotnie, aby biec.	Щелчок для ходьбы, двойной щелчок для бега.
-Right-click during play for actions. Space opens Inventory. Esc opens Save/Load.	Rechtsklick für Aktionen. Leertaste für Inventar. Esc für Spielstände.	Clic droit pour agir. Espace pour l’inventaire. Échap pour les sauvegardes.	Clic destro per le azioni. Spazio per l’inventario. Esc per i salvataggi.	Clic derecho para las acciones. Espacio abre el inventario y Esc las partidas.	Prawy przycisk myszy otwiera akcje. Spacja otwiera ekwipunek, Esc zapisy.	ПКМ для действий. Пробел открывает инвентарь, Esc — сохранения.
-H or middle click opens dialogue history.	H oder Mittelklick öffnet den Dialogverlauf.	H ou clic du milieu pour l’historique des dialogues.	H o clic centrale per la cronologia dei dialoghi.	Pulsa H o el botón central del ratón para ver el historial de diálogos.	H lub środkowy przycisk myszy otwiera historię rozmów.	H или средняя кнопка мыши открывает историю диалогов.
 Saves	Spielstände	Parties	Partite	Partida	Zapisy	Игра
 Options	Optionen	Options	Opzioni	Opciones	Opcje	Настройки
 In hand	In der Hand	En main	In mano	En la mano	W ręce	В руке
@@ -170,5 +146,3 @@ Throw	Werfen	Lancer	Lancia	Lanzar	Rzuć	Бросить
 Right click	Rechtsklick	Clic droit	Clic destro	Clic derecho	Prawy przycisk	ПКМ
 Look / crouch	Schauen / Ducken	Regarder / S’accroupir	Guarda / Abbassati	Mirar / Agacharse	Rozejrzyj się / Kucnij	Обзор / Присесть
 Stand up	Aufstehen	Se relever	Alzati	Levantarse	Wstań	Встать
-Press H or hold the middle mouse button to open dialogue history.	H drücken oder die mittlere Maustaste für den Dialogverlauf halten.	Appuie sur H ou maintiens le bouton du milieu pour voir l’historique.	Premi H o tieni premuto il tasto centrale per vedere la cronologia.	Pulsa H o mantén pulsado el botón central para ver el historial de diálogos.	Naciśnij H lub przytrzymaj środkowy przycisk myszy, by otworzyć historię rozmów.	Нажмите H или удерживайте среднюю кнопку мыши для истории диалогов.
-Sprint with middle click or toggle it with R3.	Mittelklick zum Sprinten, R3 zum Umschalten.	Clic du milieu pour sprinter, R3 pour activer ou désactiver le sprint.	Clic centrale per scattare. R3 attiva o disattiva lo scatto.	Clic central para esprintar. R3 activa o desactiva el esprint.	Środkowy przycisk myszy uruchamia sprint, R3 go przełącza.	Средняя кнопка мыши включает спринт, R3 переключает его.

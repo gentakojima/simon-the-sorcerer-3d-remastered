@@ -3,12 +3,10 @@
 !/.gitignore
 !/.gitattributes
 !/README.md
-!/Play.cmd
-!/GOG.cmd
-!/Play.sh
-!/Preview-HD.sh
-!/GOG.sh
-!/Settings.sh
+!/steam.cmd
+!/gog.cmd
+!/steam.sh
+!/gog.sh
 !/mods/
 
 # Allow only project sources, generated assets and the pinned redistributable.

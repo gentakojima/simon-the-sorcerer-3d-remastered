@@ -1115,11 +1115,6 @@ CLAVES = {8: "hd", 9: "completa", 10: "guia", 11: "salir", 12: "partidas",
 INICIAL = {**dict.fromkeys(CLAVES.values(), False), "resolucion": "1280x720",
            "perfil": "auto", "silencio": False, "mando": True, "fps": False, "fps_limit": 60,
            "subtitle_size": "large", "subtitle_background": "dark", "hd_textures": True}
-ACCESO = b'''#!/bin/sh
-set -eu
-cd -- "$(dirname -- "$0")"
-exec python3 -B ../mods/013_configurador.py abrir --juego "$PWD"
-'''
 
 
 def validar_opciones(datos):
@@ -1157,63 +1152,25 @@ def opciones(juego, cfg):
         escribir(ruta, (json.dumps(cfg, indent=2, ensure_ascii=False) + "\n").encode())
 
 
-def shortcuts(juego, numero, accion):
-    """Keep earlier launcher names working alongside the English shortcuts."""
-    if WINDOWS:
-        return
-    targets = {8: {"Play.sh": "Jugar.sh", "Preview-HD.sh": "Probar-HD.sh"},
-               13: {"Settings.sh": "Configurar.sh"}}
-    for name, target in targets.get(numero, {}).items():
-        link = juego / name
-        if link.is_symlink() and os.readlink(link) == target:
-            if accion == "revertir":
-                link.unlink()
-        elif accion == "aplicar" and not link.exists() and not link.is_symlink():
-            link.symlink_to(target)
-
-
 def instalar(juego, numero, accion, medida=None, perfil=None):
+    if numero not in CLAVES:
+        raise ValueError(f"Unknown or retired mod {numero:03}")
     if not (juego / "Simon3D.exe").is_file():
         raise ValueError("Game not found")
-    if numero == 8 and accion != "estado" and not WINDOWS:
-        enlace = juego / "Probar-HD.sh"
-        contenido = (RECURSOS / "Probar-HD.sh").read_bytes()
-        if enlace.is_symlink() or (enlace.exists() and enlace.read_bytes() != contenido):
-            raise ValueError(f"Preserved custom launcher {enlace}")
-        if medida:
-            validar(medida)
+    conf = leer(juego)
+    clave = CLAVES[numero]
+    if accion != "estado":
+        conf[clave] = accion == "aplicar"
+        if numero == 48 and conf[clave]:
+            conf["silencio"] = False
+        if numero == 8 and medida:
+            conf["resolucion"] = validar(medida)
+        if numero == 10 and perfil:
+            conf["perfil"] = perfil
         if accion == "aplicar":
-            escribir(enlace, contenido)
-            enlace.chmod(0o755)
-        else:
-            enlace.unlink(missing_ok=True)
-    if numero == 13:
-        ruta = juego / "Configurar.sh"
-        if ruta.is_symlink() or (ruta.exists() and ruta.read_bytes() != ACCESO):
-            raise ValueError(f"Preserved custom launcher {ruta}")
-        if accion == "aplicar":
-            escribir(ruta, ACCESO)
-            ruta.chmod(0o755)
-        elif accion == "revertir":
-            ruta.unlink(missing_ok=True)
-        activo = ruta.exists()
-    else:
-        conf = leer(juego)
-        clave = CLAVES[numero]
-        if accion != "estado":
-            conf[clave] = accion == "aplicar"
-            if numero == 48 and conf[clave]:
-                conf["silencio"] = False
-            if numero == 8 and medida:
-                conf["resolucion"] = validar(medida)
-            if numero == 10 and perfil:
-                conf["perfil"] = perfil
-            if accion == "aplicar":
-                integrar(juego)
-            opciones(juego, conf)
-        activo = conf[clave]
-    shortcuts(juego, numero, accion)
-    print(f"Mod {numero:03} ·", "enabled" if activo else "disabled")
+            integrar(juego)
+        opciones(juego, conf)
+    print(f"Mod {numero:03} ·", "enabled" if conf[clave] else "disabled")
 
 
 def integrar(juego):
@@ -1226,11 +1183,7 @@ def integrar(juego):
 
 def cli(numero):
     parser = argparse.ArgumentParser(description=f"{TITULO} · Mod {numero:03}")
-    acciones = ["aplicar", "estado", "revertir"]
-    if numero == 13:
-        acciones.append("abrir")
-    parser.add_argument("accion", choices=acciones, nargs="?" if numero == 13 else None,
-                        default="abrir" if numero == 13 else None)
+    parser.add_argument("accion", choices=("aplicar", "estado", "revertir"))
     parser.add_argument("--juego", type=Path, default=JUEGO)
     if numero == 8:
         parser.add_argument("--resolucion")
@@ -1238,13 +1191,9 @@ def cli(numero):
         parser.add_argument("--perfil", choices=PERFILES)
     a = parser.parse_args()
     try:
-        if a.accion == "abrir":
-            from configurar import ventana
-            ventana(a.juego.resolve())
-        else:
-            instalar(a.juego.resolve(), numero, a.accion, getattr(a, "resolucion", None),
-                     getattr(a, "perfil", None))
-    except (OSError, ValueError, ImportError) as error:
+        instalar(a.juego.resolve(), numero, a.accion, getattr(a, "resolucion", None),
+                 getattr(a, "perfil", None))
+    except (OSError, ValueError) as error:
         parser.exit(1, f"Error · {error}\n")
 
 

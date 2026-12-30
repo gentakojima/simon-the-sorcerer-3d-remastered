@@ -2,6 +2,8 @@
 import json
 import os
 from pathlib import Path
+import shutil
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -92,25 +94,78 @@ class SteamTests(unittest.TestCase):
             self.assertEqual(steam.active_game(),self.gog)
 
     def test_aliases_are_idempotent_and_preserve_custom_scripts(self):
+        (self.gog/".remastered-huellas.json").write_text("{}")
+        for name in ("steam.sh","gog.sh"):
+            (self.root/name).write_bytes(b"launcher")
         for folder in (self.game,self.gog):
             (folder/"Jugar.sh").write_bytes(b"local original")
             (folder/"Play.sh").symlink_to("Jugar.sh")
             (folder/"Settings.sh").write_bytes(b"custom")
             (folder/"Preview-HD.sh").symlink_to("custom-file")
+            (folder/"Configurar.sh").write_bytes(b"custom")
+            (folder/"Probar-HD.sh").write_bytes(b"custom")
         for _ in range(2):
             steam.ensure_launchers(self.game)
-            for folder in (self.game,self.gog):
+            for folder,name in ((self.game,"steam.sh"), (self.gog,"gog.sh")):
                 self.assertEqual((folder/"Jugar.sh").read_bytes(),b"local original")
-                self.assertEqual((folder/"Play.sh").resolve(),self.base/"Play.sh")
+                self.assertFalse(os.path.lexists(folder/"Play.sh"))
+                self.assertEqual((folder/name).resolve(),self.root/name)
+                self.assertEqual((self.base/name).resolve(),self.root/name)
                 self.assertEqual((folder/"Settings.sh").read_bytes(),b"custom")
                 self.assertEqual(os.readlink(folder/"Preview-HD.sh"),"custom-file")
-            for name in steam.LAUNCHERS:
-                self.assertEqual((self.root/name).resolve(),self.base/name)
-                self.assertTrue(os.access(self.root/name,os.X_OK))
-                self.assertIn(b'"$@"',(self.base/name).read_bytes())
-        (self.base/"Play.sh").write_bytes(b"custom")
+                self.assertEqual((folder/"Configurar.sh").read_bytes(),b"custom")
+                self.assertEqual((folder/"Probar-HD.sh").read_bytes(),b"custom")
+        (self.base/"steam.sh").unlink()
+        (self.base/"steam.sh").write_bytes(b"custom")
         steam.ensure_launchers(self.game)
-        self.assertEqual((self.base/"Play.sh").read_bytes(),b"custom")
+        self.assertEqual((self.base/"steam.sh").read_bytes(),b"custom")
+
+    def test_existing_shortcuts_are_retired_on_upgrade(self):
+        (self.gog/".remastered-huellas.json").write_text("{}")
+        other=self.base/"versions/it/Game"
+        other.mkdir(parents=True)
+        (other/steam.MARKER).write_text("{}")
+        original=self.game/"Remastered.json"
+        original.write_bytes(b'{"fps_limit":45}')
+        for name,action in (("Play.sh","play"), ("Settings.sh","settings"), ("Preview-HD.sh","preview")):
+            path=self.base/name
+            path.write_text('#!/bin/sh\nset -eu\ncd -- "$(dirname -- "$(readlink -f -- "$0")")"\n'
+                            f'exec python3 -B ../mods/steam.py {action} "$@"\n')
+            for folder in (self.root,self.game,self.gog,other):
+                (folder/name).symlink_to(os.path.relpath(path,folder))
+        (self.game/"Configurar.sh").write_text('#!/bin/sh\nset -eu\ncd -- "$(dirname -- "$0")"\n'
+                                              'exec python3 -B ../mods/013_configurador.py abrir --juego "$PWD"\n')
+        (self.root/"steam.sh").write_bytes(b"launcher")
+        steam.ensure_launchers(self.game)
+        for folder in (self.root,self.base,self.game,self.gog,other):
+            for name in ("Play.sh","Settings.sh","Preview-HD.sh","Configurar.sh","Probar-HD.sh"):
+                self.assertFalse(os.path.lexists(folder/name),folder/name)
+        self.assertEqual(original.read_bytes(),b'{"fps_limit":45}')
+        self.assertEqual((self.game/"steam.sh").resolve(),self.root/"steam.sh")
+        self.assertEqual((other/"steam.sh").resolve(),self.root/"steam.sh")
+
+    def test_shortcuts_leave_an_unmanaged_original_alone(self):
+        (self.root/"gog.sh").write_bytes(b"launcher")
+        (self.gog/"Play.sh").symlink_to("Jugar.sh")
+        steam.ensure_launchers(self.game)
+        self.assertEqual(list(self.gog.iterdir()),[self.gog/"Play.sh"])
+        self.assertEqual(os.readlink(self.gog/"Play.sh"),"Jugar.sh")
+
+    def test_edition_launchers_forward_arguments_from_other_directories(self):
+        if os.name!="posix" or not shutil.which("readlink"):
+            self.skipTest("Linux launchers")
+        root=self.root/"Project with spaces"
+        (root/"mods").mkdir(parents=True)
+        (root/"mods/steam.py").write_text("import json,sys\nprint(json.dumps(sys.argv[1:]))\n")
+        for name,args,flags in (("steam.sh",["preview","--status"],[]),
+                                ("gog.sh",["/a path/with spaces","--install-only"],["play","--gog"])):
+            script=root/name
+            shutil.copy(plus.MODS.parent/name,script)
+            script.chmod(0o755)
+            alias=self.game/name
+            alias.symlink_to(os.path.relpath(script,self.game))
+            output=subprocess.check_output([alias,*args],cwd=self.gog)
+            self.assertEqual(json.loads(output),flags+args)
 
     def test_decoder_repair_never_overwrites_or_follows_a_link(self):
         rel=Path("Redist/win32")

@@ -114,7 +114,7 @@ def ejecutar(juego, accion):
             if (juego/".steam-edition.json").is_file():
                 from steam_runtime import describe
                 current=describe(juego)
-                print("Play.sh ·",current["runtime"],"·",current["renderer"])
+                print("steam.sh ·",current["runtime"],"·",current["renderer"])
             else:
                 print("Jugar.sh ·", "Vulkan" if configurado else "classic")
             if configurado != instalada:

@@ -1,4 +1,4 @@
-"""Common UTF-8 catalogue for the adapter, game labels and GTK launcher."""
+"""Common UTF-8 catalogue for the adapter and in-game labels."""
 from pathlib import Path
 import json
 

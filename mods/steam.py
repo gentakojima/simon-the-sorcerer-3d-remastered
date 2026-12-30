@@ -135,7 +135,7 @@ def gog_edition(path):
     info = dict(app="gog", language="en", data=GOG_DATA)
     if not path:
         if not (game_for(info)/GOG_MARKER).is_file():
-            raise ValueError('Drag the installed game folder onto GOG.cmd or specify its path after --gog on first use')
+            raise ValueError('Drag the installed game folder onto gog.cmd or specify its path after --gog on first use')
         return None, info
     source = Path(path).expanduser().resolve()
     if not (source/"Simon3D.exe").is_file() or not (source/"Data/Data.sim").is_file():
@@ -187,14 +187,13 @@ def build(source, info, folder):
         raise ValueError("Game data changed during installation")
     (game/(GOG_MARKER if gog else MARKER)).write_text(json.dumps(info,indent=2)+"\n")
     if not WINDOWS:
-        shutil.copyfile(plus.MODS/"recursos/steam/Base.sh",game/"Jugar.sh")
+        shutil.copyfile(plus.MODS/"recursos/steam/base.sh",game/"Jugar.sh")
         (game/"Jugar.sh").chmod(0o755)
     with contextlib.redirect_stdout(io.StringIO()):
         for n in ((1,3,4,6) if WINDOWS else (1,2,3,4,6,7)):
             configurar.mod(n)["ejecutar"](game,"aplicar")
         if not WINDOWS:
-            for n in (8,13):
-                plus.instalar(game,n,"aplicar")
+            plus.instalar(game,8,"aplicar")
     # Keep display and accessibility preferences without carrying over old
     # script edits. Every new language starts with its full introduction.
     cfg = {**plus.INICIAL, **dict.fromkeys(plus.CLAVES.values(),True)}
@@ -241,38 +240,67 @@ def ensure_audio(source, game):
             copy.rename(redist)
 
 
-LAUNCHERS={"Play.sh":("Jugar.sh","play"), "Preview-HD.sh":("Probar-HD.sh","preview"),
-           "Settings.sh":("Configurar.sh","settings")}
-
-
 def ensure_launchers(game):
-    """Publish the Steam entry points and preserve explicit GOG entry points."""
-    for name,(legacy,action) in LAUNCHERS.items():
-        template=plus.MODS/"recursos/steam"/name
-        link=BASE/name
-        # The first wrapper revision had no argument forwarding.
-        old=('#!/bin/sh\nset -eu\ncd -- "$(dirname -- "$0")"\n'
-             f'exec python3 -B ../mods/steam.py {action}\n').encode()
-        if link.is_symlink() or (link.exists() and (not link.is_file() or
-                link.read_bytes() not in (old,template.read_bytes()))):
+    """Upgrade old Linux shortcuts without following or replacing custom ones."""
+    root=BASE.parent
+
+    def retire(path, *hashes):
+        if (not path.is_symlink() and path.is_file() and path.stat().st_size <= 512
+                and digest(path) in hashes):
+            path.unlink()
+
+    def remove_alias(alias, target):
+        if (alias.is_symlink() and os.readlink(alias)==os.path.relpath(target,alias.parent)
+                and not target.exists() and not target.is_symlink()):
+            alias.unlink()
+
+    def link(folder, name):
+        target=root/name
+        alias=folder/name
+        if target.is_file() and not alias.exists() and not alias.is_symlink():
+            alias.symlink_to(os.path.relpath(target,folder))
+
+    # A ZIP upgrade leaves the old top-level scripts behind. The private
+    # wrappers also had an earlier revision without argument forwarding.
+    retire(root/"Play.sh", "c2d9104e560ba86609b26f9b6191cc5183d5101ccc3b2253e2ef5d1ee71812f5")
+    retire(root/"GOG.sh", "dfccf7e8e6808da42a21856bd88b8b84fb8ecf6b16922ea48b480047bfdecf15")
+    retire(root/"Preview-HD.sh", "a6982fd7602e4b64c704ccecd4abcc17f672577085ef6bf4a12523e24e60af1f")
+    retire(root/"Settings.sh", "f138932cbbc8d4ed15843be0ba569860253864a825f5e09af0af7f28fb38ca8c")
+    retire(BASE/"Play.sh", "deb86cea0dd5c72888b995673250b5dfb0ff0e5d9c850acfe63a525336ee3c41",
+           "b078b58e1834c6847e34baf6f61ae4ce5c6e7d3448f1cb27a73e8e6b0440c8ad")
+    retire(BASE/"Preview-HD.sh", "d766207061bc15af4d2662396f1c4f944c26860687b49a667fd9acd682d12f3c",
+           "74742343dcd60e496f410a22c360182552353f378347182dbaeee1c8516aa236")
+    retire(BASE/"Settings.sh", "5f17d5638a9485737ba2712321cece4b854e09bf6b4fccd872d74baa96402387",
+           "f5cbfb982545c1dc8b909c1ef1142f3462fd2c7bec41f2bd53c6e3bcb19fb746")
+    retired=("Play.sh","Preview-HD.sh","Settings.sh")
+    for name in retired:
+        remove_alias(root/name,BASE/name)
+    for name in ("steam.sh","gog.sh"):
+        link(BASE,name)
+
+    # Older languages can still contain links to the shared wrappers.
+    # Only visit managed copies, never a similarly named original install.
+    folders={game}
+    for key in (*plus.LANGUAGES,"gog"):
+        folder=BASE/"versions"/key/"Game"
+        marker=GOG_MARKER if key=="gog" else MARKER
+        if not folder.parent.is_symlink() and not folder.is_symlink() and (folder/marker).is_file():
+            folders.add(folder)
+    if not plus.JUEGO.is_symlink() and (plus.JUEGO/".remastered-huellas.json").is_file():
+        folders.add(plus.JUEGO)
+    for folder in folders:
+        if folder.is_symlink() or not folder.is_dir():
             continue
-        plus.escribir(link,template.read_bytes())
-        if not os.access(link,os.X_OK):
-            link.chmod(0o755)
-        root=BASE.parent/name
-        if not root.exists() and not root.is_symlink():
-            root.symlink_to(os.path.relpath(link,root.parent))
-        # Always go through the Steam language and runtime selection, even
-        # from a previous language's Game directory. Keep the legacy scripts
-        # in place for GOG users and leave custom aliases alone.
-        for folder in dict.fromkeys((game,plus.JUEGO)):
-            oldlink=folder/name
-            if (oldlink.is_symlink() and os.readlink(oldlink)==legacy and
-                    (folder/legacy).is_file()):
-                with tempfile.TemporaryDirectory(dir=folder) as temp:
-                    updated=Path(temp)/name
-                    updated.symlink_to(os.path.relpath(link,folder))
-                    os.replace(updated,oldlink)
+        retire(folder/"Configurar.sh", "cfd2a37bfa03d4021494c19bc248b4dd43e52298334651e2b031e2c345fbd5b2")
+        retire(folder/"Probar-HD.sh", "1d73f9a759c898b746a57b686658ab0c6ef60a1f37ff0d88e4ccb5c341b32807")
+        remove_alias(folder/"Settings.sh",folder/"Configurar.sh")
+        remove_alias(folder/"Preview-HD.sh",folder/"Probar-HD.sh")
+        for name in retired:
+            remove_alias(folder/name,BASE/name)
+        old=folder/"Play.sh"
+        if old.is_symlink() and os.readlink(old)=="Jugar.sh":
+            old.unlink()
+        link(folder,"steam.sh" if (folder/MARKER).is_file() else "gog.sh")
 
 
 def active_game():
@@ -284,7 +312,7 @@ def active_game():
     marker=game/MARKER
     if (not marker.is_file() or marker.is_symlink() or game.is_symlink() or
             json.loads(marker.read_text())!=info or plus.language(game)!=info["language"]):
-        raise ValueError("Run ./Play.sh to prepare the selected Steam language, or use --game")
+        raise ValueError("Run steam.cmd or ./steam.sh to prepare the selected Steam language, or use --game")
     return game
 
 
@@ -327,20 +355,18 @@ def install(gog=None):
                 raise ValueError(f"Unexpected data in {game}")
             if source:
                 ensure_audio(source,game)
-            if not WINDOWS and gog is None:
-                ensure_launchers(game)
-            return game
-        if not source or game.parent.exists() or game.parent.is_symlink():
-            raise ValueError("Preserved existing folder "+str(game.parent))
-        with tempfile.TemporaryDirectory(dir=game.parent.parent) as temp:
-            tmp=Path(temp)/"copy"
-            tmp.mkdir()
-            build(source,info,tmp)
-            ensure_audio(source,tmp/"Game")
-            if gog is None and ready(0)!=(source,info):
-                raise ValueError("Steam changed while the game was being copied")
-            tmp.rename(game.parent)
-        if not WINDOWS and gog is None:
+        else:
+            if not source or game.parent.exists() or game.parent.is_symlink():
+                raise ValueError("Preserved existing folder "+str(game.parent))
+            with tempfile.TemporaryDirectory(dir=game.parent.parent) as temp:
+                tmp=Path(temp)/"copy"
+                tmp.mkdir()
+                build(source,info,tmp)
+                ensure_audio(source,tmp/"Game")
+                if gog is None and ready(0)!=(source,info):
+                    raise ValueError("Steam changed while the game was being copied")
+                tmp.rename(game.parent)
+        if not WINDOWS:
             ensure_launchers(game)
     return game
 
@@ -361,9 +387,6 @@ def run_edition(game, action, measure=False):
     if WINDOWS:
         plus.lanzar(game,original_mode(game),prueba=action=="preview")
         return 0
-    if action=="settings":
-        return subprocess.call([sys.executable,"-B",str(plus.MODS/"013_configurador.py"),
-                                "abrir","--juego",str(game)],cwd=game)
     args=[sys.executable,"-B",str(plus.MODS/"plus.py")]
     args+=["1920x1080"] if action=="preview" else [original_mode(game),"--jugar"]
     env=os.environ.copy()
@@ -384,7 +407,7 @@ def run_edition(game, action, measure=False):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command",choices=("install","play","settings","preview","status"),default="play",nargs="?")
+    parser.add_argument("command",choices=("install","play","preview","status"),default="play",nargs="?")
     parser.add_argument("--gog",nargs="?",const="",metavar="FOLDER",
                         help="Use English GOG instead of Steam. Supply the original folder on first use.")
     parser.add_argument("--install-only",action="store_true",help="Prepare a private copy without launching")
@@ -402,8 +425,8 @@ def main():
     args=parser.parse_args()
     if args.install_only:
         args.command="install"
-    if WINDOWS and (args.runtime or args.render or args.benchmark or args.command=="settings"):
-        parser.error("Use native DirectDraw on Windows and open Settings in the game")
+    if WINDOWS and (args.runtime or args.render or args.benchmark):
+        parser.error("Windows uses native DirectDraw. Runtime, renderer and benchmark flags require Linux.")
     if args.gog is not None and args.runtime=="proton":
         parser.error("Proton selection is available for Steam only")
     if args.benchmark and (args.status or args.command not in ("play","preview")):

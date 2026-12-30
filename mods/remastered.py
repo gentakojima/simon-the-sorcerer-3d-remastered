@@ -7,11 +7,12 @@ import sys
 
 from plus import MODS, TITULO, PERFILES
 
-ACTIONS = {"status": "estado", "apply": "aplicar", "revert": "revertir", "open": "abrir"}
+ACTIONS = {"status": "estado", "apply": "aplicar", "revert": "revertir"}
+# Keep retired numbers vacant so existing commands still address the same mods.
 NAMES = (
     "Direct launch", "Vulkan", "Silent loading", "Controller", "Skip introduction",
     "Chapter audio", "Original resolution", "Widescreen", "Full screen", "Control hints",
-    "Quit to desktop", "Saved games on launch", "Settings", "Point and click",
+    "Quit to desktop", "Saved games on launch", None, "Point and click",
     "Fast fades", "Subtitles", "Settings book", "Esc opens book", "Persistent menu",
     "Centered credits", "Dialogue choices",
     "Illuminated main menu",
@@ -79,8 +80,8 @@ NAMES = (
 
 def main():
     parser = argparse.ArgumentParser(description=TITULO, formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog="\n".join(f"{n:03}  {name}" for n, name in enumerate(NAMES, 1)))
-    parser.add_argument("number", type=int, help=f"Mod number from 001 to {len(NAMES):03}")
+        epilog="\n".join(f"{n:03}  {name}" for n, name in enumerate(NAMES, 1) if name))
+    parser.add_argument("number", type=int, help="Mod number from the list below")
     parser.add_argument("action", choices=ACTIONS)
     parser.add_argument("--game", type=Path, help="Override the active Steam copy or the standalone GOG installation")
     parser.add_argument("--prefix", type=Path, help="Wine prefix for 004")
@@ -90,8 +91,8 @@ def main():
     args = parser.parse_args()
     if not 1 <= args.number <= len(NAMES):
         parser.error(f"Choose a mod from 001 to {len(NAMES):03}.")
-    if args.action == "open" and args.number != 13:
-        parser.error("Only mod 013 opens a settings window.")
+    if NAMES[args.number-1] is None:
+        parser.error(f"Mod {args.number:03} is retired. Press F2 in the game to change settings.")
     if args.game is None:
         from steam import active_game
         try:
