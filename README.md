@@ -107,12 +107,17 @@ Mouse controls still need work, especially in tight spaces and around doorways.
 | ![Simon heads straight for the click and gets stuck at the altar](mods/previews/pathfinding-off.gif) | ![Simon goes around the altar to reach the same spot](mods/previews/pathfinding-on.gif) |
 
 - **Smoother turns** let Simon walk or run around corners in one continuous movement. He starts turning before each bend and follows a tighter path when there is little room.
-- **Object previews** light up the tip of the hat and show the object under your pointer in the eye frame. Move away to clear it. With a keyboard or controller, the frame follows Simon's gaze.
-- **Click to interact** sends Simon to the object, turns him towards it and performs its action. If it can only be examined, he examines it. Click elsewhere to change your mind.
+- **Object previews** let you explore a scene with the mouse, as in a classic point-and-click adventure. The hat lights up over interactive objects, and the eye in the top-right corner shows what you're pointing at. With a keyboard or controller, it follows Simon's gaze.
+- **Click to interact** works from across the room. Simon finds a spot within reach, turns towards the object and performs its default action. If the object can only be examined, he examines it. Click elsewhere to cancel.
+- **Contextual actions** appear when you hold the left button over a target. Drag to an action and release, or click a row. If Simon is already looking at a nearby object, you can also hold elsewhere to interact with it.
+
+Watch the eye as the pointer moves from the altar to the gate, the fairy and the lever. Choosing **Action** on the lever sends Simon across the Chamber of Rebirth to pull it.
+
+![The hat lights up and the eye previews each object. Simon walks over and pulls the lever after the player selects Action.](mods/previews/point-and-click.gif)
+
 - **Wall targeting** takes the camera angle and zoom into account. Click a wall to approach the floor beneath it.
 - **Mouse camera** lets you hold the right button and drag to look around the temple grounds and the open world. Release to keep that view. You can turn the camera while Simon follows a route.
 - **First-person view** hides the pointer and follows the mouse as you look around or aim the Chakara. When crouching, drag with the right button to turn and look up or down. Release to point and click from that angle.
-- **Contextual actions** appear when you hold the left button over a target. If Simon is already looking at an object, you can also hold elsewhere to interact with it. When neither of you has a target, a long press does nothing.
 - **HUD shortcuts** let you examine Simon's nearby target from the eye or open Inventory from the hand. A quick right-click on the hand uses the selected item. You can start a camera drag over the hand without using it. Turn the wheel over either frame to cycle through available targets or items.
 
 ### Controller support · Experimental
