@@ -11,6 +11,12 @@ static LRESULT CALLBACK focusWindowProc(HWND w,UINT msg,WPARAM key,LPARAM pos,
         RemoveWindowSubclass(w,focusWindowProc,id);
         wheelWindow=NULL;
         focusWheel=travelWheel=itemWheel=menuPress=0;
+        titleMouse=(TitleInput){0};
+    } else if (msg==WM_KILLFOCUS || msg==WM_CANCELMODE) {
+        titleMouse=(TitleInput){0};
+    } else if (titleMouse.screen && (msg==WM_LBUTTONDOWN || msg==WM_LBUTTONDBLCLK) &&
+               GetForegroundWindow()==w) {
+        titleDown(&titleMouse,(short)LOWORD(pos),(short)HIWORD(pos));
     } else if (actionMenu() && !menuPress && GetForegroundWindow()==w &&
                (msg==WM_LBUTTONDOWN || msg==WM_LBUTTONDBLCLK ||
                 msg==WM_RBUTTONDOWN || msg==WM_RBUTTONDBLCLK)) {
@@ -33,7 +39,7 @@ static LRESULT CALLBACK focusWindowProc(HWND w,UINT msg,WPARAM key,LPARAM pos,
     return DefSubclassProc(w,msg,key,pos);
 }
 static void listenForWheel(void) {
-    if ((!travelActive && (!raton || !(hudExamine || compactActions))) || wheelWindow) return;
+    if ((!travelActive && (!raton || !(hudExamine || compactActions || menuHD))) || wheelWindow) return;
     HWND w=*(HWND*)0x68f1c8;
     if (w && GetWindowThreadProcessId(w,NULL)==GetCurrentThreadId() &&
         SetWindowSubclass(w,focusWindowProc,1,0)) wheelWindow=w;

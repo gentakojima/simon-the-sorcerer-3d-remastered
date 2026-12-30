@@ -798,7 +798,7 @@ static void moveMouseView(void) {
     }
 }
 
-static void manejar(POINT pt,SHORT left,SHORT right) {
+static void manejar(POINT pt,SHORT left,SHORT right,TitleInput title) {
     static DWORD doble;
     static int sx,sy,ultimoClicX,ultimoClicY,seleccion,aimEdges;
     int xViejo=px, yViejo=py;
@@ -840,8 +840,15 @@ static void manejar(POINT pt,SHORT left,SHORT right) {
     int inside=pt.x>=0 && pt.y>=0 && pt.x<ancho && pt.y<alto;
     hoverAt(inside,pulsado && !anterior);
     if (!mundo || dispositivo!=RATON || panel || apuntando || dere) doble=0;
-    if (dispositivo!=RATON) return;
     int inicioIzq=pulsado&&!anterior, finIzq=!pulsado&&anterior;
+    int titleX=pt.x,titleY=pt.y;
+    if (menuHD && menu && !libro && !panel) {
+        inicioIzq=titlePress(title,wheelWindow?&titleMouse:NULL,titleScreen(),
+                            !anterior && (left&0x8001),&titleX,&titleY) &&
+                  titleX>=0 && titleX<ancho && titleY>=0 && titleY<alto;
+        if (inicioIzq) dispositivo=RATON;
+    }
+    if (dispositivo!=RATON) return;
     if (abierto && bookTabs) {
         nativeMouse(inicioIzq,editingName());
         return;
@@ -914,10 +921,10 @@ static void manejar(POINT pt,SHORT left,SHORT right) {
             if (inicioIzq) pulsar(VK_RETURN);
         } else if (!CAMPO(BYTE,0x719) && !CAMPO(BYTE,0x718)) {
             if (menuHD) {
-                int row=menuHit(px,py);
-                if (row>=0 && (px!=xViejo || py!=yViejo || inicioIzq)) {
-                    FLAG(197)=row+1;
-                    if (inicioIzq) pulsar(VK_RETURN);
+                int row=menuHit(titleX,titleY);
+                if (row>=0 && !titleMouse.pressed && (px!=xViejo || py!=yViejo || inicioIzq)) {
+                    FLAG(197)=titleChoice(FLAG(197),row,inicioIzq);
+                    if (inicioIzq && FLAG(197)!=TITLE_BOOK) pulsar(VK_RETURN);
                 }
                 return;
             }
@@ -1007,6 +1014,10 @@ static int teclaPulsada(int vk, int *previo) {
 #include "booths.h"
 
 static void controles(void) {
+    /* Disarm before any modal loop or early return, including the book,
+       loading and focus loss. Only the next displayed title can rearm it. */
+    TitleInput title=titleMouse;
+    titleMouse=(TitleInput){0};
     static int listo;
     if (!listo) {
         langIndex=limitar(opcion("SIMON_LANGUAGE"),0,LANGUAGE_COUNT-1);
@@ -1199,7 +1210,7 @@ static void controles(void) {
     }
     if (raton) {
         POINT p;
-        if (GetCursorPos(&p) && ScreenToClient(*(HWND*)0x68f1c8,&p)) manejar(p,left,right);
+        if (GetCursorPos(&p) && ScreenToClient(*(HWND*)0x68f1c8,&p)) manejar(p,left,right,title);
         updateOrder();
     }
     emitir();
@@ -1216,8 +1227,8 @@ static void controles(void) {
         if (handlePage()) {verLibro();return;}
     }
     if (menuHD && menu && !CAMPO(BYTE,0x6bd) && CAMPO(BYTE,0x6ed) && !CAMPO(BYTE,0x719)) {
-        if (FLAG(197)==7 || abrirLibro || botonX) {
-            FLAG(197)=5;
+        if (FLAG(197)==TITLE_BOOK || abrirLibro || botonX) {
+            FLAG(197)=TITLE_SETTINGS;
             if (journalOn) requestJournal(SETTINGS);
             else verLibro();
             return;
@@ -1238,6 +1249,7 @@ static void controles(void) {
     }
     drawMenu();
     drawCredits();
+    titleMouse.screen=titleScreen();
     if (!skip.fast) drawSpeech();
     skipStatus();
     drawPointedObject();

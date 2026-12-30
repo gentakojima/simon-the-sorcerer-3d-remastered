@@ -2,8 +2,43 @@
 #include <assert.h>
 #include <stddef.h>
 #include "recursos/plus/action_layout.h"
+#include "recursos/plus/title_input.h"
+
+static void checkTitleInput(void) {
+    assert(titleChoice(1,4,0)==TITLE_SETTINGS);
+    assert(titleChoice(1,4,1)==TITLE_BOOK);
+    assert(titleChoice(TITLE_BOOK,3,0)==TITLE_BOOK);
+    assert(titleChoice(TITLE_SETTINGS,3,1)==4);
+    assert(titleChoice(2,5,1)==6);
+    TitleInput input={.screen=TITLE_ROWS};
+    int x=888,y=150;
+    titleDown(&input,912,614);
+    titleDown(&input,808,135);
+    assert(titlePress(input,NULL,TITLE_ROWS,0,&x,&y) && x==912 && y==614);
+    assert(!titlePress(input,NULL,TITLE_OFF,1,&x,&y));
+    assert(!titlePress(input,NULL,TITLE_CREDITS,1,&x,&y));
+    input=(TitleInput){.screen=TITLE_SCENE};
+    assert(!titlePress(input,NULL,TITLE_ROWS,1,&x,&y));
+    assert(titlePress(input,NULL,TITLE_SCENE,1,&x,&y));
+    assert(!titlePress(input,NULL,TITLE_SCENE,0,&x,&y));
+    input=(TitleInput){0};
+    titleDown(&input,912,614);
+    assert(!input.pressed && !titlePress(input,NULL,TITLE_ROWS,1,&x,&y));
+
+    /* A sampled click over Credits is followed by the actual message
+       for Settings. Never activate the row the cursor moved to. */
+    TitleInput next={0},after={0};
+    input.screen=TITLE_ROWS;
+    assert(!titlePress(input,&next,TITLE_ROWS,1,&x,&y));
+    next.screen=TITLE_ROWS;
+    assert(titlePress(next,&after,TITLE_ROWS,0,&x,&y) && x==912 && y==614);
+    titleDown(&next,904,777);
+    assert(titlePress(next,&after,TITLE_ROWS,1,&x,&y) && x==904 && y==777);
+    assert(!after.pressed);
+}
 
 int main(void) {
+    checkTitleInput();
     const int screens[][2]={{640,480},{800,600},{1024,768},{1280,720},{1920,1080},
                             {3440,1440},{3840,2160},{5120,1440},{1280,1024}};
     for (size_t s=0;s<sizeof screens/sizeof screens[0];s++) {

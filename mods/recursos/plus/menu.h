@@ -4,6 +4,14 @@ enum { MENU_ROWS=6 };
 static const char *titles[MENU_ROWS]={"Start New Game","Load Saved Game","View Intro",
                                      "View Credits","Settings","Exit"};
 static int menuHD, contextOnly, bookTabs, shortcuts, canSkip;
+#include "title_input.h"
+static TitleInput titleMouse;
+static int titleScreen(void) {
+    if (!raton || !menuHD || !menu || libro || panel) return TITLE_OFF;
+    if (CAMPO(BYTE,0x6bd)) return TITLE_CREDITS;
+    if (!CAMPO(BYTE,0x6ed)) return TITLE_SCENE;
+    return CAMPO(BYTE,0x719) || CAMPO(BYTE,0x718)?TITLE_OFF:TITLE_ROWS;
+}
 static int menuPitch(void) {return alto*145/1000;}
 static int menuLeft(void) {return ancho/2-alto*267/1000;}
 static int menuTop(void) {return (alto-MENU_ROWS*menuPitch())/2;}
