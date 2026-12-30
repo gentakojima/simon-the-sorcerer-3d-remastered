@@ -45,14 +45,28 @@ static void eyeDoorAfterRebirth(void) {
     for (int y=-50;y<=50;y+=100)
         rasterTriangle((NavPoint){174,y,0},(NavPoint){206,y,0},(NavPoint){190,y,280},WALL_MESH);
     NavHit *roof=nav->pick.hit+WALL_MESH;
-    *roof=(NavHit){.t=208,.point={-510,-2,349}};
+    *roof=(NavHit){.t=208,.point={-510,-2,349},.bottom=349};
     NavTarget t={0};
     assert(pickPassage(&t) && t.goal.x>510 && t.goal.y==0);
-    /* Occluders in front of Simon, a closed door, a side click or a
-       different room must never qualify for the overhead correction. */
-    roof->point.x=80;
+    /* Further back, the ray slopes down onto a beam protruding 63 units
+       in front of the lintel. It still points above that same opening. */
+    const float down[]={1.12f,-.01f,-.048f};
+    beginPicking(&nav->pick,camera,down);
+    nav->count=0;
+    checkLintel(a,b,c);
+    assert(nav->count==1);
+    pickFace(&nav->pick,(NavPoint){127,-80,267},(NavPoint){127,0,350},
+             (NavPoint){127,80,267},WALL_MESH);
+    assert(roof->t && roof->bottom==267 && roof->point.x>nav->start.x);
+    assert(pickPassage(&t) && t.goal.x>510 && t.goal.y==0);
+    /* A wall extending down in front of Simon, a closed door, a side
+       click or a different room must never qualify for this correction. */
+    NavHit beam=*roof;
+    pickFace(&nav->pick,(NavPoint){80,-80,0},(NavPoint){80,0,350},
+             (NavPoint){80,80,0},WALL_MESH);
+    assert(roof->t<beam.t && roof->point.z>237 && !roof->bottom);
     assert(!pickPassage(&t));
-    roof->point.x=-510;
+    *roof=beam;
     nav->cell[cellAt((NavPoint){190,0,0})].clearance=0;
     assert(!pickPassage(&t));
     nav->count=0;

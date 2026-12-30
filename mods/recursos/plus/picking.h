@@ -14,7 +14,7 @@ static inline void screenRay(float *ray,const float *c,const float *fr,float zoo
     for (int i=0;i<3;i++) ray[i]=c[3+i]+c[6+i]*v+c[9+i]*u;
 }
 enum { FLOOR_MESH, WALL_MESH, ACTION_MESH };
-typedef struct { NavPoint point,normal,focus; float t,range; } NavHit;
+typedef struct { NavPoint point,normal,focus; float t,range,bottom; } NavHit;
 typedef struct {
     NavPoint eye,ray,focus;
     float nearPlane,farPlane,range;
@@ -54,7 +54,8 @@ static void pickFace(NavPicker *p,NavPoint a,NavPoint b,NavPoint c,int kind) {
     NavPoint normal=crossPoint(u,v);
     if (kind==FLOOR_MESH && normal.z*det<=0) return;
     if (det<0) normal=minusPoint((NavPoint){0},normal);
-    *hit=(NavHit){offsetPoint(p->eye,p->ray,t),flatUnit(normal),p->focus,t,p->range};
+    *hit=(NavHit){offsetPoint(p->eye,p->ray,t),flatUnit(normal),p->focus,t,p->range,
+                  navMin(a.z,navMin(b.z,c.z))};
 }
 typedef struct {
     NavPoint goal,focus,base,normal;

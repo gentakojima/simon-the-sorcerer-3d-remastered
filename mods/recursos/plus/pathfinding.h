@@ -106,7 +106,7 @@ static float eyeDoorDistance(Passage p) {
     return distance>140 && distance<420 && fabsf(dotPoint(d,across))<35?distance:0;
 }
 static int aboveEyeDoor(Passage p) {
-    return nav->pick.ray.z>0 && eyeDoorDistance(p) &&
+    return nav->pick.eye.z+nav->pick.ray.z*p.depth>p.middle.z && eyeDoorDistance(p) &&
            p.middle.x-nav->start.x<NAV_RADIUS*NAV_STEP &&
            fabsf(cameraGate.eye.y-nav->start.y)<200 && fabsf(cameraGate.eye.z-nav->start.z)<200;
 }
@@ -132,9 +132,9 @@ static void checkLintel(NavPoint a,NavPoint b,NavPoint top) {
     if (side>width*.5f+3 || contact.z< -330) return;
     if (slope<0) through=minusPoint((NavPoint){0},through);
     Passage span={middle,through,width,depth,side};
-    /* As the view tilts up a click above this opening can land on the
-       underside of the roof behind Simon. Keep the span under the click
-       for the floor, clearance and occlusion tests in pickPassage. */
+    /* During the pan the same pixel crosses the ceiling, the projecting
+       beam and the door. Test the height at the door even when the ray
+       points down from a high camera. */
     if (contact.z>4 && (contact.z>330 || !aboveEyeDoor(span))) return;
     nav->passages[nav->count++]=span;
 }
@@ -421,8 +421,9 @@ static int pickPassage(NavTarget *target) {
         float floor=nav->pick.hit[FLOOR_MESH].t;
         if (floor && floor+16<p.depth) continue;
         if (wall->t && wall->t+12<p.depth) {
-            int roof=wall->point.z>p.middle.z && wall->point.x<nav->start.x && aboveEyeDoor(p);
-            if (!roof) continue;
+            /* The whole face must clear the opening. A tall obstruction
+               can also be hit above the lintel but extends to the floor. */
+            if (wall->bottom<p.middle.z-4 || !aboveEyeDoor(p)) continue;
         }
         int k=cellAt(p.middle);
         if (k<0 || !walkable(k)) continue;
