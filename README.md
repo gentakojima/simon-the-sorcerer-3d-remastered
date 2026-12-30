@@ -71,82 +71,78 @@ If Steam detection fails, set `SIMON_STEAM_HOME` to the Steam client folder or `
 
 ## General improvements
 
-The gameplay clips below were recorded at 1280 × 720 (16∶9). Each comparison starts from the same save and repeats the same input. Click a clip to see it at full size.
+The gameplay clips were recorded at 1280 × 720 (16∶9). Each pair starts from the same save. Click a clip to see it at full size.
 
 ### Widescreen and rendering
 
 - **Widescreen support** expands the 3D view to 16∶9 and 21∶9. The menus, book, HUD, subtitles, credits and loading screens adapt to the selected aspect ratio.
-- **Higher resolutions** start at 1280 × 720 by default. Presets go up to 5120 × 2160.
-- **Full screen** is available in the book's Options tab.
-- **Windowed play** keeps the selected rendering resolution and scales the picture to fit your desktop when needed. You can move the window using its title bar.
+- **Resolution presets** range from 1280 × 720 to 5120 × 2160.
+- **Full screen** uses your desktop resolution.
+- **Windowed play** lets you choose a rendering resolution and scales the picture to fit your desktop.
 - **Proton support** lets the Linux Steam launcher start the game with the installed Steam runtime. It selects the active language automatically.
 - **Optional Vulkan rendering** is available through D7VK on Linux. Use `--d7vk` to try it for one session.
 - **Depth precision** improves on supported graphics drivers. This reduces flicker where surfaces overlap, especially around water and rocks.
 - **Frame rate control** lets you cap the game at 30, 45, 60, 100 or 230 FPS, or leave it uncapped. You can change the limit during play.
-- **An optional FPS counter** shows how the game runs on your system.
+- **Show FPS** displays the current frame rate during play.
 
 ### Movement and controls
 
 - **Camera-relative movement** makes Simon follow the direction you press on screen. Hold a direction through a fixed camera cut to keep moving along the same path. Release it or change direction to use the new view.
-- **Classic tank controls** remain available under **Options → Movement**. While crouching, Simon always uses tank controls. Left and right turn him in place, and up and down move him forward and backward. Standing up restores your chosen mode.
-- **Wall sliding** helps keyboard and controller players keep moving along walls and railings. In camera-relative mode Simon resumes the direction you are holding once the way is clear. On a head-on approach he brakes before impact.
+- **Tank controls** apply automatically while Simon is crouching. Left and right turn him in place. Up and down move him forward and backward. Choose **Options → Movement → Tank** to use them while standing too.
+- **Wall sliding** guides Simon along walls and railings when you approach at an angle with the keyboard or a controller.
 - **Faster running** lets Simon cover ground 50% faster with the keyboard, mouse, D-pad or a fully tilted stick. Walking and crawling keep their original speeds.
 - **Sprint** reaches 60% above the original sprint speed. Use Caps Lock on a keyboard, middle-click a destination with the mouse or press the left stick on a controller. Simon slows down as he approaches a mouse destination.
 - **On-screen prompts** follow the device you last used. They disappear during conversations and scripted scenes.
-- **Chakara aiming** keeps Simon's hand and the Chakara in view while you line up a shot. Move the mouse to aim and click to throw. His hand comes back into view so you can aim again. Right-click to leave aiming mode, even during a throw.
+- **Chakara aiming** keeps Simon's hand and the Chakara in view while you line up a shot.
 
 ![Simon holds the Chakara in view, aims, throws it and gets ready for another shot](mods/previews/chakara.gif)
 
 ### Point-and-click controls · Experimental
 
-Mouse controls still need work, especially in tight spaces and around doorways.
-
 - **Click to move** sends Simon to the spot you choose. He runs on a single click and walks on a double-click by default. You can swap the two in Options.
-- **Pathfinding** lets Simon plan a route around obstacles such as the altar in the first room. For open doors, he aims for a point beyond the threshold so he can keep moving through a camera change.
+- **Pathfinding** guides Simon around obstacles such as the altar in the first room and through open doorways.
 
 | Pathfinding off | Pathfinding on |
 | --- | --- |
 | ![Simon heads straight for the click and gets stuck at the altar](mods/previews/pathfinding-off.gif) | ![Simon goes around the altar to reach the same spot](mods/previews/pathfinding-on.gif) |
 
-- **Smoother turns** let Simon walk or run around corners in one continuous movement. He starts turning before each bend and follows a tighter path when there is little room.
+- **Smoother turns** let Simon round corners without stopping at each bend.
 - **Object previews** let you explore a scene with the mouse, as in a classic point-and-click adventure. The hat lights up over interactive objects, and the eye in the top-right corner shows what you're pointing at. With a keyboard or controller, it follows Simon's gaze.
-- **Click to interact** works from across the room. Simon finds a spot within reach, turns towards the object and performs its default action. If the object can only be examined, he examines it. Click elsewhere to cancel.
-- **Contextual actions** appear when you hold the left button over a target. Drag to an action and release, or click a row. If Simon is already looking at a nearby object, you can also hold elsewhere to interact with it.
-
-Watch the eye as the pointer moves from the altar to the gate, the fairy and the lever. Choosing **Action** on the lever sends Simon across the Chamber of Rebirth to pull it.
+- **Click to interact** works from across the room. Simon walks within reach, faces the object and performs its default action. Click elsewhere to cancel.
+- **Contextual actions** let you choose how to interact. Hold the left mouse button over an object, drag to an action and release.
 
 ![The hat lights up and the eye previews each object. Simon walks over and pulls the lever after the player selects Action.](mods/previews/point-and-click.gif)
 
-- **Wall targeting** takes the camera angle and zoom into account. Click a wall to approach the floor beneath it.
-- **Mouse camera** lets you hold the right button and drag to look around the temple grounds and the open world. Release to keep that view. You can turn the camera while Simon follows a route.
+- **Wall targeting** lets you click a wall to approach the floor beneath it.
+- **Mouse camera** lets you drag with the right button to look around outdoors, even while Simon follows a route.
 - **First-person view** hides the pointer and follows the mouse as you look around or aim the Chakara. When crouching, drag with the right button to turn and look up or down. Release to point and click from that angle.
-- **HUD shortcuts** let you examine Simon's nearby target from the eye or open Inventory from the hand. A quick right-click on the hand uses the selected item. You can start a camera drag over the hand without using it. Turn the wheel over either frame to cycle through available targets or items.
+- **HUD shortcuts** let you click the eye to examine a nearby target, click the hand to open Inventory or right-click the hand to use an item. Scroll over either frame to cycle through targets or items.
 
 ### Controller support · Experimental
 
-Controller support still needs refinement, particularly around obstacles and transitions between camera types.
-
 - **Gamepad input** works through XInput. Button prompts use the detected controller layout. You can choose Xbox, PlayStation, Nintendo or generic labels manually.
-- **Instant steering** in third-person camera-relative mode turns Simon towards the left stick and starts him moving in the same step. You can reverse direction without waiting for him to turn in place.
+- **Instant steering** lets you reverse direction in a single step with the left stick or D-pad while using camera-relative movement.
 
 | Original collision response | Instant steering and wall sliding |
 | --- | --- |
 | ![Simon turns slowly and stops against the railing](mods/previews/steering-off.gif) | ![Holding the same direction sends Simon along the railing and down the stairs](mods/previews/steering-on.gif) |
 
 - **Analog speed** lets you ease from a walk into a run by tilting the stick further. Hold the right trigger to walk.
-- **Independent outdoor camera** lets you orbit Simon with the right stick in the temple grounds and the open world when using camera-relative movement. The view stays where you leave it, even when Simon turns around. Fixed shots and scripted scenes keep their own cameras.
+- **Independent outdoor camera** lets you move Simon with the left stick and turn the camera with the right, even while walking. Choose **Camera relative** to use it in the temple grounds and the open world.
 
-| Original automatic camera | Right-stick camera |
+Watch the original automatic camera swing around when Simon changes direction. The circles show the stick inputs for movement (L) and camera control (R).
+
+| Classic camera | Right-stick camera |
 | --- | --- |
-| ![The automatic camera swings around as Simon changes direction by the signpost](mods/previews/camera-auto.gif) | ![Simon turns independently and the player moves the camera with the right stick](mods/previews/camera-manual.gif) |
+| ![The automatic camera swings behind Simon each time he reverses, briefly passing through him](mods/previews/camera-auto.gif) | ![Simon turns towards the viewer, then walks while the player rotates the camera a full 360 degrees with the right stick](mods/previews/camera-manual.gif) |
 
 - **First-person look** uses the left trigger. Move the right stick to look around while holding it.
 - **Stick buttons** put the sprint toggle on the left stick and crouch or stand on the right.
 
 ### Fast travel
 
-- **Redrawn maps** of the forest and city use a rebuilt interface that makes destinations easier to find and select with a mouse, keyboard or controller. You can follow Simon's marker on the same map throughout the journey.
-- **Shorter telephone box sequences** keep Simon's entrance, spin and disappearance. The exit animation is shorter too. Scene skipping is disabled during travel so the game can finish the trip safely.
+- **Redrawn travel maps** make it easier to find and select destinations in the forest and city with a mouse, keyboard or controller.
+- **Faster telephone travel** shortens the animations at both ends of each trip.
 
 | Faster telephone travel | [Choosing a destination](mods/previews/forest-map.jpg) |
 | --- | --- |
@@ -155,11 +151,11 @@ Controller support still needs refinement, particularly around obstacles and tra
 ### Menus and the book
 
 - **Faster menu fades** shorten the wait when you open the title menu or select an entry.
-- **The title menu** stays visible until you press Back or Esc. Settings opens the same options you can reach during play.
-- **A new four-tab book** puts Inventory, Saves, History and Options together. Click the × in the top right to close it.
+- **The title menu** stays open until you choose an entry or dismiss it. Settings opens the book's Options tab.
+- **A redesigned book** brings Inventory, Saves, History and Options together in four tabs.
 - **Book shortcuts** open Inventory with Space or take you straight to Saves with Esc.
 - **In-game settings** mark changes that require a restart with an asterisk. Close the book to save your choices.
-- **The launch preference** can take you straight to the Saves tab when a saved game is available.
+- **On launch** lets you start at the main menu or go straight to Saves when you have a saved game.
 - **Quit** in the book closes the game after confirmation.
 
 ![The English options book with the HD textures switch](mods/previews/book.jpg)
@@ -167,16 +163,15 @@ Controller support still needs refinement, particularly around obstacles and tra
 ### Dialogue and cutscenes
 
 - **Subtitles** use larger text on a full-width translucent background. You can change the size and background or turn subtitles off.
-- **Dialogue choices** use the same text settings. Click anywhere on a reply to select it, including a wrapped line.
+- **Dialogue choices** use your subtitle size and background settings. Click a reply to select it.
 - **Dialogue history** keeps the last 200 lines from the current session, including lines you skipped. Open History in the book or press H.
 - **Tap to advance** moves past one line of speech.
-- **Hold to skip** fast-forwards to the next decision or playable section. A circular indicator appears after 300 ms and fills at 1.25 seconds. The original introductions play by default.
+- **Hold to skip** advances to the next choice or playable section once the ring fills.
 
 ### Loading
 
-- **Short loading audio** plays the last two notes of the theme by default. The opening screen plays the excerpt only once.
-- **Other audio options** let you hear the theme at chapter starts, keep the original track, use the glass sound alone or choose silence.
-- **Minimum display time** keeps each loading screen visible for at least half a second, even on a fast drive.
+- **Short loading audio** reduces the theme to its last two notes. It's the default for new players.
+- **Loading audio options** also let you play a longer excerpt at chapter starts, use the full theme, hear the glass effect alone or choose silence.
 
 ## Reworked artwork
 
@@ -202,11 +197,13 @@ To use the original 3D textures, set **Settings → HD textures** to **Off** and
 
 ### Chapter One
 
-- In the **Chamber of Rebirth**, clicking the open doorway now takes Simon far enough into the corridor to trigger the next camera angle. He keeps moving through the doorway even if you click again before the camera switches.
+- In the **Chamber of Rebirth**, one click on the open doorway takes Simon through to the next camera angle.
 - On the **temple ramps**, click the floor near the bottom of the screen to keep walking towards the camera, uphill or downhill. At the blind bend, Simon follows the corridor around the corner so you can see where to go next.
-- In the **boulder chase**, the boulder falls as before and then rolls **20% more slowly**, giving roughly ten seconds along the full route. You can keep running through the camera cut.
-- In the **eye room**, you can crawl behind a pillar and stand up without losing your bearings. Mouse clicks and camera-relative movement follow the new view when Simon stands up, returns to the rebirth pad or loads a save.
-- **A visual cue for the eye puzzle** lets you play without sound. The room brightens as the eye opens and dims as it closes. You can watch the light on the floor even when Simon is crouching behind a pillar.
+- In the **boulder chase**, the boulder rolls **20% more slowly**, giving you more time to escape.
+- In the **eye room**, mouse clicks and camera-relative movement follow the view when Simon stands up behind a pillar, respawns or loads a save.
+- **A visual cue for the eye puzzle** lets you play without sound. The room brightens as the eye opens and dims as it closes. Watch the floor when a pillar blocks your view.
+
+![From Simon's crouched viewpoint, the stone floor brightens as the eye opens and darkens as it shuts](mods/previews/eye-puzzle.gif)
 
 | [Chapter One](mods/previews/chapter-one.jpg) | [The temple](mods/previews/temple.jpg) |
 | --- | --- |
@@ -214,10 +211,7 @@ To use the original 3D textures, set **Settings → HD textures** to **Off** and
 
 ### Chapter Two
 
-- Around the **Tree of Life**, the steps and stonework have been reworked.
-- Entering **Judas's hut** refreshes the camera so the sides of the room remain visible on wide displays.
-- The **forest signposts** use rounded medieval lettering. The welcome board at Acre Gap keeps its blackletter place name. The gnomish clue stays in its own script.
-- The **Gnome Firing Contest poster** has been redrawn on parchment. The announcement for the fifth annual contest follows the installed language.
+- Entering **Judas's hut** no longer leaves the sides of the room black or flickering on widescreen displays.
 - At the **waterfall**, higher depth precision reduces flicker where the water meets the rocks.
 
 | [Tree of Life](mods/previews/tree.jpg) | [Forest signposts](mods/previews/signs.jpg) | [Gnome Firing Contest](mods/previews/contest-es.jpg) |
@@ -226,7 +220,7 @@ To use the original 3D textures, set **Settings → HD textures** to **Off** and
 
 ### Chapters Three through Six
 
-So far, Chapters Three through Six have only received the [general improvements](#general-improvements) described above. Development currently focuses on changes that benefit the whole game and on specific fixes for Chapters One and Two. Full playthrough testing of the later chapters is still pending.
+These chapters currently benefit from the [general improvements](#general-improvements). Work is focused on game-wide changes and specific fixes for Chapters One and Two. Full playthrough testing of the later chapters is still pending.
 
 ## Game ending
 
@@ -236,7 +230,8 @@ No fix for the game's final puzzle has been implemented yet.
 
 | Action | Keyboard | Mouse or controller |
 | --- | --- | --- |
-| Show or hide the title menu | Enter or Esc | Click or use the bottom face button to show, Back to hide |
+| Show the title menu | Enter | Click or press the bottom face button |
+| Hide the title menu | Esc | Press Start / Options |
 | Move | Arrow keys | Tilt the left stick or use the D-pad. Left-click to run or double-click to walk. |
 | Walk | Hold Shift | Tilt the stick gently or hold RT / R2 |
 | Sprint | Caps Lock | Middle-click the destination or press the left stick (L3 / LS) to toggle |
@@ -247,13 +242,13 @@ No fix for the game's final puzzle has been implemented yet.
 | Throw the Chakara | Alt to aim, arrows, Enter | Right-click the equipped Chakara in the hand frame, move the mouse to aim, click to throw and right-click to finish |
 | Inventory | Space | Click the hand frame or press the top face button |
 | Change item | C or Shift+C | Scroll over the hand frame or press LB or RB |
-| Save, load or quit | Esc | Open the book's Saves tab or press Start on a controller |
-| Dialogue history | H | Hold the middle button during play, middle-click during dialogue or select History in the book |
+| Save, load or quit | Esc | Open the book's Saves tab or press Start / Options |
+| Dialogue history | H | Hold the middle button during play, middle-click during dialogue or press View / Share on a controller |
 | Settings | F2 | Click Settings on the title screen or Options in the book |
 | Advance speech | Tap Enter | Tap the left button or the bottom face button |
 | Skip a scene | Hold Enter | Hold the same button until the ring fills |
 
-The game uses XInput. If a controller reports a generic identity, select a button layout in Options. **Run on single click** exchanges the two mouse speeds. See the [full control guide](mods/README.md#controls) for item combinations, camera movement and more.
+See the [full control guide](mods/README.md#controls) for item combinations, camera movement and more.
 
 ## Updating and saves
 

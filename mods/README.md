@@ -99,7 +99,6 @@ their scripts, file names and checksums.
   Spanish uses `es`. Its `Data/SaveGames.txt` and `Data/SimonSaveGameN.sim` and
   `.esd` pairs belong together. Native and Steam Cloud saves are kept separate.
 - A new language inherits the most recent display and control preferences.
-  It starts with the complete introduction.
 - Proton uses `$XDG_DATA_HOME/simon3d-remastered/proton`. System Wine uses
   `$XDG_DATA_HOME/simon3d-remastered/wine` for Steam and
   `$XDG_DATA_HOME/simon3d-remastered-gog/wine` for GOG. The default data directory is
@@ -182,9 +181,8 @@ measurements and can differ on another desktop.
 Mouse and controller support are experimental. Both still need work,
 especially near obstacles, doorways and changes of camera.
 
-Click, press Enter or use the lower face button to reveal the main menu.
-It stays visible until you press Esc or Back. Settings is the fifth item.
-The gold diamond shows the current selection. The original flyby keeps playing.
+Click, press Enter or use the bottom face button to reveal the main menu.
+Press Esc or Start / Options to hide it. Select **Settings** to open the book.
 
 | During play | Keyboard | Mouse | Controller |
 | --- | --- | --- | --- |
@@ -200,7 +198,7 @@ The gold diamond shows the current selection. The original flyby keeps playing.
 | Crouch or stand up | Z | Hold the left button over the eye, then choose Crouch. Hold again to stand | Press the right stick (R3 / RS) |
 | Inventory | Space | Click the hand frame | Top face button |
 | Saved games | Esc | Open Inventory and select Saves | Start or Options |
-| Dialogue history | H | Hold the middle button during play or tap it during dialogue | Use the book tabs |
+| Dialogue history | H | Hold the middle button during play or tap it during dialogue | View / Share |
 | Settings | F2 | Options tab | Use the book tabs |
 
 The original keyboard mapping appears on page 7 of the GOG manual.
@@ -364,22 +362,15 @@ game. Hover a point to read its name. Click an available point to travel.
 Arrow keys and the controller keep their original navigation. Tab,
 Shift+Tab and the mouse wheel cycle through visible points. Enter or the
 bottom face button confirms. Use Back, right-click, Esc or the right face
-button to return to the current booth. A blue marker moves across the new
-map throughout the trip.
+button to return to the current booth.
 
-Mod 084 shortens entry and exit. It speeds up the telephone animations
-and trims redundant turns and the black screen on arrival. The map and
-normal gameplay keep their own timing. Scene skipping is blocked during
-the phone sequence, even if you hold the action button. To restore the
-longer sequences, run `python3 -B mods/remastered.py 084 revert`.
+Mod 084 speeds up the animations when entering and leaving a telephone
+box. To restore the longer sequences, run `python3 -B mods/remastered.py 084 revert`.
 
 With the Chakara equipped, give the hand frame a quick right-click to
 start aiming. A hold or camera drag over the hand leaves the item alone.
-Move the mouse to aim, click to throw and right-click to leave. During a
-throw, a right-click queues the exit until the animation finishes. The
-pointer returns to its original position. Arrow keys, Enter and Alt work
-as before. The hand uses the game's own 3D model and follows the head
-camera. The native throw still controls timing, range and collisions.
+Move the mouse to aim, click to throw and right-click to leave. On the
+keyboard, use the arrows to aim, Enter to throw and Alt to leave.
 
 ### Conversations and cutscenes
 
@@ -387,10 +378,7 @@ Tap the left button, Enter or the lower face button to advance one spoken
 line. With 040, hold for 1.25 seconds to fast-forward until the next decision
 or playable section. After 300 ms a gold ring appears next to **Skip** in
 the selected language. Release before it fills to cancel the full-scene skip.
-A line already advanced by the initial tap remains in History. The introduction
-is enabled by default. The script keeps
-its resource dependencies and cleanup steps. Gameplay hints and the action
-panel are suppressed during scenes, conversations, menus and the book.
+You can review skipped lines on the History tab of the book.
 
 The default text is Large on a full-width translucent Dark strip. Text size
 and background apply to subtitles and replies. Hover a row and click anywhere
@@ -431,15 +419,12 @@ keep their own settings.
 ### Loading audio
 
 **Short** is the default for new Remastered profiles. It plays the last
-two notes of the installed loading theme on each load, about 1.3 seconds
-including the fade. The opening screen spans two initial loads, so Short
-suppresses the first audio request. **Chapter start** plays the longer excerpt only at
-the start of a new chapter. **Silent** keeps about 313 ms of silence.
-The 500 ms minimum for loading screens includes the time spent playing
-audio. The book also offers the original track and the glass effect alone.
-Restart the game after changing the loading audio.
+two notes of the loading theme, about 1.3 seconds. **Chapter start**
+plays a longer excerpt at the start of each chapter. Choose **Silent**
+to mute loading screens, **Original** for the full track or **Glass only**
+for just the glass effect. Restart the game after changing this setting.
 
-### Screenshots
+### Screenshots and gameplay clips
 
 [Title](previews/loading.jpg) · [English menu](previews/menu-en.jpg) ·
 [Chapter One](previews/chapter-one.jpg) · [Chapter One in Spanish](previews/chapter-one-es.jpg) ·
@@ -453,7 +438,9 @@ Restart the game after changing the loading audio.
 [Credits](previews/credits.jpg) · [Temple chase](previews/boulder.jpg) ·
 [Tree of Life](previews/tree.jpg) · [Signs](previews/signs.jpg) · [Contest poster](previews/contest-es.jpg) ·
 [Forest map](previews/forest-map.jpg) ·
-[Mouse actions](previews/actions.jpg) · [Chakara](previews/chakara.jpg)
+[Mouse actions](previews/actions.jpg) · [Chakara](previews/chakara.jpg) ·
+[Automatic camera](previews/camera-auto.gif) · [Right-stick camera](previews/camera-manual.gif) ·
+[Eye puzzle](previews/eye-puzzle.gif)
 
 ## Install, check or revert one mod
 
@@ -481,7 +468,7 @@ Use the in-game book for preferences on both platforms.
 | 002 | Installs the 32-bit D7VK 2.5 Vulkan translation library. |
 | 003 | Moves the original loading track into the backup folder. |
 | 004 | Enables XInput with keyboard input still available. |
-| 005 | Skips both opening sequences for new games. Add `--keep-temple` to keep the awakening. View Intro is preserved. |
+| 005 | Skips both opening sequences for new games. Add `--keep-temple` to keep the awakening. |
 | 006 | Plays the short theme once per chapter and removes the glass effect. |
 | 007 | Reads `settings.txt` for original modes and integrates the Remastered launcher. |
 | 008 | Enables widescreen and high resolutions. |
@@ -494,17 +481,17 @@ Use the in-game book for preferences on both platforms.
 | 016 | Shows full-width subtitles. Text size and opacity are shared with 021. |
 | 017 | Provides the original Remastered settings interface, also used by 033. |
 | 018 | Opens the book with Esc during play. With 027 this opens Saves. |
-| 019 | Keeps the main menu visible until Back. |
+| 019 | Removes the main menu timeout. |
 | 020 | Centers View Credits. |
 | 021 | Renders selectable replies. Enable 014 for mouse selection. |
-| 022 | Renders six localized main-menu labels with a stationary selection diamond. |
+| 022 | Renders six localized main-menu labels and marks the selected row with a diamond. |
 | 023 | Builds a local collision grid and plans mouse routes around obstacles. Requires 014. |
 | 024 | Hides gameplay hints and the action panel outside playable scenes. |
-| 025 | Adds tap-to-advance and hold-to-skip while keeping script cleanup. |
+| 025 | Lets you tap to advance a line or hold to skip a scene. |
 | 026 | Connects the inventory, save and settings pages. |
-| 027 | Maps Esc to saves and Space to inventory. Keeps the menu and credit fixes active. |
+| 027 | Maps Esc to Saves and Space to Inventory. |
 | 028 | Shows compact bottom-right hints with device-specific button colors. |
-| 029 | Scales the clean loading artwork and adds the Remastered logo and side panels. |
+| 029 | Adds the Remastered logo to the high-resolution loading artwork. |
 | 030 | Adds the Remastered credits in the installed game language. |
 | 031 | Records up to 200 recent dialogue lines in memory, including skips. |
 | 032 | Turns Simon faster only during mouse navigation. |
@@ -515,9 +502,9 @@ Use the in-game book for preferences on both platforms.
 | 037 | Uses high-resolution HUD frames and digits, anchored at the upper right with square proportions. |
 | 038 | Detects open doorways and navigates to the other side. Requires 014 and 023. |
 | 039 | Supplies a 313 ms silent clip when Loading audio is set to Silent. Uses 006. |
-| 040 | Replaces the half-second bar with a localized 1.25-second hold ring. Requires 025. |
+| 040 | Shows a progress ring and localized Skip label during a 1.25-second hold. Requires 025. |
 | 041 | Opens Inventory by clicking the hand frame. Requires 014. |
-| 042 | Gives the journal paper tabs, highlights only the active tab and keeps the hover font stable. |
+| 042 | Gives the journal paper tabs and highlights the active page. |
 | 043 | Examines the clicked object in the eye frame and cycles two visible targets with the mouse wheel. |
 | 044 | Extends the desk around the centered book on ultrawide displays. |
 | 045 | Extends the original title illustration to the edges of widescreen displays. Uses 029. |
@@ -573,7 +560,6 @@ Use the in-game book for preferences on both platforms.
 To prepare without launching, run `./steam.sh --install-only` for Steam or
 `./gog.sh "/path/to/game" --install-only` for GOG. The Windows equivalents
 are `steam.cmd --install-only` and `gog.cmd "D:\path\to\game" --install-only`.
-Both installers leave 005 off so that a new game plays the introduction.
 
 Features that share the same interface have dependencies. With 033 enabled the
 journal uses 026 and 027, and a streamlined book always uses 011, 015, 018, 019
@@ -675,9 +661,6 @@ from the game directory.
 Keep `originales/003_carga_silenciosa/Music/loading.mp3` to restore the
 original soundtrack. Its SHA-256 is
 `f904e19f983f3e298ecd7ed98db4a3987dbf5dbdbd2778573ea6b3848c2fa673`.
-In local tests the original loading screen lasted about 9.3 s, compared with
-0.3 s for a 287 ms silent file and 0.1 s with the track removed by 003.
-The old setup program has its own sound effect.
 
 With 039 active, the **Silent** setting plays 12 silent MP3 frames at 44.1 kHz
 (about 313 ms) on each load. The silence overlaps the 500 ms minimum in 034.
