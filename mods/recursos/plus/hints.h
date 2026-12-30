@@ -90,6 +90,11 @@ static int buildGuide(int code,int limit) {
     if (sprintEnabled) mouseHelp[rows++]=(Hint){"Middle click","Sprint",0};
     if (focusCount==2) mouseHelp[rows++]=(Hint){"Wheel","Switch target",0};
     if (mouseViewAvailable) mouseHelp[rows++]=(Hint){"Right drag","Camera",0};
+    if (pointerVerb) {
+        mouseHelp[0].action=pointerVerb==VERB_ACTION?"Action":"Examine";
+        mouseHelp[1]=mouseHelp[2];rows=2;
+        if (mouseViewAvailable) mouseHelp[rows++]=(Hint){"Right drag","Camera",0};
+    }
     Hint look={"Click","Stop looking",0};
     const Hint *items=keyboard?keysHelp:mouse?(apuntando?&look:mouseHelp):padHelp;
     int count=keyboard?10+sprintEnabled:mouse?(apuntando?1:rows):9+sprintEnabled;
@@ -197,6 +202,7 @@ static void drawGuide(void) {
     int margin=max(5,alto/80),code=dispositivo+8*apuntando+16*hudHover+128*focusCount+512*runOnClick;
     if (inChakaraMode(juego)) code+=2048;
     if (mouseViewAvailable) code+=16384;
+    code+=32768*pointerVerb;
     if (compactActions && hudHover) code+=4096*usableItem()+8192*!!CAMPO(BYTE,0x2fc);
     if (sprintEnabled) code+=1024*(dispositivo==TECLADO?(GetKeyState(VK_CAPITAL)&1):
                                   dispositivo==RATON?(andando && corriendo==2):sprint.pad);

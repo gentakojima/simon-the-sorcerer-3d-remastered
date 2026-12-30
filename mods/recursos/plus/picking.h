@@ -116,7 +116,8 @@ static void nearbyRays(NavPicker *out,const NavPicker *center,const float *camer
         out[i].ray=offsetPoint(ray,right,point[0]*radius);
     }
 }
-static int pickVisible(const NavPicker *p,const NavPicker *nearby,NavPoint player,NavTarget *target) {
+static int pickRay(const NavPicker *p,const NavPicker *nearby,NavPoint player,NavTarget *target,int *ray) {
+    *ray=0;
     int valid=pickTarget(p,player,target);
     if (!nearby || target->object) return valid;
     float limit=p->farPlane;
@@ -127,9 +128,14 @@ static int pickVisible(const NavPicker *p,const NavPicker *nearby,NavPoint playe
         if (!depth || depth>limit) continue;
         NavTarget candidate;
         if (pickTarget(nearby+i,player,&candidate) && candidate.object) {
+            *ray=i+1;
             *target=candidate;
             return 1;
         }
     }
     return valid;
+}
+static int pickVisible(const NavPicker *p,const NavPicker *nearby,NavPoint player,NavTarget *target) {
+    int ray;
+    return pickRay(p,nearby,player,target,&ray);
 }

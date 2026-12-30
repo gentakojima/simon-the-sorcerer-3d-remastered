@@ -8,6 +8,18 @@ int main(void) {
                             {3440,1440},{3840,2160},{5120,1440},{1280,1024}};
     for (size_t s=0;s<sizeof screens/sizeof screens[0];s++) {
         int w=screens[s][0],h=screens[s][1];
+        for (int mask=1;mask<8;mask++) {
+            ActionLayout a=verbLayout(w,h,w-1,h-1,mask);
+            int row=0;
+            for (int id=ACT_INTERACT;id<=ACT_USE;id++) if (mask&(1<<id)) {
+                assert(actionAt(&a,row)==id);
+                assert(actionHit(&a,a.left+a.w/2,a.top+a.pad+row*a.row)==id);
+                row++;
+            }
+            assert(a.count==row && actionAt(&a,-1)==-1 && actionAt(&a,row)==-1);
+            assert(actionHit(&a,w-1,h-1)==-1);
+            assert(a.top+a.h<=h && a.left+a.w<=w);
+        }
         for (int item=0;item<2;item++) for (int view=0;view<2;view++)
             for (int i=0;i<=10;i++) for (int j=0;j<=10;j++) {
                 int x=(w-1)*i/10,y=(h-1)*j/10;

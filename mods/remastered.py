@@ -84,6 +84,7 @@ NAMES = (
     "Restore temple floors, walls and chamber inscriptions in HD",
     "Restore the arches, standing stones and bridge supports in the opening flyby",
     "Drag with the right mouse button to orbit Simon and hold left for actions",
+    "Show active objects in the eye frame and approach them for the selected action",
 )
 
 

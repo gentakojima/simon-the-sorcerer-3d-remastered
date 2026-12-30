@@ -210,26 +210,30 @@ static void collisionMap(int wall) {
     visitRegistry(&nav->scene,CAMPO(BYTE*,wall?0x608:0x610),wall);
 }
 
-/* The script engine registers interactive nodes as objects become
-   available. Read them for this click only. Never keep node addresses
-   across an animation, a door opening, or a change of scene. */
+/* Use the script's interaction point, including LookBetween and Offset.
+   The visual mesh and the interaction point need not share an origin. */
+static int objectFocus(BYTE *ctrl,NavPoint *focus) {
+    BYTE *node=*(BYTE**)ctrl;
+    if (!node || !*(BYTE**)(node+0x10)) return 0;
+    memcpy(focus,*(BYTE**)(node+0x10)+8,sizeof *focus);
+    BYTE *other=*(BYTE**)(ctrl+0x20);
+    if (other && *(BYTE**)(other+0x10)) {
+        NavPoint w;
+        memcpy(&w,*(BYTE**)(other+0x10)+8,sizeof w);
+        *focus=offsetPoint(*focus,minusPoint(w,*focus),.5f);
+    }
+    NavPoint delta;
+    memcpy(&delta,ctrl+0x14,sizeof delta);
+    *focus=offsetPoint(*focus,delta,1);
+    return navFinite(*focus);
+}
 static void pickObjects(void) {
     BYTE **entry=(BYTE**)(juego+0x2644);
     for (int i=0;entry && !nav->scene.exhausted && i<4096;i++,entry=(BYTE**)entry[1]) {
         BYTE *ctrl=*entry;
         if (!ctrl || !ctrl[0x10]) continue;
-        BYTE *node=*(BYTE**)ctrl;
-        if (!node || !*(BYTE**)(node+0x10)) continue;
-        const float *position=(const float*)(*(BYTE**)(node+0x10)+8);
-        NavPoint focus={position[0],position[1],position[2]};
-        BYTE *other=*(BYTE**)(ctrl+0x20);
-        if (other && *(BYTE**)(other+0x10)) {
-            const float *w=(const float*)(*(BYTE**)(other+0x10)+8);
-            focus.x=(focus.x+w[0])*.5f;focus.y=(focus.y+w[1])*.5f;
-        }
-        const float *delta=(const float*)(ctrl+0x14);
-        focus.x+=delta[0];focus.y+=delta[1];focus.z+=delta[2];
-        if (!navFinite(focus) || (!nav->scan && (fabsf(focus.x-nav->start.x)>1350 ||
+        NavPoint focus;
+        if (!objectFocus(ctrl,&focus) || (!nav->scan && (fabsf(focus.x-nav->start.x)>1350 ||
             fabsf(focus.y-nav->start.y)>1350 || fabsf(focus.z-nav->start.z)>630))) continue;
         nav->pick.focus=focus;
         nav->pick.range=*(float*)(ctrl+4);
@@ -237,7 +241,7 @@ static void pickObjects(void) {
             nav->nearby[j].focus=focus;
             nav->nearby[j].range=nav->pick.range;
         }
-        geometry(&nav->scene,node,ACTION_MESH,0);
+        geometry(&nav->scene,*(BYTE**)ctrl,ACTION_MESH,0);
     }
 }
 

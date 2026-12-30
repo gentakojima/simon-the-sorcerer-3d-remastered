@@ -31,13 +31,11 @@ static int selectInventory(int index,int combine,int twice) {
     jb.hand=CAMPO(BYTE*,0x28c8);
     return 0;
 }
-static void itemBadge(HDC dc,BYTE *obj,int cx,int cy,int w) {
-    if (!obj) return;
-    const char *name=*(char**)(obj+4);
-    if (!name || strpbrk(name,"/\\:") || strlen(name)>85) return;
+static int namedBadge(HDC dc,const char *name,int cx,int cy,int w) {
+    if (!name || !*name || strpbrk(name,"/\\:") || strlen(name)>85) return 0;
     char path[112];snprintf(path,sizeof path,"Icons\\%s.rgba",name);
     FILE *f=fopen(path,"rb");
-    if (!f) return;
+    if (!f) return 0;
     BYTE header[512],planes[4][4096];
     int ok=fread(header,1,512,f)==512 && header[0]==1 && header[1]==218 && !header[2] &&
         header[3]==1 && header[6]==0 && header[8]==0 && header[11]==4;
@@ -45,13 +43,13 @@ static void itemBadge(HDC dc,BYTE *obj,int cx,int cy,int w) {
     if ((s!=64 && s!=32) || header[9]!=s) ok=0;
     for (int i=0;ok && i<4;i++) ok=fread(planes[i],1,s*s,f)==(unsigned)(s*s);
     fclose(f);
-    if (!ok) return;
+    if (!ok) return 0;
     BITMAPINFO b={0};b.bmiHeader.biSize=sizeof(BITMAPINFOHEADER);
     b.bmiHeader.biWidth=s;b.bmiHeader.biHeight=s;
     b.bmiHeader.biPlanes=1;b.bmiHeader.biBitCount=32;
     DWORD *data=NULL;
     HBITMAP image=CreateDIBSection(dc,&b,DIB_RGB_COLORS,(void**)&data,NULL,0);
-    if (!image) return;
+    if (!image) return 0;
     for (int k=0;k<s*s;k++) {
         DWORD a=planes[3][k];
         data[k]=(a<<24)|((planes[0][k]*a/255)<<16)|((planes[1][k]*a/255)<<8)|(planes[2][k]*a/255);
@@ -68,10 +66,15 @@ static void itemBadge(HDC dc,BYTE *obj,int cx,int cy,int w) {
     }
     SelectObject(dc,border);SelectObject(dc,fill);
     HDC src=CreateCompatibleDC(dc);
+    if (!src) {DeleteObject(image);return 0;}
     HGDIOBJ old=SelectObject(src,image);
-    AlphaBlend(dc,cx-w/2,cy-w/2,w,w,src,0,0,s,s,
+    int drawn=AlphaBlend(dc,cx-w/2,cy-w/2,w,w,src,0,0,s,s,
                (BLENDFUNCTION){AC_SRC_OVER,0,255,AC_SRC_ALPHA});
     SelectObject(src,old);DeleteDC(src);DeleteObject(image);
+    return drawn;
+}
+static void itemBadge(HDC dc,BYTE *obj,int cx,int cy,int w) {
+    if (obj) namedBadge(dc,*(char**)(obj+4),cx,cy,w);
 }
 static void itemIcon(HDC dc,BYTE *obj,int x,int y,int size) {
     itemBadge(dc,obj,x*libroW/1000,y*libroH/1000,size*libroH/1000);

@@ -107,9 +107,11 @@ Mouse controls still need work, especially in tight spaces and around doorways.
 | ![Simon heads straight for the click and gets stuck at the altar](mods/previews/pathfinding-off.gif) | ![Simon goes around the altar to reach the same spot](mods/previews/pathfinding-on.gif) |
 
 - **Smoother turns** let Simon walk or run around corners in one continuous movement. He starts turning before each bend and follows a tighter path when there is little room.
-- **Targeting** takes the camera angle and zoom into account. Click a wall to approach the floor beneath it, or click an object to approach it and turn towards it.
+- **Object previews** show what Simon can interact with before you walk over. Point at an active object to see its icon in the eye frame. The guide shows what a click will do.
+- **Click to interact** sends Simon to the object, turns him towards it and performs its action. If it can only be examined, he examines it. Click elsewhere to change your mind.
+- **Wall targeting** takes the camera angle and zoom into account. Click a wall to approach the floor beneath it.
 - **Mouse camera** lets you hold the right button and drag to look around the temple grounds and the open world. Release to keep that view. You can turn the camera while Simon follows a route.
-- **Contextual actions** appear when you hold the left button. Choose Action or Examine, with Use available when Simon is holding an item.
+- **Contextual actions** appear when you hold the left button over a target. Choose an available action before Simon sets off. Use appears when he has an item in hand.
 - **HUD shortcuts** let you examine the object by the eye or open Inventory from the hand. Turn the wheel over either frame to cycle through available targets or items.
 
 ### Controller support · Experimental
@@ -233,7 +235,7 @@ No fix for the game's final puzzle has been implemented yet.
 | Move | Arrow keys | Tilt the left stick or use the D-pad. Left-click to run or double-click to walk. |
 | Walk | Hold Shift | Tilt the stick gently or hold RT / R2 |
 | Sprint | Caps Lock | Middle-click the destination or press the left stick (L3 / LS) to toggle |
-| Interact | Enter, X or Alt | Hold the left mouse button for Action, Examine or Use with a held item |
+| Interact | Enter, X or Alt | Click an object for its default action. Hold the left button to choose an action. |
 | Orbit outdoors | — | Drag with the right mouse button or move the right stick in camera-relative mode |
 | Look in first person | Hold Tab | Hold the left mouse button over the eye and choose Look or hold LT / L2 |
 | Crouch or stand up | Z | Hold the left mouse button over the eye, or press the right stick (R3 / RS) |

@@ -187,8 +187,8 @@ The gold diamond shows the current selection. The original flyby keeps playing.
 | Walk at reduced speed | Hold Shift | Double-click by default | Hold RT or R2 |
 | Sprint | Caps Lock | Middle-click the destination | Press the left stick (L3 / LS) to toggle |
 | Orbit outdoors | — | Drag with the right button | Right stick in camera-relative mode |
-| Action | Enter | Action in the panel | Bottom face button |
-| Examine | X | Click the object by the eye or use the panel | Left face button |
+| Action | Enter | Click an active object, or hold the left button to choose | Bottom face button |
+| Examine | X | Click an examine-only object, choose Examine or click the object by the eye | Left face button |
 | Use | Alt | Use in the panel or right-click the hand frame | Right face button |
 | Cycle items | Shift+C or C | Scroll over the hand frame | LB or RB |
 | Look around | Tab and arrows | Hold the left button over the eye, choose Look, move the pointer and click to finish | Hold LT or L2 and move a stick |
@@ -277,12 +277,19 @@ orbit Simon. The cursor returns to the start of the drag on release. The
 camera stays where you leave it and can move during a walk. This works
 with either movement setting. Fixed cameras and cutscenes keep their framing.
 
-Click on a wall or an active object to approach and face it. Once in range,
-hold the left button for 350 ms to choose **Action** or
-**Examine**. **Use** appears with the held item's icon when available.
-Click a row or drag to it and release. Right-click, click outside or use
-Esc to dismiss the list. The game still handles collision, movement and
-story triggers. Keyboard and controller movement remain available.
+Point at an active object to preview its icon in the eye frame. Click to
+perform **Action**, or **Examine** if that is the only available verb.
+For example, clicking the carved altar examines it. Clicking the lever by
+the gate pulls it. Hold the left button for 350 ms to choose a verb first.
+**Use** appears with the held item's icon when available. Click a row or
+drag to it and release. Right-click, click outside or use Esc to dismiss
+the list.
+
+Simon walks into range, turns and checks the target before acting. He can
+only act on the object you chose, even if he passes another on the way.
+Click somewhere else or move with the keyboard or controller to cancel
+the order. The game still controls availability, collision and story
+triggers. Some objects only become active after a story event.
 
 The game traces the click through the current camera to the visible floor,
 wall or object. A small tolerance helps on narrow handles. A wall click looks
@@ -514,6 +521,7 @@ Use the in-game book for preferences on both platforms.
 | 088 | Restores the floors, passage walls, stairs and chamber inscriptions inside the temple. The murals use the installed language. |
 | 089 | Reworks the archways, the warrior's stone circle and the suspension bridge pillars in the opening flyby. |
 | 090 | Adds right-button camera control outdoors and reserves the action list for a long left press. Uses 014. |
+| 091 | Previews active objects under the cursor and lets Simon walk up to perform the chosen action. Uses 014, 023, 035 and 081. |
 
 To prepare without launching, run `./steam.sh --install-only` for Steam or
 `./gog.sh "/path/to/game" --install-only` for GOG. The Windows equivalents

@@ -159,6 +159,13 @@ static int getCutTrigger(const char *name,NavPoint *p) {
     memcpy(p,world+8,sizeof(*p));
     return navFinite(*p);
 }
+static void startWalking(float *p,int correr) {
+    ultimoX=p[0];ultimoY=p[1];
+    inicio=progreso=ahora;
+    turnTick=ahora-16;
+    andando=1;
+    corriendo=correr;
+}
 static void caminar(int x,int y,int correr) {
     BYTE *cam=CAMPO(BYTE*,0x294), *simon=CAMPO(BYTE*,0x59c);
     if (!cam || !simon || !mundo) return;
@@ -185,11 +192,7 @@ static void caminar(int x,int y,int correr) {
         if (t<=0 || !isfinite(t)) return;
         destinoX=c[0]+dir[0]*t;destinoY=c[1]+dir[1]*t;
     }
-    ultimoX=p[0];ultimoY=p[1];
-    inicio=progreso=ahora;
-    turnTick=ahora-16;
-    andando=1;
-    corriendo=correr;
+    startWalking(p,correr);
 }
 static void avanzar(void) {
     BYTE *simon=CAMPO(BYTE*,0x59c), *cuerpo=CAMPO(BYTE*,0x5a0);
@@ -384,6 +387,9 @@ enum { CERRAR=256, MIRAR, ANTERIOR, CORRER };
 #include "action_layout.h"
 static int compactActions,actionDrag,actionDirty,menuPress,menuChoice;
 static ActionLayout popup;
+static int pointerVerb;
+static int boundVerbs(void);
+static void requestAction(int action,int speed);
 static int actionMenu(void) {return compactActions && (panel==1 || panel==3);}
 static void dismissActions(void) {
     panel=actionDrag=eyePress=menuPress=0;
@@ -406,7 +412,9 @@ static void abrir(int n) {
     panel=n;
     andando=mantener=apuntando=0;
     if (actionMenu()) {
-        popup=actionLayout(ancho,alto,px,py,n==3,usableItem());
+        int verbs=n==1?boundVerbs():0;
+        popup=verbs?verbLayout(ancho,alto,px,py,verbs|(usableItem()?VERB_USE:0)):
+                    actionLayout(ancho,alto,px,py,n==3,usableItem());
         menuPress=0;
         actionDrag=dere?2:pulsado?1:0;
         actionDirty=1;
@@ -447,8 +455,10 @@ static void dibujarPanel(void) {
 static void elegir(int i) {
     if (i<0) {dismissActions();return;}
     if (actionMenu()) {
+        int targeted=panel==1 && boundVerbs();
         dismissActions();
-        if (i==ACT_INTERACT) pulsar(VK_RETURN);
+        if (targeted) requestAction(i,runOnClick);
+        else if (i==ACT_INTERACT) pulsar(VK_RETURN);
         else if (i==ACT_EXAMINE) pulsar('X');
         else if (i==ACT_USE && usableItem()) pulsar(VK_LMENU);
         else if (i==ACT_LOOK) apuntando=2;
@@ -485,6 +495,8 @@ static int hudInventory,hudExamine,hudHover,focusCount;
 static int compactHints;
 #include "tabs.h"
 #include "hud_input.h"
+#include "object_actions.h"
+static int boundVerbs(void) {return pressedObject.verbs;}
 #include "eye_camera.h"
 
 /* Find just the rolling path in the current scene's animation list.
@@ -799,6 +811,7 @@ static void manejar(POINT pt,SHORT left,SHORT right) {
         pt.x<ancho && pt.y<alto && xViejo>=0) dispositivo=RATON;
     if (!pulsado) *(BYTE*)0x67c4ed=0;
     if (mundo && !choosing && inChakaraMode(juego)) {
+        clearObjects();
         /* Don't start a route, examine the old target or reopen Actions
            while aiming. Leave the launch point still until mouse motion. */
         doble=alPulsar=andando=apuntando=panel=mantener=seleccion=focusWheel=0;
@@ -824,6 +837,8 @@ static void manejar(POINT pt,SHORT left,SHORT right) {
         return;
     }
     hudInput();
+    int inside=pt.x>=0 && pt.y>=0 && pt.x<ancho && pt.y<alto;
+    hoverAt(inside,pulsado && !anterior);
     if (!mundo || dispositivo!=RATON || panel || apuntando || dere) doble=0;
     if (dispositivo!=RATON) return;
     int inicioIzq=pulsado&&!anterior, finIzq=!pulsado&&anterior;
@@ -854,6 +869,7 @@ static void manejar(POINT pt,SHORT left,SHORT right) {
     }
     if (dere && !derAnterior && (mundo || (!contextOnly && !compactActions))) {
         alPulsar=eyePress=0;
+        if (!mouseCamera && !panel) pressedObject.verbs=0;
         if (panel || apuntando) {dismissActions();apuntando=0;}
         else if (compactActions && hudHover==HUD_HAND && usableItem()) {
             andando=mantener=0;
@@ -918,11 +934,16 @@ static void manejar(POINT pt,SHORT left,SHORT right) {
     } else if (mundo) {
         if (sprintClick && !pulsado && !dere && !hudHover && playableScene()) {
             doble=alPulsar=mantener=0;
+            clearObjects();
             caminar(px,py,2);
         }
         if (mouseCamera && dere) {
             if (andando) avanzar();
             return;
+        }
+        if (inicioIzq) {
+            cancelOrder();
+            pressedObject=hoverObject;
         }
         if (inicioIzq && hudHover) {
             doble=0;
@@ -951,7 +972,9 @@ static void manejar(POINT pt,SHORT left,SHORT right) {
             int threshold=max(9,alto/48);
             int twice=doble && alPulsar-doble<=GetDoubleClickTime() &&
                     abs(sx-ultimoClicX)<=threshold && abs(sy-ultimoClicY)<=threshold;
-            caminar(sx,sy,twice!=runOnClick);
+            if (pressedObject.verbs)
+                requestAction(pressedObject.verbs&VERB_ACTION?ACT_INTERACT:ACT_EXAMINE,twice!=runOnClick);
+            else caminar(sx,sy,twice!=runOnClick);
             doble=twice?0:alPulsar;ultimoClicX=sx;ultimoClicY=sy;alPulsar=0;
         }
     }
@@ -979,6 +1002,7 @@ static int teclaPulsada(int vk, int *previo) {
 #include "history.h"
 #include "journal.h"
 #include "action_draw.h"
+#include "object_draw.h"
 #include "travel_map.h"
 #include "booths.h"
 
@@ -1030,6 +1054,7 @@ static void controles(void) {
         ayuda=opcion("SIMON_GUIA");
         perfil=opcion("SIMON_PERFIL");
         raton=opcion("SIMON_RATON");
+        objectActions=raton && compactActions && usePaths && faceTargets && opcion("SIMON_OBJECT_ACTIONS");
         hatCursor=opcion("SIMON_HAT_CURSOR");
         pauseFlyby=opcion("SIMON_PAUSE_FLYBY");
         runOnClick=opcion("SIMON_RUN_ON_CLICK");
@@ -1061,6 +1086,7 @@ static void controles(void) {
     mouseStride=0;
     if (loadingFrame()) {
         if (travelActive) endTravel();
+        clearObjects();
         releaseMouseView();
         orbit=(Orbit){0};
         sprint.pending=0;sprint.middle=1;
@@ -1075,8 +1101,9 @@ static void controles(void) {
     templeBoulder();
     DWORD pid=0;
     GetWindowThreadProcessId(GetForegroundWindow(),&pid);
-    if (travelFrame(pid==GetCurrentProcessId())) {releaseMouseView();orbit.active=0;return;}
+    if (travelFrame(pid==GetCurrentProcessId())) {clearObjects();releaseMouseView();orbit.active=0;return;}
     if (pid!=GetCurrentProcessId()) {
+        clearObjects();
         releaseMouseView();
         if (actionMenu()) dismissActions();
         orbit.active=0;
@@ -1119,6 +1146,7 @@ static void controles(void) {
     }
     if (!mundo || CAMPO(BYTE,0x6c8)) focusWheel=itemWheel=0;
     if (journalOn && journalBackend()) {
+        clearObjects();
         endDrag(0);eyePress=0;
         orbit.last=ahora;
         orbit.pan=0;
@@ -1126,6 +1154,7 @@ static void controles(void) {
         return;
     }
     if (historyRequest()) {
+        clearObjects();
         if (journalOn) requestJournal(HISTORY);
         else showHistory();
         return;
@@ -1138,6 +1167,7 @@ static void controles(void) {
     prepareSpeech();
     if (choosing) alPulsar=andando=mantener=apuntando=panel=0;
     detectar(previo);
+    if (!mundo || choosing || dispositivo!=RATON || escape || skip.fast) clearObjects();
     BYTE *cam=CAMPO(BYTE*,0x294);
     int controller=dispositivo>=XBOX && dispositivo<=GENERICO;
     mouseViewAvailable=mouseCamera && outdoorScene(juego,cam);
@@ -1170,6 +1200,7 @@ static void controles(void) {
     if (raton) {
         POINT p;
         if (GetCursorPos(&p) && ScreenToClient(*(HWND*)0x68f1c8,&p)) manejar(p,left,right);
+        updateOrder();
     }
     emitir();
     static int prevF,prevX;
@@ -1209,6 +1240,7 @@ static void controles(void) {
     drawCredits();
     if (!skip.fast) drawSpeech();
     skipStatus();
+    drawPointedObject();
     if (ayuda && compactHints && mundo && !choosing && !panel) drawGuide();
     if (ayuda && !compactHints && !choosing && !CAMPO(BYTE,0x6bd) && (mundo || (!contextOnly && (abierto || menu)))) indicadores();
     if (bookTabs && abierto) {

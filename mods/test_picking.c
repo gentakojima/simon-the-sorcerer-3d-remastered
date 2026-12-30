@@ -2,6 +2,7 @@
 #include <assert.h>
 #include <stddef.h>
 #include "recursos/plus/picking.h"
+#include "recursos/plus/object_pick.h"
 #include "recursos/plus/projection.h"
 
 static NavPicker camera(float vertical) {
@@ -86,8 +87,20 @@ int main(void) {
     assert(pickVisible(&p,ring,player,&t) && t.face && !t.object);
     panel(ring+2,91,ACTION_MESH,0);
     assert(pickVisible(&p,ring,player,&t) && t.object && closeTo(t.base.y,91));
+    int ray;
+    assert(pickRay(&p,ring,player,&t,&ray) && ray==3);
     panel(&p,88,ACTION_MESH,0);
     assert(pickVisible(&p,ring,player,&t) && t.object && closeTo(t.base.y,88));
+    assert(pickRay(&p,ring,player,&t,&ray) && ray==0);
+    /* A large door can have its interaction point near one edge. */
+    t.range=80;
+    NavPoint focus={110,88,100};
+    NavTarget goal=objectApproach(t,focus,player);
+    assert(hypotf(goal.goal.x-focus.x,goal.goal.y-focus.y)<54);
+    assert(goal.focus.x==focus.x && goal.goal.y<focus.y);
+    assert(interactionSlot(0,0,0)==-1 && interactionSlot(0,0,1)==-1);
+    assert(interactionSlot(1,0,0)==1 && interactionSlot(0,1,0)==2);
+    assert(interactionSlot(1,0,1)==0 && interactionSlot(0,1,1)==1);
     p=camera(NAN);
     assert(!p.enabled);
     beginPicking(&p,NULL,NULL);

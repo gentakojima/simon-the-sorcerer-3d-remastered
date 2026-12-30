@@ -53,7 +53,7 @@ static int paintActions(HintCache *cache,int hot) {
     shape(dc,(RECT){1,1,w-1,h-1},p*4,RGB(34,23,34),RGB(228,179,93));
     WCHAR label[3][64];
     for (int i=0;i<popup.count;i++) {
-        int id=popup.first+i;
+        int id=actionAt(&popup,i);
         localized(label[i],64,id==ACT_CROUCH && CAMPO(BYTE,0x2fc)?"Stand up":names[id]);
     }
     /* Pick one type size for every row, including the highlighted one. */
@@ -74,10 +74,10 @@ static int paintActions(HintCache *cache,int hot) {
         SelectObject(dc,oldFont);DeleteObject(font);size--;
     }
     for (int i=0;i<popup.count;i++) {
-        int id=popup.first+i,y=p+i*u;
+        int id=actionAt(&popup,i),y=p+i*u;
         if (id==hot)
             shape(dc,(RECT){p,y,w-p,y+u},2*p,RGB(107,46,34),RGB(187,121,55));
-        else if (i && id-1!=hot)
+        else if (i && actionAt(&popup,i-1)!=hot)
             fondo(dc,(RECT){2*p,y,w-2*p,y+1},RGB(99,69,55));
         actionSymbol(dc,id,p+u/2,y+u/2,u*29/100);
         RECT text={left,y,right,y+u};
