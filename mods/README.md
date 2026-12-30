@@ -246,9 +246,11 @@ the keyboard's Caps Lock state alone.
 
 Mod 061 restores the moving camera near the eye on loading a save and
 after a death at the third rebirth pad. The view looks down the corridor
-toward the doorway. Keyboard and stick directions update while this
-camera pans. Mouse rays account for the active zoom and the target
-extends through the open doorway. The eye's visibility rules are unchanged.
+toward the doorway. Mouse picking, keyboard directions and the left stick
+use the view axes the engine renders. This keeps them aligned when the
+camera pans or retains a rotation after Simon stands up or respawns.
+Clicks account for the active zoom and extend through the open doorway.
+The eye's visibility rules are unchanged.
 
 The temple boulder keeps its original fall. Mod 060 slows its roll by
 20%, increasing the full path from 8.1 to about 10 seconds. Only the

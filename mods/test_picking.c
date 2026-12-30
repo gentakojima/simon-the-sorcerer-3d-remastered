@@ -4,6 +4,7 @@
 #include "recursos/plus/picking.h"
 #include "recursos/plus/object_pick.h"
 #include "recursos/plus/projection.h"
+#include "recursos/plus/view_axes.h"
 
 static NavPicker camera(float vertical) {
     NavPicker p;
@@ -19,7 +20,31 @@ static void floorFace(NavPicker *p) {
     pickFace(p,(NavPoint){-100,0,0},(NavPoint){100,0,0},(NavPoint){0,600,0},FLOOR_MESH);
 }
 static int closeTo(float a,float b) {return fabsf(a-b)<.0001f;}
+static void eyeRoom(void) {
+    /* The same pixel of the doorway after two deaths, one with an
+       upright camera node and one after standing up from CrawlCam. */
+    const float spawn[]={-2378.83f,2000.02f,-2369.58f};
+    const float normal[]={-.67621f,.00105f,.73671f};
+    const float up[]={.73671f,-.00115f,.67621f},right[]={-.00156f,-1,0};
+    float frame[12],ray[3];
+    for (int zoom=1;zoom<=2;zoom++) {
+        assert(renderedBasis(frame,spawn,normal,up,right));
+        float lens[]={-1.5765f*zoom,1.5765f*zoom,.65992f*zoom,-.65992f*zoom};
+        screenRay(ray,frame,lens,zoom,1730.f/3440,118.f/1440);
+        float d=(-2695-frame[2])/ray[2];
+        assert(fabsf(frame[0]+d*ray[0]+1410)<5 && fabsf(frame[1]+d*ray[1]-1990)<2);
+    }
+    /* A click in front of the far column should land on the floor,
+       not on a side wall some 400 units to the west. */
+    const float eye[]={-302,1999,-2493},n[]={.17677f,.98179f,.0695f};
+    const float u[]={-.01232f,-.06841f,.99758f},r[]={-.98418f,.1772f,0};
+    assert(renderedBasis(frame,eye,n,u,r));
+    screenRay(ray,frame,(float[]){-2.692f,2.687f,1.127f,-1.125f},2,1440.f/3440,1260.f/1440);
+    float d=(-2695-frame[2])/ray[2];
+    assert(fabsf(frame[0]+d*ray[0]+282)<5 && fabsf(frame[1]+d*ray[1]-1590)<6);
+}
 int main(void) {
+    eyeRoom();
     /* The menu camera has zoom 1, but a reloaded GlidingCam has zoom 2.
        Unproject the same off-centre click through each view. */
     const float view[12]={[4]=1,[8]=1,[9]=1},lens[]={-2,2,1,-1};

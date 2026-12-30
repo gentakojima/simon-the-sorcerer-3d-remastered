@@ -29,6 +29,7 @@ static BYTE *juego;
 #define FLAG(n) CAMPO(short,0xc18 + 2*(n))
 
 #include "projection.h"
+#include "view_axes.h"
 #include "camera_peek.h"
 #include "chakara.h"
 #include "first_person.h"
@@ -49,6 +50,9 @@ static int crawlCamera(BYTE *game,BYTE *cam) {
 }
 static const float *viewBasis(BYTE *game,BYTE *cam,float *adjusted) {
     const float *world=(const float*)(cam+0xcc);
+    if (*(DWORD*)cam==0x5bb7f8 &&
+        renderedBasis(adjusted,world,(const float*)(cam+0x120),
+                      (const float*)(cam+0x138),(const float*)(cam+0x150))) return adjusted;
     if (!crawlCamera(game,cam)) return world;
     crawlBasis(adjusted,world);
     return adjusted;

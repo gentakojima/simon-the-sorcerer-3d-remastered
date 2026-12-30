@@ -129,8 +129,8 @@ static void detectar(int escapeDown) {
     }
 }
 
-/* NiCamera stores its eye, direction, up and right vectors at +CC.
-   Resolve the visible surface before considering a flat-plane fallback. */
+/* Use the rendered view to resolve the visible surface before
+   considering a flat-plane fallback. */
 #include "pathfinding.h"
 static DWORD inicio, progreso,turnTick;
 static int fastTurn;

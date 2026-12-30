@@ -3,6 +3,7 @@
 #include "recursos/plus/camera_motion.h"
 #include "recursos/plus/camera_peek.h"
 #include "recursos/plus/analog.h"
+#include "recursos/plus/view_axes.h"
 static int closeTo(float x,float y) {return fabsf(x-y)<.0001f;}
 static void analogStick(void) {
     assert(!analogEngaged(5600,5600,0) && analogEngaged(5700,5700,0));
@@ -54,7 +55,36 @@ static void analogStick(void) {
         assert(gaitStart(&g,base+80,start,GAIT_OTHER,.4f)==old);
     }
 }
+static void eyeDirection(void) {
+    /* After standing behind the column, the camera node's last column
+       points almost straight up. The actual screen right points west. */
+    const float node[]={-302,1999,-2493, -.17677f,-.98179f,-.0695f,
+                        .98417f,-.17725f,.00072f, -.01302f,-.06829f,.99758f};
+    const float normal[]={.17677f,.98179f,.0695f};
+    const float up[]={-.01232f,-.06841f,.99758f},right[]={-.98418f,.1772f,0};
+    const float back[]={-.67621f,.00105f,.73671f};
+    const float rise[]={.73671f,-.00115f,.67621f},across[]={-.00156f,-1,0};
+    float basis[12],x,y;
+    for (int device=MOVE_KEYS;device<=MOVE_DPAD;device++) {
+        CameraMotion m={.followPan=1};
+        assert(renderedBasis(basis,node,normal,up,right));
+        assert(cameraVector(&m,basis,100,5,device,0,1,&x,&y));
+        assert(x<-.17f && y<-.98f);
+        /* Rebirth reuses GlidingCam. A held input must follow the
+           corridor, even when the previous view was rolled. */
+        assert(renderedBasis(basis,node,back,rise,across));
+        assert(cameraVector(&m,basis,116,5,device,0,1,&x,&y));
+        assert(x>.999f && fabsf(y)<.002f);
+        assert(cameraVector(&m,basis,133,5,device,1,0,&x,&y));
+        assert(fabsf(x)<.002f && y<-.999f);
+    }
+    assert(!renderedBasis(basis,node,normal,up,up));
+    assert(!renderedBasis(basis,node,normal,up,(float[]){NAN,0,0}));
+    assert(!renderedBasis(basis,node,normal,(float[]){0,0,0},right));
+}
+
 int main(void) {
+    eyeDirection();
     analogStick();
     float front[12]={[4]=1,[8]=1,[9]=1},back[12]={[4]=-1,[8]=1,[9]=-1};
     float overhead[12]={[5]=-1,[6]=-1,[10]=1};
