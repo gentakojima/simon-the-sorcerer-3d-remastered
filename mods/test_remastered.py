@@ -1,4 +1,4 @@
-"""Isolated round-trip and binary compatibility tests for mods 008–091."""
+"""Isolated round-trip and binary compatibility tests for mods 008–092."""
 from pathlib import Path
 import hashlib
 import json
@@ -562,7 +562,7 @@ class Standalone(unittest.TestCase):
         cfg=plus.validar_opciones({"journal":True,"camera_controls":False})
         self.assertFalse(cfg["camera_controls"])
         features=("free_camera","analog_movement","fast_booths","wall_slide","smooth_routes",
-                  "mouse_camera","object_actions")
+                  "mouse_camera","object_actions","mouse_look")
         self.assertTrue(all(cfg[k] for k in features))
         cfg=plus.validar_opciones({"journal":True,**dict.fromkeys(features,False)})
         self.assertFalse(any(cfg[k] for k in features))

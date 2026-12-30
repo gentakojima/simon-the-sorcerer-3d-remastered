@@ -15,7 +15,8 @@ static int wallSlide;
 static Orbit orbit;
 /* 090. The manual view lasts beyond button-up, including while Simon
    follows a route. Fixed and scripted shots still own their transforms. */
-static struct { int held,moved,manual,x,y,originX,originY; } drag;
+static struct { int held,moved,manual,x,y,originX,originY,hand;DWORD since; } drag;
+static struct { int active,primed,x,y,originX,originY,exitPending; } sight;
 static int mouseViewAvailable,eyePress;
 static StickGait gait;
 static int analogMovement;
@@ -169,7 +170,9 @@ static void startWalking(float *p,int correr) {
 static void caminar(int x,int y,int correr) {
     BYTE *cam=CAMPO(BYTE*,0x294), *simon=CAMPO(BYTE*,0x59c);
     if (!cam || !simon || !mundo) return;
-    float *c=(float*)(cam+0xcc), *fr=(float*)(cam+0x160), *p=(float*)(simon+0x30);
+    float basis[12];
+    const float *c=viewBasis(juego,cam,basis),*fr=(float*)(cam+0x160);
+    float *p=(float*)(simon+0x30);
     float dir[3];
     screenRay(dir,c,fr,*(float*)(cam+0xc0),(float)x/ancho,(float)y/alto);
     route.attempts=route.turning=0;route.zone=FLAG(512);
@@ -712,7 +715,8 @@ static void WINAPI controllerMovement(BYTE *keys,BYTE *game,BYTE *walk) {
     DWORD now=GetTickCount(),elapsed=motion.device?now-motion.last:16;
     if (elapsed>150 || motion.device!=mode || motion.zone!=FLAG(512)) previous=(WallGlide){0};
     float dx,dy;
-    const float *basis=(const float*)(cam+0xcc);
+    float adjusted[12];
+    const float *basis=viewBasis(game,cam,adjusted);
     float manual[12]={0};
     if (orbit.active && outdoorCamera(game,cam)) {
         manual[9]=cosf(orbit.yaw);manual[10]=-sinf(orbit.yaw);
@@ -774,23 +778,35 @@ static void endDrag(int restore) {
     if (restore && drag.moved && warpGamePointer(drag.originX,drag.originY)) {
         px=drag.originX;py=drag.originY;
     }
-    drag.held=drag.moved=0;
+    drag.held=drag.moved=drag.hand=0;
 }
+#include "mouse_look.h"
 static void releaseMouseView(void) {
     endDrag(0);
+    endSight(0);
+    crawlPitch=0;
     drag.manual=mouseViewAvailable=eyePress=0;
 }
 static void moveMouseView(void) {
     int dx=px-drag.x,dy=py-drag.y;
     if (!drag.moved && abs(dx)+abs(dy)<max(3,alto/320)) return;
-    if (!drag.manual) {
-        BYTE *cam=CAMPO(BYTE*,0x294);
+    drag.hand=0;
+    BYTE *cam=CAMPO(BYTE*,0x294);
+    int crawl=crawlCamera(juego,cam);
+    if (!crawl && !drag.manual) {
         orbitTurn(&orbit,(float*)(cam+0xcc),0,0,ahora);
         if (!orbit.active) {endDrag(0);return;}
         drag.manual=1;
     }
     drag.moved=1;
-    orbitDrag(&orbit,dx,dy,alto);
+    if (crawl) {
+        /* Here Simon's body is the camera mount. A previous click must
+           not steer him back while the player turns to look elsewhere. */
+        cancelOrder();
+        andando=mantener=0;
+        turnPlayer(juego,-3.141592654f*dx/alto);
+        crawlPitch=crawlTilt(crawlPitch,dy,alto);
+    } else orbitDrag(&orbit,dx,dy,alto);
     drag.x=px;drag.y=py;
     /* Recenter only at an edge. A turn is unlimited even in a window,
        and releasing the button returns the cursor to its original spot. */
@@ -811,6 +827,10 @@ static void manejar(POINT pt,SHORT left,SHORT right,TitleInput title) {
     if ((px!=xViejo || py!=yViejo || pulsado || dere || sprintClick) && pt.x>=0 && pt.y>=0 &&
         pt.x<ancho && pt.y<alto && xViejo>=0) dispositivo=RATON;
     if (!pulsado) *(BYTE*)0x67c4ed=0;
+    if (mouseLook && viewMouse(pt)) {
+        doble=alPulsar=andando=panel=mantener=seleccion=focusWheel=eyePress=0;
+        return;
+    }
     if (mundo && !choosing && inChakaraMode(juego)) {
         clearObjects();
         /* Don't start a route, examine the old target or reopen Actions
@@ -831,9 +851,17 @@ static void manejar(POINT pt,SHORT left,SHORT right,TitleInput title) {
     }
     aimEdges=0;
     if (drag.held) {
+        if (abs(px-drag.originX)+abs(py-drag.originY)>=max(3,alto/320)) drag.hand=0;
         if (mouseViewAvailable) moveMouseView();
-        if (!dere || !mouseViewAvailable) endDrag(mouseViewAvailable);
+        int use=!dere && handTap(drag.hand,hitQuad(HUD_HAND,px,py),drag.moved,ahora-drag.since);
+        if (!dere || (!mouseViewAvailable && !drag.hand)) endDrag(mouseViewAvailable);
         hudHover=focusCount=focusWheel=itemWheel=0;
+        if (use && mundo && playableScene() && usableItem() && !pulsado) {
+            clearObjects();
+            andando=mantener=0;
+            pulsar(VK_LMENU);
+            return;
+        }
         if (andando) avanzar();
         return;
     }
@@ -879,14 +907,17 @@ static void manejar(POINT pt,SHORT left,SHORT right,TitleInput title) {
         alPulsar=eyePress=0;
         if (!mouseCamera && !panel) pressedObject.verbs=0;
         if (panel || apuntando) {dismissActions();apuntando=0;}
-        else if (compactActions && hudHover==HUD_HAND && usableItem()) {
+        else if (!mouseCamera && compactActions && hudHover==HUD_HAND && usableItem()) {
             andando=mantener=0;
             pulsar(VK_LMENU);
         }
         else if (mouseCamera) {
-            if (mouseViewAvailable && !hudHover && !pulsado && pt.x>=0 && pt.y>=0 &&
+            int hand=compactActions && hudHover==HUD_HAND && usableItem();
+            if ((mouseViewAvailable || hand) && !pulsado && pt.x>=0 && pt.y>=0 &&
                 pt.x<ancho && pt.y<alto) {
                 drag.held=1;
+                drag.hand=hand;
+                drag.since=ahora;
                 drag.x=drag.originX=px;
                 drag.y=drag.originY=py;
             }
@@ -1162,6 +1193,7 @@ static void controles(void) {
     if (!mundo || CAMPO(BYTE,0x6c8)) focusWheel=itemWheel=0;
     if (journalOn && journalBackend()) {
         clearObjects();
+        endSight(0);
         endDrag(0);eyePress=0;
         orbit.last=ahora;
         orbit.pan=0;
@@ -1185,12 +1217,16 @@ static void controles(void) {
     if (!mundo || choosing || dispositivo!=RATON || escape || skip.fast) clearObjects();
     BYTE *cam=CAMPO(BYTE*,0x294);
     int controller=dispositivo>=XBOX && dispositivo<=GENERICO;
-    mouseViewAvailable=mouseCamera && outdoorScene(juego,cam);
-    if (!mouseViewAvailable || controller) {
-        endDrag(0);
+    int crouched=crawlCamera(juego,cam) && mundo && !choosing && !apuntando && playableScene() &&
+                 !inChakaraMode(juego) && !(GetAsyncKeyState(VK_TAB)&0x8000);
+    if (!CAMPO(BYTE,0x2fc)) crawlPitch=0;
+    mouseViewAvailable=mouseCamera && (crouched || outdoorScene(juego,cam));
+    if (!mouseViewAvailable || controller || crouched) {
+        if (controller || (!crouched && (!drag.hand || !mundo || !playableScene() || choosing || panel)))
+            endDrag(0);
         drag.manual=0;
     }
-    if (mouseViewAvailable && dispositivo==RATON && orbit.active) drag.manual=1;
+    if (!crouched && mouseViewAvailable && dispositivo==RATON && orbit.active) drag.manual=1;
     if (drag.manual)
         orbitTurn(&orbit,(float*)(cam+0xcc),0,0,ahora);
     else if (controller && outdoorCamera(juego,cam))
@@ -1266,7 +1302,8 @@ static void controles(void) {
         drawTabs(0,hover);
     }
     if (panel) dibujarPanel();
-    if (dispositivo==RATON && !drag.moved && (panel || (abierto && bookTabs) || (!abierto && (!contextOnly || mundo || choosing ||
+    if (dispositivo==RATON && !drag.moved && !sight.active && !(mouseLook && (apuntando || inChakaraMode(juego))) &&
+        (panel || (abierto && bookTabs) || (!abierto && (!contextOnly || mundo || choosing ||
         (menu && !libro && !CAMPO(BYTE,0x6bd) && CAMPO(BYTE,0x6ed)))))) {
         litHat=!panel && previewObject()!=NULL;
         puntero();

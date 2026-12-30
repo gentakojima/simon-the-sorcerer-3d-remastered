@@ -91,7 +91,7 @@ The gameplay clips below were recorded at 1280 × 720 (16∶9). Each comparison 
 - **Wall sliding** helps keyboard and controller players keep moving along walls and railings. In camera-relative mode Simon resumes the direction you are holding once the way is clear. On a head-on approach he brakes before impact.
 - **Sprint** is available with every input method. Use Caps Lock on a keyboard, middle-click a destination with the mouse or press the left stick on a controller.
 - **On-screen prompts** follow the device you last used. They disappear during conversations and scripted scenes.
-- **Chakara aiming** keeps Simon's hand and the Chakara in view while you line up a shot. After each throw, his hand comes back into view so you can aim again.
+- **Chakara aiming** keeps Simon's hand and the Chakara in view while you line up a shot. Move the mouse to aim and click to throw. His hand comes back into view so you can aim again. Right-click to leave aiming mode, even during a throw.
 
 ![Simon holds the Chakara in view, aims, throws it and gets ready for another shot](mods/previews/chakara.gif)
 
@@ -111,8 +111,9 @@ Mouse controls still need work, especially in tight spaces and around doorways.
 - **Click to interact** sends Simon to the object, turns him towards it and performs its action. If it can only be examined, he examines it. Click elsewhere to change your mind.
 - **Wall targeting** takes the camera angle and zoom into account. Click a wall to approach the floor beneath it.
 - **Mouse camera** lets you hold the right button and drag to look around the temple grounds and the open world. Release to keep that view. You can turn the camera while Simon follows a route.
+- **First-person view** hides the pointer and follows the mouse as you look around or aim the Chakara. When crouching, drag with the right button to turn and look up or down. Release to point and click from that angle.
 - **Contextual actions** appear when you hold the left button over a target. If Simon is already looking at an object, you can also hold elsewhere to interact with it. When neither of you has a target, a long press does nothing.
-- **HUD shortcuts** let you examine Simon's nearby target from the eye or open Inventory from the hand. Turn the wheel over either frame to cycle through available targets or items.
+- **HUD shortcuts** let you examine Simon's nearby target from the eye or open Inventory from the hand. A quick right-click on the hand uses the selected item. You can start a camera drag over the hand without using it. Turn the wheel over either frame to cycle through available targets or items.
 
 ### Controller support · Experimental
 
@@ -232,9 +233,9 @@ No fix for the game's final puzzle has been implemented yet.
 | Sprint | Caps Lock | Middle-click the destination or press the left stick (L3 / LS) to toggle |
 | Interact | Enter, X or Alt | Click an object for its default action. Hold the left button to choose an action. |
 | Orbit outdoors | — | Drag with the right mouse button or move the right stick in camera-relative mode |
-| Look in first person | Hold Tab | Hold the left mouse button over the eye and choose Look or hold LT / L2 |
-| Crouch or stand up | Z | Hold the left mouse button over the eye, or press the right stick (R3 / RS) |
-| Throw the Chakara | Alt to aim, arrows, Enter | Use it, move the pointer to the edges to aim, click to throw and right-click to finish |
+| Look in first person | Hold Tab | Hold the left mouse button over the eye and choose Look. Move the mouse to look around and click to finish. On a controller, hold LT / L2. |
+| Crouch or stand up | Z | Hold the left mouse button over the eye and choose Crouch. Hold again to stand. On a controller, press the right stick (R3 / RS). |
+| Throw the Chakara | Alt to aim, arrows, Enter | Right-click the equipped Chakara in the hand frame, move the mouse to aim, click to throw and right-click to finish |
 | Inventory | Space | Click the hand frame or press the top face button |
 | Change item | C or Shift+C | Scroll over the hand frame or press LB or RB |
 | Save, load or quit | Esc | Open the book's Saves tab or press Start on a controller |

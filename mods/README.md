@@ -191,7 +191,7 @@ The gold diamond shows the current selection. The original flyby keeps playing.
 | Examine | X | Click an examine-only object, choose Examine or click the eye for Simon's nearby target | Left face button |
 | Use | Alt | Use in the panel or right-click the hand frame | Right face button |
 | Cycle items | Shift+C or C | Scroll over the hand frame | LB or RB |
-| Look around | Tab and arrows | Hold the left button over the eye, choose Look, move the pointer and click to finish | Hold LT or L2 and move a stick |
+| Look around | Tab and arrows | Hold the left button over the eye, choose Look, move the mouse and click to finish | Hold LT or L2 and move a stick |
 | Crouch or stand up | Z | Hold the left button over the eye, then choose Crouch. Hold again to stand | Press the right stick (R3 / RS) |
 | Inventory | Space | Click the hand frame | Top face button |
 | Saved games | Esc | Open Inventory and select Saves | Start or Options |
@@ -277,6 +277,11 @@ orbit Simon. The cursor returns to the start of the drag on release. The
 camera stays where you leave it and can move during a walk. This works
 with either movement setting. Fixed cameras and cutscenes keep their framing.
 
+While crouching, drag with the right button to turn Simon and look up or
+down. Release to click the ground or an object from the new angle. In
+first person the cursor disappears and the view follows the mouse directly.
+Click to finish looking, or release Tab if you used the keyboard to enter.
+
 Point at an active object to light up the hat and show its icon directly
 in the eye frame. The frame clears when the pointer leaves the object.
 Keyboard and controller input restore Simon's own focus icons. Click to
@@ -335,9 +340,12 @@ normal gameplay keep their own timing. Scene skipping is blocked during
 the phone sequence, even if you hold the action button. To restore the
 longer sequences, run `python3 -B mods/remastered.py 084 revert`.
 
-Use the Chakara to enter aiming mode. Move the pointer near a screen edge
-to aim, click to throw and right-click to leave. Arrow keys, Enter and Alt
-work as before. The hand uses the game's own 3D model and follows the head
+With the Chakara equipped, give the hand frame a quick right-click to
+start aiming. A hold or camera drag over the hand leaves the item alone.
+Move the mouse to aim, click to throw and right-click to leave. During a
+throw, a right-click queues the exit until the animation finishes. The
+pointer returns to its original position. Arrow keys, Enter and Alt work
+as before. The hand uses the game's own 3D model and follows the head
 camera. The native throw still controls timing, range and collisions.
 
 ### Conversations and cutscenes
@@ -526,6 +534,7 @@ Use the in-game book for preferences on both platforms.
 | 089 | Reworks the archways, the warrior's stone circle and the suspension bridge pillars in the opening flyby. |
 | 090 | Adds right-button camera control outdoors and reserves the action list for a long left press. Uses 014. |
 | 091 | Previews active objects under the cursor and lets Simon walk up to perform the chosen action. Uses 014, 023, 035 and 081. |
+| 092 | Adds relative mouse aiming in first person and lets you turn and look around while crouching. Uses 014 and 090. |
 
 To prepare without launching, run `./steam.sh --install-only` for Steam or
 `./gog.sh "/path/to/game" --install-only` for GOG. The Windows equivalents

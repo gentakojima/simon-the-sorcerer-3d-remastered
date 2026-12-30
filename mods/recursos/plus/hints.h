@@ -14,7 +14,6 @@ static const Hint padHelp[]={
 static const Hint eyeHelp[]={{"Click","Examine",0},{"Wheel","Switch target",0}};
 static const Hint handHelp[]={{"Click","Inventory",0}};
 static const Hint itemHelp[]={{"Click","Inventory",0},{"Wheel","Items",0},{"Right click","Use",0}};
-static const Hint aimMouse[]={{"Edges","Aim",0},{"Click","Throw",0},{"Right click","Back",0}};
 static const Hint aimKeys[]={{"Arrows","Aim",0},{"Enter","Throw",0},{"Alt","Back",0}};
 static const Hint aimPad[]={{"A","Throw",1},{"B","Back",3}};
 typedef struct { int code,w,h;DWORD *pixels; } HintCache;
@@ -95,9 +94,10 @@ static int buildGuide(int code,int limit) {
         mouseHelp[1]=mouseHelp[2];rows=2;
         if (mouseViewAvailable) mouseHelp[rows++]=(Hint){"Right drag","Camera",0};
     }
-    Hint look={"Click","Stop looking",0};
-    const Hint *items=keyboard?keysHelp:mouse?(apuntando?&look:mouseHelp):padHelp;
-    int count=keyboard?10+sprintEnabled:mouse?(apuntando?1:rows):9+sprintEnabled;
+    Hint aimMouse[]={{mouseLook?"Mouse":"Edges","Aim",0},{"Click","Throw",0},{"Right click","Back",0}};
+    Hint look[]={{"Click","Stop looking",0},{"Mouse","Look",0}};
+    const Hint *items=keyboard?keysHelp:mouse?(apuntando?look:mouseHelp):padHelp;
+    int count=keyboard?10+sprintEnabled:mouse?(apuntando?1+mouseLook:rows):9+sprintEnabled;
     if (mouse && hudHover==HUD_HAND) {items=handHelp;count=1;}
     else if (mouse && hudHover) {items=eyeHelp;count=focusCount;}
     if (compactActions && mouse && hudHover==HUD_HAND) {
@@ -106,6 +106,7 @@ static int buildGuide(int code,int limit) {
         items=focusCount?viewHelp:viewHelp+1;count=focusCount+1;
         if (CAMPO(BYTE,0x2fc)) {items=crawlHelp;count=1;}
     }
+    if (mouse && sight.active && !apuntando) {items=look+1;count=1;}
     if (inChakaraMode(juego)) {
         items=keyboard?aimKeys:mouse?aimMouse:aimPad;
         count=items==aimPad?2:3;
@@ -202,6 +203,7 @@ static void drawGuide(void) {
     int margin=max(5,alto/80),code=dispositivo+8*apuntando+16*hudHover+128*focusCount+512*runOnClick;
     if (inChakaraMode(juego)) code+=2048;
     if (mouseViewAvailable) code+=16384;
+    if (sight.active) code+=262144;
     code+=32768*pointerVerb;
     if (compactActions && hudHover) code+=4096*usableItem()+8192*!!CAMPO(BYTE,0x2fc);
     if (sprintEnabled) code+=1024*(dispositivo==TECLADO?(GetKeyState(VK_CAPITAL)&1):

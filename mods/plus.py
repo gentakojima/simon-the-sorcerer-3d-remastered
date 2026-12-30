@@ -480,7 +480,7 @@ def variante(original, medida, opciones, cargar):
         chapter_progress(exe)
     if (opciones.get("camera_clip") or opciones.get("camera_peek")
             or opciones.get("free_camera") or opciones.get("mouse_camera")
-            or opciones.get("chakara")) and opciones["adaptador"]:
+            or opciones.get("mouse_look") or opciones.get("chakara")) and opciones["adaptador"]:
         camera_clipping(exe)
     if opciones.get("travel_map") and opciones["adaptador"]:
         travel_input(exe)
@@ -1242,7 +1242,7 @@ def preparar(juego, medida, opciones):
             or opciones.get("slower_boulder") or opciones.get("eye_camera")
             or opciones.get("camera_clip") or opciones.get("camera_peek")
             or opciones.get("free_camera") or opciones.get("mouse_camera") or opciones.get("analog_movement")
-            or opciones.get("fast_booths") or opciones.get("wall_slide")):
+            or opciones.get("fast_booths") or opciones.get("wall_slide") or opciones.get("mouse_look")):
         opciones["adaptador"] = True
     exe = variante(original, medida, opciones, custom_data)
     archivo = juego / "SimonMod.txt"
@@ -1370,7 +1370,7 @@ CLAVES = {8: "hd", 9: "completa", 10: "guia", 11: "salir", 12: "partidas",
           79: "sprint", 80: "chakara", 81: "compact_actions", 82: "free_camera",
           83: "analog_movement", 84: "fast_booths", 85: "wall_slide", 86: "contest_poster",
           87: "smooth_routes", 88: "temple_interiors", 89: "flyby_arches",
-          90: "mouse_camera", 91: "object_actions"}
+          90: "mouse_camera", 91: "object_actions", 92: "mouse_look"}
 INICIAL = {**dict.fromkeys(CLAVES.values(), False), "resolucion": "1280x720",
            "perfil": "auto", "silencio": False, "mando": True, "fps": False, "fps_limit": 60,
            "subtitle_size": "large", "subtitle_background": "dark", "hd_textures": True}
@@ -1604,7 +1604,8 @@ def lanzar(juego, original, prueba=False):
                   "tree_stairs", "judas_hut", "camera_peek", "chapter_cards", "way_signs", "village_huts",
                   "ravine_rock", "depth_buffer", "travel_map", "sprint", "chakara", "compact_actions",
                   "free_camera", "analog_movement", "fast_booths", "wall_slide", "contest_poster",
-                  "smooth_routes", "temple_interiors", "flyby_arches", "mouse_camera", "object_actions"):
+                  "smooth_routes", "temple_interiors", "flyby_arches", "mouse_camera", "object_actions",
+                  "mouse_look"):
         os.environ["SIMON_"+clave.upper()] = str(int(active[clave]))
     os.environ["SIMON_CHAMBER_ES"] = str(int(active["chamber_es"] and language(juego)=="es"))
     os.environ["SIMON_LOAD_SILENCE"] = str(int(cfg["load_silence"] and cfg["silencio"]))

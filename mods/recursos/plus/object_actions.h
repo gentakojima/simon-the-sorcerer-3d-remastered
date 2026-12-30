@@ -56,7 +56,9 @@ static void objectGeometry(SceneGeometry *scene,BYTE *node) {
 static int traceObject(int x,int y,PointedObject *object) {
     BYTE *cam=CAMPO(BYTE*,0x294),*simon=CAMPO(BYTE*,0x59c);
     if (!cam || !simon || !ancho || !alto) return 0;
-    float *c=(float*)(cam+0xcc),*fr=(float*)(cam+0x160),zoom=*(float*)(cam+0xc0);
+    float basis[12];
+    const float *c=viewBasis(juego,cam,basis),*fr=(float*)(cam+0x160);
+    float zoom=*(float*)(cam+0xc0);
     float dir[3];
     screenRay(dir,c,fr,zoom,(x+.5f)/ancho,(y+.5f)/alto);
     ObjectTrace batch={.count=1+PICK_EXTRA};

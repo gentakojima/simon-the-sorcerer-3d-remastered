@@ -2,6 +2,7 @@
 #include <assert.h>
 #include <stddef.h>
 #include "recursos/plus/orbit.h"
+#include "recursos/plus/first_person.h"
 
 static int near(float a,float b) {return fabsf(a-b)<.002f;}
 static int clear(OrbitFan *fan) {(void)fan;return 1;}
@@ -109,9 +110,49 @@ static void mouse(void) {
     orbitDrag(&c,33,66,720);
     assert(!c.active && !c.yaw && !c.pitch);
 }
+static void firstPerson(void) {
+    float a[6]={0,0,1.374f,1.374f,1.374f,1.374f};
+    float b[6]={0,0,.7f,.5f,.9f,.8f};
+    assert(!headTurn(a,0,0,720) && !headTurn(a,10,10,0));
+    assert(headTurn(a,100,-70,720));
+    assert(near(a[0],.19444f) && near(a[1],.27778f));
+    for (int i=0;i<15;i++) assert(headTurn(b,10,-7,1080));
+    assert(near(a[0],b[0]) && near(a[1],b[1]));
+    assert(headTurn(b,2000,-2000,720) && near(b[0],.7f) && near(b[1],.8f));
+    assert(!headTurn(b,1,-1,720));
+    assert(headTurn(b,-2000,2000,720) && near(b[0],-.5f) && near(b[1],-.9f));
+    assert(headTurn(b,36,-36,720) && near(b[0],-.4f) && near(b[1],-.8f));
+    b[4]=NAN;
+    assert(!headTurn(b,36,36,720));
+    b[4]=-1;
+    assert(!headTurn(b,36,36,720));
+    assert(handTap(1,1,0,300) && !handTap(1,1,0,301));
+    assert(!handTap(0,1,0,42) && !handTap(1,0,0,42) && !handTap(1,1,1,42));
+}
+static void crouching(void) {
+    float world[12]={42,-3,20, 0,-1,0, 1,0,0, 0,0,1},basis[12];
+    crawlBasis(basis,world);
+    assert(basis[0]==42 && basis[1]==-3 && basis[2]==20);
+    assert(basis[4]==-1 && basis[8]==1 && basis[9]==-1);
+    float tilt=crawlTilt(0,80,720);
+    assert(near(tilt,-.22222f) && near(tilt,crawlTilt(0,160,1440)));
+    assert(near(crawlTilt(tilt,-80,720),0));
+    assert(near(crawlTilt(tilt,-720,720),1.12f) && near(crawlTilt(tilt,720,720),-1.12f));
+    float transform[9]={0,1,0, -1,0,0, 0,0,1};
+    tiltCrawlCamera(transform,tilt);
+    /* Camera refresh writes the columns of the node into three vectors. */
+    for (int i=0;i<3;i++) for (int j=0;j<3;j++)
+        world[3+3*i+j]=transform[i+j*3];
+    crawlBasis(basis,world);
+    assert(near(basis[4],-cosf(tilt)) && near(basis[5],sinf(tilt)));
+    assert(near(basis[7],sinf(tilt)) && near(basis[8],cosf(tilt)));
+    assert(basis[9]==-1 && !basis[10] && !basis[11]);
+}
 int main(void) {
     rotation();
     mouse();
+    firstPerson();
+    crouching();
     collision();
     return 0;
 }

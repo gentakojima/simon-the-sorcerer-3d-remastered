@@ -31,6 +31,7 @@ static BYTE *juego;
 #include "projection.h"
 #include "camera_peek.h"
 #include "chakara.h"
+#include "first_person.h"
 
 /* 062. Fixed cameras can leave the culling planes at 4:3 indefinitely.
    Update the linked world transform just as the game's Frustum command
@@ -41,7 +42,17 @@ static BYTE *peekView;
 static float restView[12],displayedView[12];
 static int canPeek(BYTE *game,BYTE *cam);
 static int placeOutdoorView(BYTE *game,BYTE *cam,float *transform);
-static int freeCamera,mouseCamera;
+static int freeCamera,mouseCamera,mouseLook;
+static float crawlPitch;
+static int crawlCamera(BYTE *game,BYTE *cam) {
+    return mouseLook && game && cam && game[0x2fc] && cam==*(BYTE**)(game+0x4f0);
+}
+static const float *viewBasis(BYTE *game,BYTE *cam,float *adjusted) {
+    const float *world=(const float*)(cam+0xcc);
+    if (!crawlCamera(game,cam)) return world;
+    crawlBasis(adjusted,world);
+    return adjusted;
+}
 static void refreshView(BYTE *cam) {
     if (*(DWORD*)cam==0x5bb7f8 && *(int*)(cam+0x20)>0) {
         void (__attribute__((thiscall)) *refresh)(BYTE*)=(void*)0x4ac240;
@@ -59,10 +70,12 @@ static void WINAPI beforeCamera(BYTE *cam) {
     if (viewport[0]!=0 || viewport[1]!=1 || viewport[2]!=1 || viewport[3]!=0) return;
     if (cameraClip) fitWorldCamera(cam);
     if (chakaraEnabled) readyChakara(game,cam);
-    if (!peekView && (freeCamera || mouseCamera || peek.x || peek.y)) {
+    if (!peekView && (freeCamera || mouseCamera || crawlPitch || peek.x || peek.y)) {
         float *transform=(float*)(cam+0x30);
         memcpy(restView,transform,sizeof restView);
-        if (placeOutdoorView(game,cam,transform) ||
+        int tilt=crawlPitch && crawlCamera(game,cam) && !game[0x6c9];
+        if (tilt) tiltCrawlCamera(transform+3,crawlPitch);
+        if (tilt || placeOutdoorView(game,cam,transform) ||
             ((peek.x || peek.y) && canPeek(game,cam) && rotateView(&peek,transform+3))) {
             peekView=cam;
             memcpy(displayedView,transform,sizeof displayedView);
@@ -72,8 +85,8 @@ static void WINAPI beforeCamera(BYTE *cam) {
 }
 static void restoreView(void) {
     /* A camera cut may replace the entire scene. Only touch the same
-       live shoulder camera, and never undo a new scripted transform. */
-    if (peekView && juego && CAMPO(BYTE*,0x4ec)==peekView &&
+       live camera and never undo a new scripted transform. */
+    if (peekView && juego && (CAMPO(BYTE*,0x4ec)==peekView || CAMPO(BYTE*,0x4f0)==peekView) &&
         !memcmp(peekView+0x30,displayedView,sizeof displayedView)) {
         memcpy(peekView+0x30,restView,sizeof restView);
         refreshView(peekView);
@@ -259,7 +272,8 @@ HRESULT WINAPI SimonCreate(GUID *id,IDirectDraw **r,IUnknown *u) {
         selectTempleModel();
         deepBuffer=opcion("SIMON_DEPTH_BUFFER");
         if ((opcion("SIMON_CAMERA_CLIP") || opcion("SIMON_CAMERA_PEEK") ||
-             opcion("SIMON_FREE_CAMERA") || opcion("SIMON_MOUSE_CAMERA") || opcion("SIMON_CHAKARA"))
+             opcion("SIMON_FREE_CAMERA") || opcion("SIMON_MOUSE_CAMERA") ||
+             opcion("SIMON_MOUSE_LOOK") || opcion("SIMON_CHAKARA"))
             && *(BYTE*)0x4a691f==0xe8 &&
             *(int*)0x4a6920==0x5b9e38-0x4a6924 &&
             !memcmp((void*)0x5b9e38,"\x60\xa1\x74\x04\x69\x00",6)) {
@@ -267,6 +281,7 @@ HRESULT WINAPI SimonCreate(GUID *id,IDirectDraw **r,IUnknown *u) {
             peekEnabled=opcion("SIMON_CAMERA_PEEK");
             freeCamera=opcion("SIMON_FREE_CAMERA");
             mouseCamera=opcion("SIMON_MOUSE_CAMERA") && opcion("SIMON_RATON");
+            mouseLook=opcion("SIMON_MOUSE_LOOK") && opcion("SIMON_RATON");
             chakaraEnabled=opcion("SIMON_CHAKARA");
             *(void (WINAPI **)(BYTE*))0x690474=beforeCamera;
         }
