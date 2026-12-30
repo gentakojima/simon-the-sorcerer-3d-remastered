@@ -1,0 +1,275 @@
+/* Simon the Sorcerer 3D Remastered · DirectDraw 4 y cámara de NetImmerse.
+   Para los ejecutables de GOG y Steam verificados por plus.py, base 0x400000. */
+#define COBJMACROS
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <ddraw.h>
+#include <d3d.h>
+#include <wincodec.h>
+#include <xinput.h>
+#include <stdio.h>
+#include <math.h>
+
+typedef IDirectDrawSurface4 Surf;
+/* D7VK añade métodos de C++ tras los públicos de COM. Conservar también
+   el prefijo y las entradas adicionales, sin escribir en la tabla de D7VK. */
+#define TABLA(tipo, nombre) static struct {void *antes[2]; tipo##Vtbl v; void *extra[64];} nombre
+#define COPIAR(tabla, objeto) memcpy(&(tabla), ((void**)(objeto)->lpVtbl)-2, sizeof(tabla))
+TABLA(IDirectDraw, inicial);
+TABLA(IDirectDraw4, pantalla);
+TABLA(IDirectDrawSurface4, superficie);
+static IDirectDrawVtbl dd;
+static IDirectDraw4Vtbl dd4;
+static IDirectDrawSurface4Vtbl ss;
+static IDirectDraw4 *driver;
+static Surf *back, *copia, *primaria;
+static int ancho, alto, baseX, baseY, libro;
+static BYTE *juego;
+#define CAMPO(tipo, desp) (*(tipo*)(juego + (desp)))
+#define FLAG(n) CAMPO(short,0xc18 + 2*(n))
+
+#include "projection.h"
+#include "camera_peek.h"
+#include "chakara.h"
+
+/* 062. Fixed cameras can leave the culling planes at 4:3 indefinitely.
+   Update the linked world transform just as the game's Frustum command
+   does, once per change and before the first view is submitted. */
+static int cameraClip,peekEnabled;
+static CameraPeek peek;
+static BYTE *peekView;
+static float restView[9],displayedView[9];
+static int canPeek(BYTE *game,BYTE *cam);
+static void refreshView(BYTE *cam) {
+    if (*(DWORD*)cam==0x5bb7f8 && *(int*)(cam+0x20)>0) {
+        void (__attribute__((thiscall)) *refresh)(BYTE*)=(void*)0x4ac240;
+        refresh(cam);
+    }
+}
+static void fitWorldCamera(BYTE *cam) {
+    if (fitCamera((float*)(cam+0x160),ancho,alto) && cameraClip) refreshView(cam);
+}
+static void WINAPI beforeCamera(BYTE *cam) {
+    BYTE *game=*(BYTE**)0x68f1c4;
+    if (!game || !cam || *(BYTE**)(game+0x294)!=cam || *(DWORD*)cam!=0x5bb7f8 ||
+        !baseY || libro || *(game+0x6c8)) return;
+    const float *viewport=(const float*)(cam+0x178);
+    if (viewport[0]!=0 || viewport[1]!=1 || viewport[2]!=1 || viewport[3]!=0) return;
+    if (cameraClip) fitWorldCamera(cam);
+    if (chakaraEnabled) readyChakara(game,cam);
+    if (!peekView && (peek.x || peek.y) && canPeek(game,cam)) {
+        float *rotation=(float*)(cam+0x3c);
+        memcpy(restView,rotation,sizeof restView);
+        if (rotateView(&peek,rotation)) {
+            peekView=cam;
+            memcpy(displayedView,rotation,sizeof displayedView);
+            refreshView(cam);
+        }
+    }
+}
+static void restoreView(void) {
+    /* A camera cut may replace the entire scene. Only touch the same
+       live shoulder camera, and never undo a new scripted rotation. */
+    if (peekView && juego && CAMPO(BYTE*,0x4ec)==peekView &&
+        !memcmp(peekView+0x3c,displayedView,sizeof displayedView)) {
+        memcpy(peekView+0x3c,restView,sizeof restView);
+        refreshView(peekView);
+    }
+    peekView=NULL;
+}
+
+static void camara(void) {
+    BYTE *cam = CAMPO(BYTE*,0x294);
+    if (!cam || !baseY) return;
+    float *fr = (float*)(cam+0x160);
+    if (libro && *(float*)(cam+0xe0)<-0.999f) {
+        /* La página es 3D, pero comparte coordenadas con el fondo y el
+           cursor del libro. Componer primero en el rectángulo original. */
+        fitCamera(fr,4,3);
+        fr[7]=(float)baseX/ancho;
+        fr[9]=1-(float)baseY/alto;
+        return;
+    }
+    if (!libro) fitWorldCamera(cam);
+}
+
+static void componer(void) {
+    if (!copia) {
+        DDSURFACEDESC2 ds={0};
+        ds.dwSize=sizeof ds;
+        ds.dwFlags=DDSD_CAPS|DDSD_WIDTH|DDSD_HEIGHT;
+        ds.dwWidth=baseX;
+        ds.dwHeight=baseY;
+        ds.ddsCaps.dwCaps=DDSCAPS_OFFSCREENPLAIN;
+        if (FAILED(dd4.CreateSurface(driver,&ds,&copia,NULL))) return;
+    }
+    int w=alto*baseX/baseY;
+    if (w>ancho) w=ancho;
+    int x=(ancho-w)/2;
+    RECT src={0,0,baseX,baseY}, dst={x,0,x+w,alto};
+    DDBLTFX fx={0};
+    fx.dwSize=sizeof fx;
+    if (SUCCEEDED(IDirectDrawSurface4_Blt(copia,NULL,back,&src,DDBLT_WAIT,NULL))) {
+        ss.Blt(back,NULL,NULL,NULL,DDBLT_COLORFILL|DDBLT_WAIT,&fx);
+        ss.Blt(back,&dst,copia,NULL,DDBLT_WAIT,NULL);
+    }
+}
+
+#include "artwork.h"
+#include "hud.h"
+#include "frame_limit.h"
+#include "controles.h"
+#include "performance.h"
+#include "temple.h"
+
+static HRESULT WINAPI presentar(Surf *s,Surf *alt,DWORD flags) {
+    static int started;
+    if (!started) {
+        frameLimiter=opcion("SIMON_FRAME_LIMITER");
+        setFrameIndex(opcion("SIMON_FPS_INDEX"));
+        started=1;
+    }
+    primaria=s;
+    juego=*(BYTE**)0x68f1c4;
+    int loading=loadingFrame();
+    beforeFrame(loading);
+    if (juego && back) {
+        if (!libro || ancho!=baseX || alto!=baseY) camara();
+        if (libro && (ancho!=baseX || alto!=baseY)) componer();
+        if (paintedDesk && desk) extendDesk();
+        controles();
+        fitHud();
+        if (!loading) drawCounter();
+    }
+    if (peekView) restoreView();
+    if (restoreHand) {
+        if (inChakaraMode(juego) && CAMPO(BYTE,0x6cc)) drawThrow(juego,1);
+        restoreHand=0;
+    }
+    libro=paintedDesk=0;
+    HRESULT result=flipFrame(s,alt,flags);
+    afterFrame(loading,result);
+    /* A progress update normally only reaches one buffer. When Proton
+       queues the last present, an ultrawide display can keep showing the
+       empty glass until the fade. Finish both buffers before leaving. */
+    if (finishChapter && loading && splash && SUCCEEDED(result)) {
+        finishChapter=0;
+        if (SUCCEEDED(ss.Blt(back,NULL,splash,NULL,DDBLT_WAIT,NULL))) {
+            fillGlass(100);
+            flipFrame(s,alt,DDFLIP_WAIT);
+        }
+    }
+    recordPresentation(loading,result);
+    /* During a fade, the original renderer can leave both side margins
+       untouched. Clear the next buffer before the game paints a new scene
+       so text from the previous choice cannot remain in those margins. */
+    static int clearFrames;
+    if (speechVisible) clearFrames=3;
+    int margin=(ancho-alto*4/3)/2;
+    if (SUCCEEDED(result) && back && cleanJournal) {
+        cleanJournal--;
+        DDBLTFX fx={0};fx.dwSize=sizeof fx;
+        ss.Blt(back,NULL,NULL,NULL,DDBLT_COLORFILL|DDBLT_WAIT,&fx);
+    } else if (SUCCEEDED(result) && back && clearFrames && margin>0) {
+        clearFrames--;
+        DDBLTFX fx={0};fx.dwSize=sizeof fx;
+        RECT left={0,0,margin,alto}, right={ancho-margin,0,ancho,alto};
+        ss.Blt(back,&left,NULL,NULL,DDBLT_COLORFILL|DDBLT_WAIT,&fx);
+        ss.Blt(back,&right,NULL,NULL,DDBLT_COLORFILL|DDBLT_WAIT,&fx);
+    }
+    return result;
+}
+
+static HRESULT WINAPI copiar(Surf *s,RECT *r,Surf *src,RECT *t,DWORD flags,DDBLTFX *fx) {
+    if (s==back && src && r && !r->top && !r->left && r->right==baseX && r->bottom==baseY) {
+        libro=1;
+        if (deskEnabled && juego && CAMPO(BYTE,0x6c8) && loadDesk()) {
+            RECT art=deskCenter();
+            paintedDesk=1;
+            return ss.Blt(s,r,desk,&art,DDBLT_WAIT,NULL);
+        }
+    }
+    return ss.Blt(s,r,src,t,flags,fx);
+}
+
+static HRESULT WINAPI obtener(Surf *s,DDSCAPS2 *caps,Surf **ret) {
+    HRESULT h=ss.GetAttachedSurface(s,caps,ret);
+    if (SUCCEEDED(h) && (caps->dwCaps&DDSCAPS_BACKBUFFER)) {
+        back=*ret;
+        back->lpVtbl=&superficie.v;
+        DDSURFACEDESC2 ds={0};
+        ds.dwSize=sizeof ds;
+        if (SUCCEEDED(ss.GetSurfaceDesc(back,&ds))) {
+            ancho=ds.dwWidth;
+            alto=ds.dwHeight;
+            int modo=*(int*)0x5d56b8;
+            baseX=modo==2?640:modo==3?800:1024;
+            baseY=baseX*3/4;
+        }
+    }
+    return h;
+}
+
+#include "depth.h"
+static HRESULT WINAPI crear(IDirectDraw4 *d,DDSURFACEDESC2 *ds,Surf **r,IUnknown *u) {
+    HRESULT h=createDisplaySurface(d,ds,r,u);
+    if (SUCCEEDED(h) && (ds->ddsCaps.dwCaps&DDSCAPS_PRIMARYSURFACE)) {
+        releaseBuffer(&hintBuffer);
+        releaseBuffer(&speechBuffer);
+        releaseBuffer(&menuBuffer);
+        driver=d;
+        if (copia) { IDirectDrawSurface4_Release(copia); copia=NULL; }
+        if (desk) {IDirectDrawSurface4_Release(desk);desk=NULL;}
+        if (splash) {IDirectDrawSurface4_Release(splash);splash=NULL;}
+        chapterCard=finishChapter=0;
+        back=NULL;
+        if ((*r)->lpVtbl!=&superficie.v) {
+            COPIAR(superficie,(*r));
+            ss=superficie.v;
+            superficie.v.Flip=presentar;
+            superficie.v.Blt=copiar;
+            superficie.v.GetAttachedSurface=obtener;
+            (*r)->lpVtbl=&superficie.v;
+        }
+    }
+    return h;
+}
+
+static HRESULT WINAPI consultar(IDirectDraw *d,REFIID id,void **r) {
+    HRESULT h=dd.QueryInterface(d,id,r);
+    if (SUCCEEDED(h) && IsEqualGUID(id,&IID_IDirectDraw4)) {
+        IDirectDraw4 *a=*r;
+        if (a->lpVtbl!=&pantalla.v) {
+            COPIAR(pantalla,a);
+            dd4=pantalla.v;
+            pantalla.v.CreateSurface=crear;
+            a->lpVtbl=&pantalla.v;
+        }
+    }
+    return h;
+}
+
+HRESULT WINAPI SimonCreate(GUID *id,IDirectDraw **r,IUnknown *u) {
+    HRESULT h=DirectDrawCreate(id,r,u);
+    if (SUCCEEDED(h) && (*r)->lpVtbl!=&inicial.v) {
+        selectTempleModel();
+        deepBuffer=opcion("SIMON_DEPTH_BUFFER");
+        if ((opcion("SIMON_CAMERA_CLIP") || opcion("SIMON_CAMERA_PEEK") || opcion("SIMON_CHAKARA"))
+            && *(BYTE*)0x4a691f==0xe8 &&
+            *(int*)0x4a6920==0x5b9e38-0x4a6924 &&
+            !memcmp((void*)0x5b9e38,"\x60\xa1\x74\x04\x69\x00",6)) {
+            cameraClip=opcion("SIMON_CAMERA_CLIP");
+            peekEnabled=opcion("SIMON_CAMERA_PEEK");
+            chakaraEnabled=opcion("SIMON_CHAKARA");
+            *(void (WINAPI **)(BYTE*))0x690474=beforeCamera;
+        }
+        COPIAR(inicial,(*r));
+        dd=inicial.v;
+        inicial.v.QueryInterface=consultar;
+        (*r)->lpVtbl=&inicial.v;
+    }
+    return h;
+}
+HRESULT WINAPI SimonEnumerate(LPDDENUMCALLBACKA cb,void *arg) {
+    return DirectDrawEnumerateA(cb,arg);
+}

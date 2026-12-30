@@ -1,0 +1,7 @@
+Simon the Sorcerer 3D Remastered
+Built-in image_gen for mod 058, fr localization of Title.en.png.
+
+Use case: transparent-cutout. Localize this supplied graphic of 3D chapter lettering for our adventure game. Copy every detail of this transparent artwork but change the text in it to French. Keep the final RE in this order. C H A P I T R E. Precisely draw two words:
+Top row in LARGE uppercase: "CHAPITRE"
+Bottom right row in SMALL gold letters: "UN"
+Use the exact original style and placement: first letter of "CHAPITRE" VERY LARGE, about 150% of the height of the remaining letters. Tightly fit together. Glossy italic extra bold uppercase adventurer comic font. Brilliant vertical gradient red-orange at top, yellow and white at bottom, bright highlights and a thick black 3D extrusion below each letter. Same visual weight and angle. Preserve an absolutely straight HORIZONTAL baseline, no perspective or rotation. The second row "UN" is right-aligned under the last letters of the upper word, quite small but legible, with tracked slanted gold capitals, each around 32% of the size of the main capitals. Keep empty space below the left part of the main word. Two rows. Spell both words EXACTLY. Use just the two new words. Remove all the original English letters, no quotes, punctuation, pictures or new marks. No background, panel, underline or flourishes. Transparent background, including the space inside letters. Ultra-wide landscape around 2.7:1. Fully visible, small transparent margins on all sides. Double-check spelling.

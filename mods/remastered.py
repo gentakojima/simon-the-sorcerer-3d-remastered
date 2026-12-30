@@ -1,0 +1,115 @@
+#!/usr/bin/env python3
+"""Manage the individual Simon the Sorcerer 3D Remastered mods."""
+import argparse
+from pathlib import Path
+import subprocess
+import sys
+
+from plus import MODS, TITULO, PERFILES
+
+ACTIONS = {"status": "estado", "apply": "aplicar", "revert": "revertir", "open": "abrir"}
+NAMES = (
+    "Direct launch", "Vulkan", "Silent loading", "Controller", "Skip introduction",
+    "Chapter audio", "Original resolution", "Widescreen", "Full screen", "Control hints",
+    "Quit to desktop", "Saved games on launch", "Settings", "Point and click",
+    "Fast fades", "Subtitles", "Settings book", "Esc opens book", "Persistent menu",
+    "Centered credits", "Dialogue choices",
+    "Illuminated main menu",
+    "Point and click pathfinding",
+    "Gameplay controls in playable scenes",
+    "Skip speech and cutscenes",
+    "Inventory, saved games and settings",
+    "Book shortcuts and streamlined settings",
+    "Compact device hints",
+    "Remastered loading artwork",
+    "Remastered credits",
+    "Dialogue history",
+    "Faster mouse turning",
+    "Tabbed spellbook",
+    "Minimum loading screen time",
+    "Approach and face clicked objects",
+    "FPS limit",
+    "High-resolution HUD",
+    "Walk through open doorways",
+    "Silent loading clip",
+    "Hold to skip ring",
+    "Open inventory from the hand icon",
+    "Parchment book tabs",
+    "Examine and cycle focused objects with the mouse",
+    "Ultrawide book desk",
+    "Panoramic title loading screen",
+    "Long-distance point and click",
+    "Remastered gate in the title flyby",
+    "Short loading sound",
+    "High-resolution carving on the first altar",
+    "Opening gate masonry and hedges",
+    "Run on single click",
+    "High-resolution wizard hat cursor",
+    "Keep the title camera in sync while browsing the book",
+    "Chamber of Rebirth walls and door frame",
+    "Walk clear of door thresholds",
+    "Camera-relative movement for keyboard and controller",
+    "High-resolution pyramid stair rails and steps",
+    "Localized panoramic Chapter One artwork",
+    "Lower the Adventure Soft emblem on the title splash",
+    "Slower temple boulder",
+    "Restore the camera by the temple eye after death and loading",
+    "Update widescreen clipping when the camera changes",
+    "Tree of Life paving and stone edging",
+    "Temple grounds side walls and carved panels",
+    "Simon’s facial expressions, ears and hair",
+    "Simon’s robe, hat, striped shirt, jeans and shoes",
+    "Tree of Life staircase and carved posts",
+    "Judas’s hut, shutters, sign, beams and interior",
+    "Look around with the right stick in third person",
+    "Localized panoramic artwork for Chapters Two to Six",
+    "Readable signposts in the installed game language",
+    "Spanish inscription in the Chamber of Rebirth",
+    "Night sky and mountain ridges behind the tower in the title flyby",
+    "Village façades and the Killah, Max and High nameplates",
+    "Church masonry, slate, bell tower and stained glass in the title flyby",
+    "Rock walls in the flyby and forest ravine",
+    "Higher precision depth buffer with automatic fallback",
+    "Illustrated travel maps with mouse, keyboard and gamepad controls",
+    "Sprint to a target with middle-click, or toggle sprint with R3",
+    "Show Simon's hand and the Chakara while aiming",
+    "Compact mouse actions and inventory shortcuts",
+)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=TITULO, formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="\n".join(f"{n:03}  {name}" for n, name in enumerate(NAMES, 1)))
+    parser.add_argument("number", type=int, help=f"Mod number from 001 to {len(NAMES):03}")
+    parser.add_argument("action", choices=ACTIONS)
+    parser.add_argument("--game", type=Path, help="Override the active Steam copy or the standalone GOG installation")
+    parser.add_argument("--prefix", type=Path, help="Wine prefix for 004")
+    parser.add_argument("--keep-temple", action="store_true", help="Keep the temple scene in 005")
+    parser.add_argument("--resolution", help="Window resolution for 008, such as 1920x1080")
+    parser.add_argument("--layout", choices=(*PERFILES[:-1],"generic"), help="Button labels for 010")
+    args = parser.parse_args()
+    if not 1 <= args.number <= len(NAMES):
+        parser.error(f"Choose a mod from 001 to {len(NAMES):03}.")
+    if args.action == "open" and args.number != 13:
+        parser.error("Only mod 013 opens a settings window.")
+    if args.game is None:
+        from steam import active_game
+        try:
+            args.game = active_game()
+        except (ValueError, KeyError, OSError) as exc:
+            parser.error(str(exc))
+    script = next(MODS.glob(f"{args.number:03}_*.py"))
+    cmd = [sys.executable, "-B", str(script), ACTIONS[args.action], "--juego", str(args.game.resolve())]
+    for num, name, value in ((4,"--prefijo",args.prefix), (5,"--solo-intro",args.keep_temple),
+                             (8,"--resolucion",args.resolution), (10,"--perfil",args.layout)):
+        if value:
+            if num != args.number:
+                parser.error(f"This option belongs to mod {num:03}.")
+            cmd.append(name)
+            if value is not True:
+                cmd.append("generico" if value == "generic" else str(value))
+    return subprocess.call(cmd)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

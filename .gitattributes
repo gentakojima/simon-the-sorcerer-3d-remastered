@@ -1,0 +1,17 @@
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.sh text eol=lf
+*.py text eol=lf
+*.c text eol=lf
+*.h text eol=lf
+*.tsv text eol=lf
+*.csv text eol=lf
+*.bmp binary
+*.png binary
+*.jpg binary
+*.rgb binary
+*.rgba binary
+*.dll binary
+*.exe binary
+*.zip binary
+*.mp3 binary

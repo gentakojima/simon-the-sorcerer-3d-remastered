@@ -1,0 +1,204 @@
+/* Mod 028. Cache a small translucent guide. Only blend the rectangle under
+   the guide, preserving the scene in the rest of the DirectDraw buffer. */
+typedef struct { const char *key,*action; int face; } Hint;
+static const Hint keysHelp[]={
+    {"Arrows","Move",0},{"Enter","Action",0},{"X","Examine",0},{"Alt","Use",0},
+    {"C","Item",0},{"Tab","Look",0},{"Shift","Walk",0},{"Z","Crouch",0},
+    {"Space","Inventory",0},{"Esc","Save/Load",0},{"Caps Lock","Sprint",0}
+};
+static const Hint padHelp[]={
+    {"A","Action",1},{"X","Examine",2},{"B","Use",3},{"Y","Inventory",4},
+    {"LB/RB","Items",0},{"LT","Look",0},{"RT","Walk",0},{"L3","Crouch",0},{"Menu","Save/Load",0},
+    {"R3","Sprint",0}
+};
+static const Hint mouseHelp[]={
+    {"Click","Walk",0},{"Double click","Run",0},{"Hold or right click","Actions",0},
+    {"Middle click","Sprint",0},{"Wheel","Switch target",0}
+};
+static const Hint eyeHelp[]={{"Click","Examine",0},{"Wheel","Switch target",0}};
+static const Hint handHelp[]={{"Click","Inventory",0}};
+static const Hint itemHelp[]={{"Click","Inventory",0},{"Wheel","Items",0},{"Right click","Use",0}};
+static const Hint viewHelp[]={{"Click","Examine",0},{"Right click","Look / crouch",0},
+                             {"Wheel","Switch target",0}};
+static const Hint crawlHelp[]={{"Right click","Stand up",0}};
+static const Hint aimMouse[]={{"Edges","Aim",0},{"Click","Throw",0},{"Right click","Back",0}};
+static const Hint aimKeys[]={{"Arrows","Aim",0},{"Enter","Throw",0},{"Alt","Back",0}};
+static const Hint aimPad[]={{"A","Throw",1},{"B","Back",3}};
+typedef struct { int code,w,h;DWORD *pixels; } HintCache;
+static HintCache guide;
+
+static void shape(HDC dc,RECT r,int radius,COLORREF fill,COLORREF edge) {
+    HBRUSH b=CreateSolidBrush(fill);
+    HPEN pen=CreatePen(PS_SOLID,1,edge);
+    HGDIOBJ ob=SelectObject(dc,b),op=SelectObject(dc,pen);
+    RoundRect(dc,r.left,r.top,r.right,r.bottom,radius,radius);
+    SelectObject(dc,ob);SelectObject(dc,op);
+    DeleteObject(b);DeleteObject(pen);
+}
+static void faceKey(HDC dc,RECT r,int index) {
+    /* The face order is south, west, east, north, following the physical
+       buttons used by SimonPadPlus even on Nintendo controllers. */
+    const COLORREF xbox[]={RGB(25,150,52),RGB(19,111,205),RGB(210,46,36),RGB(221,161,10)};
+    const COLORREF nintendo[]={RGB(195,147,32),RGB(19,141,81),RGB(206,46,37),RGB(37,102,192)};
+    const COLORREF ps[]={RGB(111,180,255),RGB(255,155,201),RGB(255,115,112),RGB(90,237,192)};
+    int d=r.bottom-r.top,mid=(r.left+r.right)/2,cy=r.top+d/2,sz=d*22/100;
+    if (dispositivo==SONY) {
+        shape(dc,r,d,RGB(34,34,48),RGB(164,166,183));
+        HPEN pen=CreatePen(PS_SOLID,max(2,d/10),ps[index]);
+        HGDIOBJ op=SelectObject(dc,pen),ob=SelectObject(dc,GetStockObject(NULL_BRUSH));
+        if (!index) {
+            MoveToEx(dc,mid-sz,cy-sz,NULL);LineTo(dc,mid+sz,cy+sz);
+            MoveToEx(dc,mid+sz,cy-sz,NULL);LineTo(dc,mid-sz,cy+sz);
+        } else if (index==1) Rectangle(dc,mid-sz,cy-sz,mid+sz+1,cy+sz+1);
+        else if (index==2) Ellipse(dc,mid-sz-1,cy-sz-1,mid+sz+1,cy+sz+1);
+        else {
+            POINT tri[]={{mid,cy-sz-1},{mid+sz+1,cy+sz},{mid-sz-1,cy+sz}};
+            Polygon(dc,tri,3);
+        }
+        SelectObject(dc,ob);SelectObject(dc,op);DeleteObject(pen);
+    } else {
+        COLORREF face=dispositivo==NINTENDO?nintendo[index]:xbox[index];
+        shape(dc,r,d,face,RGB(202,203,202));
+        const char *letters=dispositivo==NINTENDO?"BYAX":"AXBY";
+        char letter=letters[index];
+        SIZE m;GetTextExtentPoint32A(dc,&letter,1,&m);
+        int x=mid-m.cx/2,y=cy-m.cy/2;
+        SetTextColor(dc,RGB(43,32,25));TextOutA(dc,x+1,y+1,&letter,1);
+        SetTextColor(dc,RGB(255,255,255));TextOutA(dc,x,y,&letter,1);
+    }
+}
+static const char *hintKey(const Hint *hint) {
+    if (dispositivo==XBOX) {
+        if (hint==padHelp+7) return "LS";
+        if (hint==padHelp+9) return "RS";
+    }
+    if (dispositivo==SONY) {
+        if (hint==padHelp+4) return "L1/R1";
+        if (hint==padHelp+5) return "L2";
+        if (hint==padHelp+6) return "R2";
+        if (hint==padHelp+8) return "Options";
+    }
+    if (dispositivo==NINTENDO) {
+        if (hint==padHelp+4) return "L/R";
+        if (hint==padHelp+5) return "ZL";
+        if (hint==padHelp+6) return "ZR";
+        if (hint==padHelp+8) return "+";
+    }
+    return hint->key;
+}
+static int buildGuide(int code,int limit) {
+    int mouse=dispositivo==RATON,keyboard=dispositivo==TECLADO;
+    Hint look={"Click","Stop looking",0};
+    const Hint *items=keyboard?keysHelp:mouse?(apuntando?&look:mouseHelp):padHelp;
+    int count=keyboard?10+sprintEnabled:mouse?(apuntando?1:3+sprintEnabled+(focusCount==2)):9+sprintEnabled;
+    if (mouse && hudHover==HUD_HAND) {items=handHelp;count=1;}
+    else if (mouse && hudHover) {items=eyeHelp;count=focusCount;}
+    if (compactActions && mouse && hudHover==HUD_HAND) {
+        items=itemHelp;count=2+usableItem();
+    } else if (compactActions && mouse && hudHover==HUD_EYE) {
+        items=focusCount?viewHelp:viewHelp+1;count=focusCount+1;
+        if (CAMPO(BYTE,0x2fc)) {items=crawlHelp;count=1;}
+    }
+    if (inChakaraMode(juego)) {
+        items=keyboard?aimKeys:mouse?aimMouse:aimPad;
+        count=items==aimPad?2:3;
+    }
+    int h=max(22,alto*38/1000),d=h*78/100,space=max(3,h/5);
+    int w=0,keyWidth[11],wordWidth[11];
+    HDC dc=CreateCompatibleDC(NULL);
+    if (!dc) return 0;
+    HFONT font=NULL;
+    HGDIOBJ oldFont=NULL;
+    WCHAR keys[11][64],words[11][64];
+    for (int i=0;i<count;i++) {
+        int k=items==mouseHelp && i==3 && !sprintEnabled?4:i;
+        localized(keys[i],64,hintKey(items+k));
+        int j=(items==mouseHelp && i<2 && runOnClick)?1-i:i;
+        localized(words[i],64,items[j==i?k:j].action);
+    }
+    int fs=h*54/100;
+    for (;;) {
+        font=CreateFontW(-fs,0,0,0,FW_BOLD,FALSE,FALSE,FALSE,DEFAULT_CHARSET,
+            OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,ANTIALIASED_QUALITY,DEFAULT_PITCH,L"Arial");
+        if (!font) {DeleteDC(dc);return 0;}
+        oldFont=SelectObject(dc,font);
+        w=space;
+        for (int i=0;i<count;i++) {
+            SIZE m;
+            const WCHAR *key=keys[i],*action=words[i];
+            GetTextExtentPoint32W(dc,key,lstrlenW(key),&m);
+            keyWidth[i]=items[i].face?d:max(d,m.cx+space*2);
+            GetTextExtentPoint32W(dc,action,lstrlenW(action),&m);
+            wordWidth[i]=m.cx;
+            w+=keyWidth[i]+space+wordWidth[i]+space*2;
+        }
+        if (w<=limit || fs<=8) break;
+        SelectObject(dc,oldFont);DeleteObject(font);
+        if (space>2 && fs<h*46/100) space--;
+        fs--;
+    }
+    BITMAPINFO b={0};b.bmiHeader.biSize=sizeof(BITMAPINFOHEADER);
+    b.bmiHeader.biWidth=w;b.bmiHeader.biHeight=-h;
+    b.bmiHeader.biPlanes=1;b.bmiHeader.biBitCount=32;
+    DWORD *pixels=NULL;
+    HBITMAP image=CreateDIBSection(dc,&b,DIB_RGB_COLORS,(void**)&pixels,NULL,0);
+    int ok=0;
+    if (image && w<=limit) {
+        HGDIOBJ old=SelectObject(dc,image);
+        memset(pixels,0,w*h*4);
+        shape(dc,(RECT){0,0,w,h},h/2,RGB(21,17,30),RGB(141,109,66));
+        SetBkMode(dc,TRANSPARENT);
+        for (int i=0,x=space;i<count;i++) {
+            int k=keyWidth[i],y=(h-d)/2;
+            RECT r={x,y,x+k,y+d};
+            if (items[i].face) faceKey(dc,r,items[i].face-1);
+            else {
+                int running=(&items[i]==padHelp+9 && sprint.pad) ||
+                    (&items[i]==mouseHelp+3 && andando && corriendo==2) ||
+                    (&items[i]==keysHelp+10 && (GetKeyState(VK_CAPITAL)&1));
+                shape(dc,r,max(3,d/3),running?RGB(18,107,61):RGB(61,50,62),RGB(183,153,100));
+                SetTextColor(dc,RGB(255,232,175));
+                DrawTextW(dc,keys[i],-1,&r,DT_CENTER|DT_VCENTER|DT_SINGLELINE|DT_NOPREFIX);
+            }
+            x+=k+space;
+            RECT text={x,0,x+wordWidth[i]+1,h};
+            SetTextColor(dc,RGB(255,249,228));
+            DrawTextW(dc,words[i],-1,&text,DT_LEFT|DT_VCENTER|DT_SINGLELINE|DT_NOPREFIX);
+            x+=wordWidth[i]+2*space;
+        }
+        GdiFlush();
+        DWORD *data=malloc(w*h*4);
+        if (data) {
+            for (int i=0;i<w*h;i++) {
+                DWORD pix=pixels[i]&0xffffff;
+                data[i]=tint(pix,!pix?0:pix==0x15111e?191:256);
+            }
+            free(guide.pixels);guide=(HintCache){code,w,h,data};ok=1;
+        }
+        SelectObject(dc,old);
+    }
+    if (image) DeleteObject(image);
+    SelectObject(dc,oldFont);DeleteObject(font);DeleteDC(dc);
+    return ok;
+}
+static void blendHint(const HintCache *hint,int left,int top) {
+    RECT rect={left,top,left+hint->w,top+hint->h};
+    DDSURFACEDESC2 ds={0};ds.dwSize=sizeof ds;
+    if (!lockOverlay(&hintBuffer,&rect,&ds)) return;
+    if (ds.ddpfPixelFormat.dwRGBBitCount==32) for (int y=0;y<hint->h;y++) {
+        DWORD *row=(DWORD*)((BYTE*)ds.lpSurface+y*ds.lPitch);
+        for (int x=0;x<hint->w;x++) row[x]=over(hint->pixels[y*hint->w+x],row[x]);
+    }
+    unlockOverlay(&hintBuffer,&rect);
+}
+static void drawGuide(void) {
+    if (hudHover==HUD_EYE && !focusCount && !compactActions) return;
+    if (compactActions && hudHover==HUD_HAND && CAMPO(BYTE,0x2fc)) return;
+    int margin=max(5,alto/80),code=dispositivo+8*apuntando+16*hudHover+128*focusCount+512*runOnClick;
+    if (inChakaraMode(juego)) code+=2048;
+    if (compactActions && hudHover) code+=4096*usableItem()+8192*!!CAMPO(BYTE,0x2fc);
+    if (sprintEnabled) code+=1024*(dispositivo==TECLADO?(GetKeyState(VK_CAPITAL)&1):
+                                  dispositivo==RATON?(andando && corriendo==2):sprint.pad);
+    if ((!guide.pixels || code!=guide.code) && !buildGuide(code,ancho-2*margin)) return;
+    blendHint(&guide,ancho-margin-guide.w,alto-margin-guide.h);
+}

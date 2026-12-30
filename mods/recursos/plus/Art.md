@@ -1,0 +1,96 @@
+# Remastered artwork and prompts
+
+These files were made with the built-in image generator using local game artwork as reference. Each prompt is stored alongside its PNG. The game uses the saved paintings and does not call an image generator.
+
+| Mod | Illustration | Source | Prompt |
+| --- | --- | --- | --- |
+| 044 | Desk beyond the book | [JournalWide.png](JournalWide.png) | [JournalWide.txt](JournalWide.txt) |
+| 045 | Panoramic sky and temple | [LoadingWide.png](LoadingWide.png) | [LoadingWide.txt](LoadingWide.txt) |
+| 047 | Two animated gate panels | [FlybyDoor.png](FlybyDoor.png) | [FlybyDoor.txt](FlybyDoor.txt) |
+| 049 | Carved face on the altar | [AltarMask.png](AltarMask.png) | [AltarMask.txt](AltarMask.txt) |
+| 050 | Gate stones | [GateStone.png](GateStone.png) | [GateStone.txt](GateStone.txt) |
+| 050 | Hedges | [GateHedge.png](GateHedge.png) | [GateHedge.txt](GateHedge.txt) |
+| 052 | Transparent cursor | [WizardHat.png](WizardHat.png) | [WizardHat.txt](WizardHat.txt) |
+| 054 | Chamber wall | [RoomWall.png](RoomWall.png) | [RoomWall.txt](RoomWall.txt) |
+| 054 | Temple mural | [Sanctum.png](Sanctum.png) | [Sanctum.txt](Sanctum.txt) |
+| 054 | Door jamb | [Jamb.png](Jamb.png) | [Jamb.txt](Jamb.txt) |
+| 054 | Lintel | [Lintel.png](Lintel.png) | [Lintel.txt](Lintel.txt) |
+| 054 | Carved trim | [JambTrim.png](JambTrim.png) | [JambTrim.txt](JambTrim.txt) |
+| 054 | Sandstone blocks | [Sandstone.png](Sandstone.png) | [Sandstone.txt](Sandstone.txt) |
+| 057 | Pyramid balustrades | [PyramidRail.png](PyramidRail.png) | [PyramidRail.txt](PyramidRail.txt) |
+| 057 | Pyramid steps | [PyramidStair.png](PyramidStair.png) | [PyramidStair.txt](PyramidStair.txt) |
+| 058 | Chapter One, central illustration | [ChapterMaster.png](ChapterMaster.png) | [ChapterMaster.txt](ChapterMaster.txt) |
+| 058 | Chapter One, extended landscape | [ChapterWide.png](ChapterWide.png) | [ChapterWide.txt](ChapterWide.txt) |
+| 059 | Background behind the publisher | [EmblemSky.png](EmblemSky.png) | [EmblemSky.txt](EmblemSky.txt) |
+| 059 | Adventure Soft emblem | [EmblemHD.png](EmblemHD.png) | [EmblemHD.txt](EmblemHD.txt) |
+
+## Chapter One
+
+The chapter artwork uses the [Remastered wordmark](Remastered.png) and its [original prompt](Remastered.txt). The chapter heading and loading caption follow the installed language. English and GOG use the unsuffixed file. The launcher installs one language per chapter in the active private game folder, beginning with `Chapter1HD.png`.
+
+| Language | Heading | Prompt | Finished artwork at 2608 × 1086 |
+| --- | --- | --- | --- |
+| English | [Title.en.png](Title.en.png) | [Title.en.txt](Title.en.txt) | [Chapter1.png](Chapter1.png) |
+| German | [Title.de.png](Title.de.png) | [Title.de.txt](Title.de.txt) | [Chapter1.de.png](Chapter1.de.png) |
+| French | [Title.fr.png](Title.fr.png) | [Title.fr.txt](Title.fr.txt) | [Chapter1.fr.png](Chapter1.fr.png) |
+| Italian | [Title.it.png](Title.it.png) | [Title.it.txt](Title.it.txt) | [Chapter1.it.png](Chapter1.it.png) |
+| Spanish | [Title.es.png](Title.es.png) | [Title.es.txt](Title.es.txt) | [Chapter1.es.png](Chapter1.es.png) |
+| Polish | [Title.pl.png](Title.pl.png) | [Title.pl.txt](Title.pl.txt) | [Chapter1.pl.png](Chapter1.pl.png) |
+| Russian | [Title.ru.png](Title.ru.png) | [Title.ru.txt](Title.ru.txt) | [Chapter1.ru.png](Chapter1.ru.png) |
+
+## Environments, characters and maps
+
+| Mod | Subject | Saved painting and generation prompt |
+| --- | --- | --- |
+| 063 | Paving and coping at the tree | [TreeFloor](TreeFloor.png) ([prompt](TreeFloor.txt)) · [TreeCoping](TreeCoping.png) ([prompt](TreeCoping.txt)) |
+| 064 | Temple side walls and panels | [GateStone](GateStone.png) ([prompt](GateStone.txt)) · [TreePanel](TreePanel.png) ([prompt](TreePanel.txt)) |
+| 065 | Face, eyes and mouths | [SimonFace](SimonFace.png) ([prompt](SimonFace.txt)) · [SimonEyes](SimonEyes.png) ([prompt](SimonEyes.txt)) · [SimonMouths](SimonMouths.png) ([prompt](SimonMouths.txt)) |
+| 065 | Hairline, hair and ear | [SimonHairline](SimonHairline.png) ([prompt](SimonHairline.txt)) · [SimonHair](SimonHair.png) ([prompt](SimonHair.txt)) · [SimonEar](SimonEar.png) ([prompt](SimonEar.txt)) |
+| 066 | Outfit, hat, jeans and shoes | [SimonRobe](SimonRobe.png) ([prompt](SimonRobe.txt)) · [SimonJeans](SimonJeans.png) ([prompt](SimonJeans.txt)) · [SimonShoes](SimonShoes.png) ([prompt](SimonShoes.txt)) |
+| 067 | Steps and railings | [TreeStair](TreeStair.png) ([prompt](TreeStair.txt)) · [TreeBand](TreeBand.png) ([prompt](TreeBand.txt)) · [TreePost](TreePost.png) ([prompt](TreePost.txt)) |
+| 068 | Judas's hut and roof | [JudasFront](JudasFront.png) ([prompt](JudasFront.txt)) · [JudasWall](JudasWall.png) ([prompt](JudasWall.txt)) · [JudasGable](JudasGable.png) ([prompt](JudasGable.txt)) · [JudasRoof](JudasRoof.png) ([prompt](JudasRoof.txt)) |
+| 068 | Sign, timber and ground | [JudasSign](JudasSign.png) ([prompt](JudasSign.txt)) · [JudasTimber](JudasTimber.png) ([prompt](JudasTimber.txt)) · [JudasEarth](JudasEarth.png) ([prompt](JudasEarth.txt)) |
+| 070 | Chapter paper and illustrations | [ChapterPaper](ChapterPaper.png) ([prompt](ChapterPaper.txt)) · [Page2](Page2.png) ([prompt](Page2.txt)) · [Page3](Page3.png) ([prompt](Page3.txt)) · [Page4](Page4.png) ([prompt](Page4.txt)) · [Page5](Page5.png) ([prompt](Page5.txt)) · [Page6](Page6.png) ([prompt](Page6.txt)) |
+| 071 | Forest direction signs | [Wayboard](Wayboard.png) ([prompt](Wayboard.txt)) · [Waypost](Waypost.png) ([prompt](Waypost.txt)) |
+| 072 | Spanish chamber inscription | [Sanctum.es](Sanctum.es.png) ([prompt](Sanctum.es.txt)) |
+| 073 | Mountains behind the tower | [TowerSky](TowerSky.png) ([prompt](TowerSky.txt)) |
+| 074 | Village houses and nameplates | [VillageFront](VillageFront.png) ([prompt](VillageFront.txt)) · [VillageSigns](VillageSigns.png) ([prompt](VillageSigns.txt)) |
+| 075 | Church and bell tower | [ChurchStone](ChurchStone.png) ([prompt](ChurchStone.txt)) · [ChurchSlate](ChurchSlate.png) ([prompt](ChurchSlate.txt)) · [ChurchVent](ChurchVent.png) ([prompt](ChurchVent.txt)) · [BellTower](BellTower.png) ([prompt](BellTower.txt)) |
+| 075 | Stained glass | [Glass](Glass.png) ([prompt](Glass.txt)) · [GlassKnots](GlassKnots.png) ([prompt](GlassKnots.txt)) |
+| 076 | Rock, ledges and waterfall | [Ravine](Ravine.png) ([prompt](Ravine.txt)) · [RavineLedge](RavineLedge.png) ([prompt](RavineLedge.txt)) · [RavineShelf](RavineShelf.png) ([prompt](RavineShelf.txt)) · [RavineFalls](RavineFalls.png) ([prompt](RavineFalls.txt)) |
+| 078 | Travel maps and desk | [TravelForest](TravelForest.png) ([prompt](TravelForest.txt)) · [TravelCity](TravelCity.png) ([prompt](TravelCity.txt)) · [TravelDesk](TravelDesk.png) ([prompt](TravelDesk.txt)) |
+
+## Chapters Two to Six
+
+The [panoramic spread](ChapterSpread.png) and each localized page are separate files. The loader selects the correct heading and caption for the installed language. It reuses the desk, book, wordmark and progress indicator across the five pages. The original playing area remains centered.
+
+| Language | Two | Three | Four | Five | Six |
+| --- | --- | --- | --- | --- | --- |
+| English | [Page 2](Chapter2.png) | [Page 3](Chapter3.png) | [Page 4](Chapter4.png) | [Page 5](Chapter5.png) | [Page 6](Chapter6.png) |
+| German | [Page 2](Chapter2.de.png) | [Page 3](Chapter3.de.png) | [Page 4](Chapter4.de.png) | [Page 5](Chapter5.de.png) | [Page 6](Chapter6.de.png) |
+| French | [Page 2](Chapter2.fr.png) | [Page 3](Chapter3.fr.png) | [Page 4](Chapter4.fr.png) | [Page 5](Chapter5.fr.png) | [Page 6](Chapter6.fr.png) |
+| Italian | [Page 2](Chapter2.it.png) | [Page 3](Chapter3.it.png) | [Page 4](Chapter4.it.png) | [Page 5](Chapter5.it.png) | [Page 6](Chapter6.it.png) |
+| Spanish | [Page 2](Chapter2.es.png) | [Page 3](Chapter3.es.png) | [Page 4](Chapter4.es.png) | [Page 5](Chapter5.es.png) | [Page 6](Chapter6.es.png) |
+| Polish | [Page 2](Chapter2.pl.png) | [Page 3](Chapter3.pl.png) | [Page 4](Chapter4.pl.png) | [Page 5](Chapter5.pl.png) | [Page 6](Chapter6.pl.png) |
+| Russian | [Page 2](Chapter2.ru.png) | [Page 3](Chapter3.ru.png) | [Page 4](Chapter4.ru.png) | [Page 5](Chapter5.ru.png) | [Page 6](Chapter6.ru.png) |
+
+## Rebuild from the saved artwork
+
+From the project directory, use ImageMagick 7 to convert the RGB textures. The chapter packer needs a C compiler, Cairo development files and DejaVu Sans and Serif. These are build dependencies only.
+
+```bash
+mods/recursos/plus/pack-door.sh
+mods/recursos/plus/pack-hud.sh
+mods/recursos/plus/pack-surfaces.sh
+mods/recursos/plus/pack-simon.sh
+mods/recursos/plus/pack-signs.sh
+mods/recursos/plus/pack-chapter.sh
+```
+
+[pack-door.sh](pack-door.sh) splits the painted door into the two faces used by the original animation. [pack-hud.sh](pack-hud.sh) converts the frames and digits to SGI textures. [pack-surfaces.sh](pack-surfaces.sh) prepares the other temple, village, forest and flyby textures.
+
+[pack-simon.c](pack-simon.c) combines the eyes and mouths into the facial expressions used by the game. [pack-simon.sh](pack-simon.sh) also packs the costume tiles. [pack-signs.c](pack-signs.c) draws localized directions and preserves the gnomish puzzle. [pack-chapter.c](pack-chapter.c) combines the book, extensions, wordmark and each language's lettering. Pass one language code to [pack-chapter.sh](pack-chapter.sh) to build all six pages in that language.
+
+The travel maps load the saved illustrations directly. [travel_map.h](travel_map.h) reads each destination's coordinates, name and availability from the running game. [travel_draw.h](travel_draw.h) adds the pins, destination strip and moving marker.
+
+The central chapter image occupies 1448 × 1086 pixels, with 580 extra pixels on each side. [chapter_one.h](chapter_one.h) keeps the active area centered, derives the fill level from the script and draws the liquid in the new tube. [loading.h](loading.h) positions the Adventure Soft emblem below the Remastered wordmark on the title screen.

@@ -1,0 +1,4 @@
+Simon the Sorcerer 3D Remastered
+Built-in image_gen for mod 071, using record 154 of Data/Zone2Forest/Z2LOWERLAND.NIF and Wayboard.png.
+
+Use case: game material texture restoration. First image is a tiny original 8 by 32 material of the vertical dark chestnut wood of a signpost. Repaint in high resolution as one perfectly flat, seamless, dark brown wood grain surface covering the full image, portrait oriented. Long VERTICAL streaks, warm mid brown to rich chestnut and burnt sienna woody grain and one or two small knots. Keep the hue, value and deliberately hand painted illustrative style for a lighthearted low polygon adventure game. Match the color family of the darker outer streaks of the second, honey-colored board reference. No distinct borders, beams, planks, bark, split across the image, light edges, horizontal lines, text, letters or symbols. No geometry, float, background or other objects. Will be tiled as a vertical post on a 3D model.

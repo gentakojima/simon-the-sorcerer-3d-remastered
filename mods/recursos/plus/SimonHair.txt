@@ -1,0 +1,4 @@
+Simon the Sorcerer 3D Remastered
+Built-in image_gen for mod 065, using the hair tile in Data/simon.nif.
+
+Use case: precise-object-edit. Remaster the supplied square black hair texture tile, keeping its layout, contrast and colors almost identical at high resolution. This is the tiny UV map for a short ponytail of a cel-shaded classic 3D adventure character. Edge-to-edge, opaque, all black at the sides, deep jet black slightly wavy vertical locks pointing downward, with just a few angular slate / steel-blue brushstrokes on the upper center and middle that break the locks into interwoven V shapes, as in the original. Rich clean hand-inked animated feature quality, fine hand-painted subtle strands INSIDE each broad stylized lock. Preserve the huge amount of black negative space. No other colors, no ornaments or face, no head, no hair ties, no text, no frame, no background. Flat 1:1 square UV texture image only.

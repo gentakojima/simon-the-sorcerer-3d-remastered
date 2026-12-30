@@ -1,0 +1,3 @@
+EXPORTS
+ DirectDrawCreate=SimonCreate@12
+ DirectDrawEnumerateA=SimonEnumerate@8

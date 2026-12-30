@@ -1,0 +1,18 @@
+renderer,resolution,scene,input,hints,limit,frames,mean_fps,median_ms,p95_ms
+Proton DirectDraw,3440x1440,Temple corridor,Keyboard,On,60,209,35.3,25.0,37.7
+Proton DirectDraw,3440x1440,Temple corridor,Keyboard,On,100,593,100.0,10.0,10.1
+Proton DirectDraw,3440x1440,Temple corridor,Keyboard,On,230,1331,227.0,4.3,4.5
+Proton DirectDraw,3440x1440,Temple corridor,Keyboard,On,unlimited,2809,479.8,2.0,2.7
+Proton DirectDraw,3440x1440,Temple corridor,Keyboard,On,30,181,30.0,33.3,33.5
+Proton DirectDraw,3440x1440,Temple corridor,Keyboard,On,45,299,44.8,22.2,22.3
+Proton DirectDraw,3440x1440,Temple corridor,Keyboard,On,60,352,59.9,16.7,16.8
+Proton DirectDraw,3440x1440,Temple corridor,Keyboard,On,100,591,99.8,10.0,10.1
+Proton DirectDraw,3440x1440,Temple corridor,Keyboard,On,230,233,34.6,25.1,39.5
+Proton DirectDraw,3440x1440,Temple corridor,Keyboard,On,unlimited,2772,473.7,2.0,2.8
+Proton D7VK,3440x1440,Temple corridor,Keyboard,On,unlimited,106,18.0,57.1,68.7
+Proton DirectDraw WoW64,3440x1440,Temple corridor,Keyboard,On,30,180,30.0,33.3,33.5
+Proton DirectDraw WoW64,3440x1440,Temple corridor,Keyboard,On,45,374,44.6,22.2,22.4
+Proton DirectDraw WoW64,3440x1440,Temple corridor,Keyboard,On,60,357,59.8,16.7,16.8
+Proton DirectDraw WoW64,3440x1440,Temple corridor,Keyboard,On,100,594,99.9,10.0,10.2
+Proton DirectDraw WoW64,3440x1440,Temple corridor,Keyboard,On,230,1327,226.3,4.3,4.8
+Proton DirectDraw WoW64,3440x1440,Temple corridor,Keyboard,On,unlimited,2844,486.1,1.9,2.7

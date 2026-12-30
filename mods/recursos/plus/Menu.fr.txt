@@ -1,0 +1,10 @@
+Simon the Sorcerer 3D Remastered
+Built-in image_gen with the English Menu.png atlas as reference.
+This fantasy adventure game's English main menu (the supplied transparent lettering atlas) needs a FRENCH edition. Preserve its exact art direction, alpha transparency, order, scale and dimensions: 1024 x 1536 portrait sprite atlas with SIX separate horizontal text rows, one wordmark per row, all aligned on the left. Replace every row with the following French text, in exactly this order, correct conventional spelling and accents, exact capitalization as shown:
+1 "Nouvelle partie"
+2 "Charger la partie"
+3 "Voir l’intro"
+4 "Crédits"
+5 "Options"
+6 "Quitter"
+The numbers and quotation marks are instructions, do not draw them. No additional words. There is only ONE ornate square illuminated initial in each row, and it must be N C V C O Q in that order. The initial actually forms the first character in its row. Do not duplicate the first letter.  Match the exquisite jewel-studded gold squares, red calligraphic initials, tiny sparkles, rich blue lettering with gold outlines, beveling and ink shadows in the reference. For example, the fourth row has one enormous red C in a square followed by the smaller blue and gold letters "rédits". All letters after the initial are in royal blue with a polished thin gold rim. Six visible rows at the same intervals as in the original, centered vertically at y=150,405,655,905,1152,1400 pixels. Leave air between the rows so all six wordmarks can be cut out and used individually in the game. Every row on fully transparent background, no backdrop, no scene, no decorations outside the individual wordmarks.

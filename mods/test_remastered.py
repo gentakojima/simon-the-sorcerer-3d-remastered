@@ -1,0 +1,609 @@
+"""Isolated round-trip and binary compatibility tests for mods 008–081."""
+from pathlib import Path
+import hashlib
+import json
+import os
+import re
+import shutil
+import struct
+import subprocess
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import configurar
+import plus
+import remastered
+
+
+@unittest.skipUnless((plus.MODS.parent/"originales/001_sin_snafu/Simon3D.exe").is_file(),
+                     "Local GOG executable required")
+class Remastered(unittest.TestCase):
+    def setUp(self):
+        temporal = tempfile.TemporaryDirectory()
+        self.addCleanup(temporal.cleanup)
+        self.juego = Path(temporal.name) / "juego"
+        shutil.copytree(plus.MODS.parent / "originales/001_sin_snafu", self.juego)
+        (self.juego / "Data").mkdir()
+        (self.juego / "settings.txt").write_bytes(b"Primary Display Driver\r\n1024 * 768 * 32\r\n")
+        self.base = (self.juego / "Simon3D.exe").read_bytes()
+        self.cfg = {**plus.INICIAL, "adaptador": False}
+
+    def test_opciones_independientes(self):
+        for n in plus.CLAVES:
+            plus.instalar(self.juego, n, "aplicar")
+            plus.instalar(self.juego, n, "aplicar")
+            self.assertTrue(plus.leer(self.juego)[plus.CLAVES[n]])
+        for n in reversed(plus.CLAVES):
+            plus.instalar(self.juego, n, "revertir")
+            self.assertFalse(plus.leer(self.juego)[plus.CLAVES[n]])
+        self.assertFalse((self.juego/plus.ARCHIVO).exists())
+        plus.instalar(self.juego, 13, "aplicar")
+        plus.instalar(self.juego, 13, "revertir")
+        self.assertFalse((self.juego/"Configurar.sh").exists())
+        self.assertEqual((self.juego/"Simon3D.exe").read_bytes(), self.base)
+
+    def test_remastered_upgrade_and_individual_mods(self):
+        self.assertEqual(len(remastered.NAMES),max(plus.CLAVES))
+        old=plus.validar_opciones({"journal":True, "fps":False})
+        self.assertEqual(old["fps_limit"],60)
+        self.assertFalse(old["fps"])
+        for number in range(36,len(remastered.NAMES)+1):
+            key=plus.CLAVES[number]
+            self.assertTrue(old[key])
+            self.assertFalse(plus.validar_opciones({"journal":True,key:False})[key])
+            self.assertFalse(plus.validar_opciones({})[key])
+            mod=configurar.mod(number)
+            mod["ejecutar"](self.juego,"aplicar")
+            self.assertTrue(plus.leer(self.juego)[key])
+            mod["ejecutar"](self.juego,"revertir")
+            self.assertEqual(plus.leer(self.juego),plus.INICIAL)
+
+    def test_hud_assets_and_original_icons(self):
+        self.assertEqual(len(plus.HUD_TEXTURES),13)
+        self.cfg.update(hud_hd=True,adaptador=True)
+        plus.preparar(self.juego,"3440x1440",self.cfg)
+        exe=(self.juego/"SimonPlus.exe").read_bytes()
+        self.assertEqual(len(exe),len(self.base))
+        for stem in plus.HUD_TEXTURES:
+            path=f"{stem}.rgba"
+            original=("icons//"+path+"\0").encode()
+            self.assertIn(original,self.base)
+            self.assertNotIn(original,exe)
+            self.assertIn(("HUD-HD/"+path+"\0").encode(),exe)
+            data=(self.juego/"HUD-HD"/path).read_bytes()
+            n=128 if stem.startswith("num") else 512
+            self.assertEqual(struct.unpack_from(">6H",data),(474,1,3,n,n,4))
+            self.assertEqual(len(data),512+n*n*4)
+            alpha=data[-n*n:]
+            self.assertEqual(min(alpha),0)
+            self.assertGreaterEqual(max(alpha),250)
+            if n==512:
+                self.assertEqual(alpha[n*n//2+n//2],0)
+        self.cfg.update(hud_hd=False)
+        plus.preparar(self.juego,"1024x768",self.cfg)
+        self.assertNotIn(b"HUD-HD/",(self.juego/"SimonPlus.exe").read_bytes())
+        self.assertEqual(self.base,(self.juego/"Simon3D.exe").read_bytes())
+
+    def test_silent_loading_only_for_silent_mode(self):
+        chapter=configurar.mod(6)["transformar"](self.base,True)
+        (self.juego/"Simon3D.exe").write_bytes(chapter)
+        (self.juego/"Music").mkdir()
+        self.cfg.update(load_silence=True,silencio=True,adaptador=True)
+        plus.preparar(self.juego,"1920x1080",self.cfg)
+        exe=(self.juego/"SimonPlus.exe").read_bytes()
+        self.assertEqual(exe[0x44a3d:0x44a3f],b"\x90\x90")
+        self.assertEqual(exe[0x47241:0x47250],b"music\\silence\0\0")
+        self.assertEqual((self.juego/"Simon3D.exe").read_bytes(),chapter)
+        self.assertEqual((self.juego/"Music/silence.mp3").read_bytes(),
+                         (plus.RECURSOS.parent/"carga-capitulo/silence.mp3").read_bytes())
+        self.cfg.update(silencio=False)
+        normal=plus.variante(chapter,"1920x1080",self.cfg,False)
+        self.assertEqual(normal[0x44a3d:0x44a3f],b"\x73\x10")
+        self.assertEqual(normal[0x47241:0x47250],b"music\\capitulo\0")
+        self.assertNotIn(b"music\\silence",plus.variante(self.base,"1920x1080",self.cfg,False))
+
+    def test_short_loading_and_silent_override(self):
+        self.assertTrue(plus.validar_opciones({"journal":True})["short_loading"])
+        self.assertFalse(plus.validar_opciones({"journal":True,"silencio":True})["short_loading"])
+        self.cfg.update(short_loading=True,load_silence=True)
+        (self.juego/"Music").mkdir()
+        plus.preparar(self.juego,"1280x720",self.cfg)
+        short=self.juego/"Music/s3dshort.mp3"
+        self.assertEqual(short.read_bytes(),(plus.RECURSOS.parent/"carga-capitulo/short.mp3").read_bytes())
+        if shutil.which("ffmpeg"):
+            pcm=subprocess.check_output(["ffmpeg","-v","error","-nostdin","-i",short,
+                                         "-ar","44100","-ac","2","-f","s16le","-"])
+            self.assertTrue(1.2<len(pcm)/176400<1.4 and any(pcm))
+        for original in (self.base,configurar.mod(6)["transformar"](self.base,True)):
+            audio=plus.variante(original,"1280x720",self.cfg,False)
+            self.assertEqual(audio[0x47241:0x47250],b"music\\s3dshort\0")
+            # Only the bootstrap (zone and chapter both zero) skips the
+            # clip. The subsequent flyby and restoring a save both play it.
+            self.assertEqual(audio[0x43fa5:0x43fb5],
+                             bytes.fromhex("8a 85 a4 0d 00 00 88 45 74 0a 85 18 10 00 00 c3"))
+            self.assertEqual(audio[0x44a3d:0x44a3f],b"\x74\x10")
+            muted=plus.variante(original,"1280x720",dict(self.cfg,silencio=True),False)
+            self.assertNotIn(b"music\\s3dshort",muted)
+
+    def test_chapter_matches_installed_menu_language(self):
+        self.cfg.update(chapter_one=True,chapter_cards=True,menu_hd=True)
+        artwork=set()
+        for lang in plus.LANGUAGES:
+            with self.subTest(lang=lang):
+                data=("Steam "+lang).encode()
+                (self.juego/"Data/Data.sim").write_bytes(data)
+                (self.juego/".steam-edition.json").write_text(json.dumps(
+                    {"language":lang,"data":hashlib.sha256(data).hexdigest()}))
+                plus.preparar(self.juego,"3440x1440",self.cfg)
+                suffix="" if lang=="en" else "."+lang
+                for stem in ("Chapter1","Chapter2","Chapter3","Chapter4","Chapter5","Chapter6","Menu"):
+                    image=(self.juego/f"{stem}HD.png").read_bytes()
+                    self.assertEqual(image,(plus.RECURSOS/f"{stem}{suffix}.png").read_bytes())
+                    if stem.startswith("Chapter"):
+                        size=(2608,1086) if stem=="Chapter1" else (1024,1024)
+                        self.assertEqual(struct.unpack_from(">II",image,16),size)
+                        artwork.add(hashlib.sha256(image).digest())
+                self.assertEqual((self.juego/"Data/Data.sim").read_bytes(),data)
+        self.assertEqual(len(artwork),6*len(plus.LANGUAGES))
+        (self.juego/".steam-edition.json").unlink()
+        (self.juego/"Data/Data.sim").unlink()
+        plus.preparar(self.juego,"1280x720",self.cfg)
+        self.assertEqual((self.juego/"Chapter1HD.png").read_bytes(),
+                         (plus.RECURSOS/"Chapter1.png").read_bytes())
+
+    def test_temple_and_gate_only_replace_selected_image_records(self):
+        cases=(("Openingflyby/openfly.nif",plus.GATE+plus.GARDEN+plus.PYRAMID+plus.TOWER_SKY+
+                plus.CHURCH+plus.RAVINE+plus.directions(plus.INTRO_SIGNS,"de")),
+               ("Z1Temple/tomb.nif",plus.ALTAR+plus.TEMPLE_WALLS),
+               ("Zone2Forest/Z2LOWERLAND.NIF",plus.RAVINE[:4]+plus.directions(plus.FOREST_SIGNS+plus.WELCOME,"es")),
+               ("Zone2Forest/Z2UPPERLAND.NIF",plus.RAVINE),
+               ("simon.nif",plus.SIMON_FACES+plus.SIMON_OUTFIT),
+               ("Zone2Forest/Z2SUB2TEMPLEGROUNDS.nif",
+                plus.TREE_FLOOR+plus.TEMPLE_GROUNDS+plus.TREE_STAIRS+plus.JUDAS_HUT+plus.VILLAGE_HUTS+
+                plus.RAVINE[1:3]+plus.directions(plus.FOREST_SIGNS,"ru")))
+        for path,changes in cases:
+            with self.subTest(path=path):
+                source=(plus.JUEGO/"Data"/path).read_bytes()
+                self.assertEqual(source,plus.model_textures(source,()))
+                repeats=plus.LOWER_COPIES if path.endswith("Z2LOWERLAND.NIF") else {}
+                output=plus.model_textures(source,changes,repeats)
+                expected={sha:(a,b,name,index) for _,_,sha,name,a,b,index in changes}
+                remaining={sha:repeats.get(sha,plus.FRAME_COPIES.get(sha,1)) for sha in expected}
+                pos=other=0
+                for block in re.finditer(rb"\x0e\0\0\0NiRawImageData",source):
+                    begin=block.end()+12
+                    w,h,kind=struct.unpack_from("<3I",source,begin)
+                    if kind not in (1,2): continue
+                    end=begin+12+w*h*(kind+2)
+                    sha=hashlib.sha256(source[begin+12:end]).hexdigest()
+                    if sha not in expected: continue
+                    a,b,name,index=expected[sha]
+                    remaining[sha]-=1
+                    stop=other+begin-pos
+                    self.assertTrue(output[other:stop]==source[pos:begin])
+                    self.assertEqual(struct.unpack_from("<3I",output,stop),(a,b,kind))
+                    size=a*b*(kind+2)
+                    rgb=(plus.RECURSOS/(name+(".rgb" if kind==1 else ".rgba"))).read_bytes()
+                    self.assertTrue(output[stop+12:stop+12+size]==rgb[index*size:(index+1)*size])
+                    pos,other=end,stop+12+size
+                self.assertFalse(any(remaining.values()))
+                self.assertTrue(output[other:]==source[pos:])
+                with self.assertRaises(ValueError):
+                    plus.model_textures(output,changes,repeats)
+
+    def test_mod_012(self):
+        data = self.juego / "Data"
+        shutil.copy(plus.JUEGO / "Data/Data.sim", data)
+        (data / "SaveGames.txt").write_bytes(b"1. Prueba\r\n2. Empty slot\r\n")
+        (data / "SimonSaveGame1.sim").write_bytes(b"test")
+        self.assertFalse(plus.guardados(self.juego))
+        (data / "SimonSaveGame1.esd").write_bytes(b"datos")
+        self.assertEqual(plus.guardados(self.juego), [1])
+        previo = {p:p.read_bytes() for p in data.iterdir()}
+        self.cfg.update(partidas=True)
+        args = plus.preparar(self.juego, "1024x768", self.cfg)
+        self.assertIn("-snafu", args)
+        self.assertEqual(previo, {p:p.read_bytes() for p in previo})
+        datos = (data / "plus.sim").read_bytes()
+        n = struct.unpack_from("<I", datos)[0]
+        offsets = [struct.unpack_from("<I", datos, 4+i*54)[0] for i in range(n)]
+        self.assertEqual(offsets, sorted(offsets))
+        self.assertEqual(len(datos), offsets[-1])
+        self.assertIn(b"data\\plus.sim", (self.juego / "SimonPlus.exe").read_bytes())
+        self.assertIn(b"data\\data.sim", plus.variante(self.base, "1024x768", self.cfg, False))
+
+    def test_versiones_y_parches(self):
+        for snafu in (False, True):
+            if snafu:
+                configurar.mod(1)["ejecutar"](self.juego, "aplicar")
+            original = (self.juego / "Simon3D.exe").read_bytes()
+            for exe in (original, configurar.mod(6)["transformar"](original, True)):
+                self.cfg.update(rapido=True, salir=True, raton=True, adaptador=True, silencio=True)
+                datos = plus.variante(exe, "1920x1080", self.cfg, False)
+                self.assertEqual(len(datos), len(exe))
+                self.assertEqual(datos[0x5bc38], 4)
+                self.assertIn(b"s3dfx.dll", datos)
+                self.assertEqual(datos[0x27851:0x27858], exe[0x27851:0x27858])
+                self.assertEqual(datos[0x27858:0x27860], bytes.fromhex("6a 00 ff 15 90 a4 5b 00"))
+                self.assertEqual(datos[0x6f087:0x6f089], bytes.fromhex("d9 ee"))
+                if exe!=original:
+                    self.assertEqual(datos[0x44a3d], 0xeb)
+                self.assertEqual(datos, plus.variante(exe, "1920x1080", self.cfg, False))
+
+    def test_ajustes_y_sonido(self):
+        for item in (3, 5):
+            carpeta = next((plus.MODS.parent / "originales").glob(f"{item:03}_*"))
+            shutil.copytree(carpeta, self.juego, dirs_exist_ok=True)
+        for escena, carga in (("directo", "capitulo"), ("templo", "silencio"),
+                              ("original", "vaso"), ("original", "original")):
+            configurar.guardar(self.juego, plus.leer(self.juego), escena, carga)
+            cfg, intro, sonido = configurar.detectar(self.juego)
+            self.assertEqual((intro, sonido), (escena, carga))
+        self.assertEqual(self.base, (self.juego / "Simon3D.exe").read_bytes())
+
+    def test_conservar_ajenos(self):
+        with self.assertRaises(ValueError):
+            plus.variante(b"modificado", "1024x768", self.cfg, False)
+        (self.juego / "Configurar.sh").write_bytes(b"otro")
+        with self.assertRaises(ValueError):
+            plus.instalar(self.juego, 13, "aplicar")
+        ajeno = self.juego / plus.ARCHIVO
+        ajeno.write_bytes(b'{"opcion":1}')
+        with self.assertRaises(ValueError):
+            plus.instalar(self.juego, 11, "aplicar")
+        self.assertEqual(ajeno.read_bytes(), b'{"opcion":1}')
+
+    def test_lanzamiento(self):
+        plus.instalar(self.juego, 8, "aplicar", medida="2560x1080")
+        antes = (self.juego/"settings.txt").read_bytes()
+        with patch("os.execvp") as ejecutar, patch("os.chdir"), patch.dict("os.environ", WINEPREFIX=""), \
+             patch("subprocess.call",side_effect=AssertionError("unexpected subprocess")):
+            plus.lanzar(self.juego, "1024x768")
+        self.assertIn("/desktop=Simon3D,2560x1080", ejecutar.call_args.args[1])
+        self.assertEqual((self.juego/"settings.txt").read_bytes(), antes)
+        self.assertEqual((self.juego/"SimonMod.txt").read_bytes().splitlines()[1], b"2560 * 1080 * 32")
+        self.assertEqual((self.juego/"Simon3D.exe").read_bytes(), self.base)
+
+    def test_book_changes_survive_restart(self):
+        for item in (3, 5):
+            folder = next((plus.MODS.parent / "originales").glob(f"{item:03}_*"))
+            shutil.copytree(folder, self.juego, dirs_exist_ok=True)
+        plus.instalar(self.juego, 8, "aplicar", medida="1920x1080")
+        for item in (16, 17, 18, 19, 20, 21):
+            plus.instalar(self.juego, item, "aplicar")
+        cfg = plus.leer(self.juego)
+        encoded = plus.codificar_libro(self.juego, cfg)
+        self.assertEqual(len(encoded), 22)
+        self.assertEqual(encoded[14:16], "12")
+        pending = self.juego / plus.PENDIENTES
+        pending.write_text("--0-----------23--")
+        plus.importar_libro(self.juego)
+        self.assertFalse(pending.exists())
+        cfg = plus.leer(self.juego)
+        self.assertEqual(cfg["resolucion"], "1920x1080")
+        self.assertFalse(cfg["subtitulos"])
+        self.assertTrue(cfg["choices"])
+        self.assertEqual((cfg["subtitle_size"], cfg["subtitle_background"]), ("extra", "solid"))
+        pending.write_text("--1-----------")  # previous book format
+        plus.importar_libro(self.juego)
+        self.assertTrue(plus.leer(self.juego)["subtitulos"])
+        self.assertEqual(plus.leer(self.juego)["subtitle_size"], "extra")
+        for index,value in enumerate((30,45,60,100,230,0)):
+            pending.write_text("-"*18+str(index))
+            plus.importar_libro(self.juego)
+            saved=plus.leer(self.juego)
+            self.assertEqual(saved["fps_limit"],value)
+            self.assertFalse(saved["fps"])
+            self.assertEqual(plus.codificar_libro(self.juego,saved)[18],str(index))
+        pending.write_text("-"*17+"1")  # older counter-only book
+        plus.importar_libro(self.juego)
+        self.assertEqual(plus.leer(self.juego)["fps_limit"],0)
+        self.assertTrue(plus.leer(self.juego)["fps"])
+        pending.write_text("-"*19+"1")
+        plus.importar_libro(self.juego)
+        self.assertTrue(plus.leer(self.juego)["run_on_click"])
+        self.assertFalse(plus.leer(self.juego)["camera_controls"])
+        pending.write_text("-"*20+"1")
+        plus.importar_libro(self.juego)
+        self.assertEqual(plus.codificar_libro(self.juego,plus.leer(self.juego))[19:],"111")
+        pending.write_text("-"*21+"0")
+        plus.importar_libro(self.juego)
+        self.assertFalse(plus.leer(self.juego)["hd_textures"])
+        pending.write_text("-"*20+"0")
+        plus.importar_libro(self.juego)
+        self.assertFalse(plus.leer(self.juego)["hd_textures"])
+        pending.write_text("-"*18+"6")
+        with self.assertRaises(ValueError):
+            plus.importar_libro(self.juego)
+        self.assertEqual(plus.leer(self.juego)["fps_limit"],0)
+        pending.write_text("--------------93--")
+        with self.assertRaises(ValueError):
+            plus.importar_libro(self.juego)
+        self.assertTrue(pending.exists())
+        self.assertEqual(plus.leer(self.juego)["subtitle_size"], "extra")
+
+    def test_conversation_routes(self):
+        for sub in (False, True):
+            for choices in (False, True):
+                cfg = dict(self.cfg, subtitulos=sub, choices=choices, adaptador=True)
+                exe = plus.variante(self.base, "1920x1080", cfg, False)
+                self.assertEqual(len(exe), len(self.base))
+                for alloc, init, on in ((0x4295e,0x429c1,sub),(0x42b6d,0x42bb8,sub),
+                                        (0x70859,0x708d0,sub),(0x4f3ba,0x4f3fc,choices)):
+                    for site, target in ((alloc,0x1b9e00 if on else 0x10efee),
+                                         (init,0x1b9e10 if on else 0x32370)):
+                        self.assertEqual(site+5+struct.unpack_from("<i",exe,site+1)[0], target)
+                self.assertEqual(exe[0x69586]==0xeb, sub)
+                self.assertEqual(exe[0x69672]==0xeb, choices)
+
+    def test_credits_and_escape(self):
+        for mode, base in (("1280x720",800), ("1920x1080",1024), ("3440x1440",1024)):
+            w,h = map(int, mode.split("x"))
+            exe = plus.variante(self.base, mode, dict(self.cfg, creditos=True,esc=True),False)
+            for pos, dimension in ((0x69661,w),(0x6965b,h)):
+                self.assertAlmostEqual(struct.unpack_from("<I",exe,pos)[0]*base/640,dimension/2,delta=1)
+            self.assertEqual(exe[0x6b4d4:0x6b4d9],bytes.fromhex("e9 3b 01 00 00"))
+
+    def test_unknown_generated_files_are_preserved(self):
+        plus.preparar(self.juego, "1280x720", self.cfg)
+        generated = self.juego / "SimonPlus.exe"
+        generated.write_bytes(b"custom")
+        with self.assertRaises(ValueError):
+            plus.preparar(self.juego, "1920x1080", self.cfg)
+        self.assertEqual(generated.read_bytes(), b"custom")
+        self.assertIn(b"1280 * 720", (self.juego / "SimonMod.txt").read_bytes())
+
+
+    def test_fast_load_keeps_both_intro_branches(self):
+        mod=configurar.mod(5)
+        source=(plus.MODS.parent/"originales/005_inicio_directo"/mod["MENU"]).read_bytes()
+        for data in (source,mod["modificar"](mod["MENU"],source)):
+            quick=plus.fast_load_menu(data)
+            self.assertEqual(len(data),len(quick))
+            self.assertEqual(sum(a!=b for a,b in zip(data,quick)),1)
+            self.assertEqual(quick.count(mod["sim"]("WaitTime 2\n")),1)
+            self.assertEqual(plus.fast_load_menu(quick),quick)
+            self.assertIn(mod["sim"]("WaitProcedure OpeningStart"),quick)
+
+    def test_journal_preserves_unrelated_scripts(self):
+        original=(plus.JUEGO/"Data/Data.sim").read_bytes()
+        revised=plus.journal_script(original)
+        self.assertNotEqual(original,revised)
+        self.assertEqual(len(revised),len(original))
+        self.assertEqual(plus.journal_script(revised),revised)
+        count=struct.unpack_from("<I",original)[0]
+        self.assertEqual(revised[:4+54*count],original[:4+54*count])
+        changed=[]
+        for i in range(count-1):
+            pos=4+i*54
+            name=original[pos+4:pos+54].split(b"\0",1)[0].lower()
+            a,b=(struct.unpack_from("<I",original,j)[0] for j in (pos,pos+54))
+            if original[a:b]!=revised[a:b]:
+                changed.append(name)
+        self.assertCountEqual(changed,[b"startinterface.txt",b"endinterface.txt"])
+
+    def test_camera_clip_preserves_native_view_and_refuses_unexpected_code(self):
+        on=plus.variante(self.base,"3440x1440",dict(self.cfg,camera_clip=True,adaptador=True),False)
+        off=plus.variante(self.base,"3440x1440",dict(self.cfg,camera_clip=False,adaptador=True),False)
+        self.assertEqual(len(on),len(off))
+        self.assertEqual(0xa6924+struct.unpack_from("<i",on,0xa6920)[0],0x1b9e38)
+        self.assertEqual(0x1b9e4b+struct.unpack_from("<i",on,0x1b9e47)[0],0xa6ac0)
+        self.assertEqual(off[0xa691f:0xa6924],self.base[0xa691f:0xa6924])
+        for offset in (0xa691f,0x1b9e38,0x278):
+            bad=bytearray(self.base)
+            bad[offset]=0xff
+            with self.assertRaises(ValueError):
+                plus.camera_clipping(bad)
+
+    def test_chakara_only_uses_the_view_callback(self):
+        on=plus.variante(self.base,"1920x1080",dict(self.cfg,chakara=True,adaptador=True),False)
+        view=plus.variante(self.base,"1920x1080",dict(self.cfg,camera_clip=True,adaptador=True),False)
+        self.assertEqual(on,view)
+        self.assertEqual(on[0x28520:0x29c00],self.base[0x28520:0x29c00])
+
+    def test_map_input_preserves_game_navigation_and_travel_scripts(self):
+        on=plus.variante(self.base,"3440x1440",dict(self.cfg,travel_map=True,adaptador=True),False)
+        off=plus.variante(self.base,"3440x1440",dict(self.cfg,adaptador=True),False)
+        self.assertEqual(len(on),len(off))
+        for i,dest in ((0x6f1ae,0x1b9eb4),(0x6f3dc,0x1b9eb4),(0x2bad9,0x1b9fe1)):
+            self.assertEqual(i+5+struct.unpack_from("<i",on,i+1)[0],dest)
+            self.assertEqual(off[i:i+5],self.base[i:i+5])
+            for offset in (i,dest,0x278):
+                bad=bytearray(self.base)
+                bad[offset]=0xff
+                with self.assertRaises(ValueError):
+                    plus.travel_input(bad)
+        self.assertEqual(on[0x30a00:0x31d60],off[0x30a00:0x31d60])
+        self.assertEqual(on[0x2bae1:0x2bc92],off[0x2bae1:0x2bc92])
+
+    def test_all_menu_languages_history_and_authors(self):
+        book=plus.MODS.parent/"originales/005_inicio_directo/Data/Openingflyby/Openingflyby.sim"
+        source=book.read_bytes()
+        cfg={**self.cfg,**dict.fromkeys(plus.CLAVES.values(),True),"adaptador":True}
+        for lang in plus.LANGUAGES:
+            with self.subTest(lang=lang):
+                atlas=plus.RECURSOS/("Menu"+("" if lang=="en" else "."+lang)+".png")
+                self.assertEqual(struct.unpack_from(">II",atlas.read_bytes(),16),(1024,1536))
+                exe=plus.variante(self.base,"3440x1440",dict(cfg,lang=lang),True)
+                self.assertEqual(len(exe),len(self.base))
+                self.assertEqual(struct.unpack_from("<I",exe,0x278)[0],0xc747a)
+                self.assertEqual(0x43add+struct.unpack_from("<i",exe,0x43ad9)[0],0x1b9ff0)
+                self.assertEqual(0x2c7b6+struct.unpack_from("<i",exe,0x2c7b2)[0],0x1b9fc0)
+                self.assertEqual(0x42730+struct.unpack_from("<i",exe,0x4272c)[0],0x1b9ee0)
+                data=plus.credit_script(source,lang)
+                n=struct.unpack_from("<I",data)[0]
+                offsets=[struct.unpack_from("<I",data,4+i*54)[0] for i in range(n)]
+                self.assertEqual(offsets,sorted(offsets))
+                self.assertEqual(offsets[-1],len(data))
+                plain=bytes(255-c if c>32 else c for c in data)
+                self.assertEqual(plain.lower().count(b"robotnick"),1)
+                self.assertIn(b"GPT Astra 6.3",plain)
+                if lang in ("en","es"):
+                    # The encoded accented letter is 0x1e, so test the bytes
+                    # directly instead of guessing which bytes are controls.
+                    name="Jorge Suárez de Lis".encode("cp1252")
+                    expected=bytes(255-c if c>32 else c for c in name)
+                    self.assertEqual(data.count(expected),1)
+        self.assertEqual(book.read_bytes(),source)
+        self.assertEqual(struct.unpack_from(">II",(plus.RECURSOS/"Journal.png").read_bytes(),16),(1672,941))
+
+
+class Standalone(unittest.TestCase):
+    def test_travel_maps(self):
+        for name,size in (("TravelCity",(1448,1086)),("TravelForest",(1448,1086)),
+                          ("TravelDesk",(1914,822))):
+            image=plus.RECURSOS/(name+".png")
+            self.assertEqual(struct.unpack_from(">II",image.read_bytes(),16),size)
+        cfg=plus.scene_options(dict(plus.INICIAL,hd_textures=False,travel_map=True,
+                                    depth_buffer=True,sprint=True))
+        self.assertTrue(all(cfg[k] for k in ("travel_map","depth_buffer","sprint")))
+
+    def test_church_translucent_glass_with_opaque_masonry(self):
+        for _,_,_,name,w,h,i in plus.CHURCH+plus.RAVINE:
+            glass=name in ("Glass","GlassKnots")
+            raw=(plus.RECURSOS/(name+(".rgba" if glass else ".rgb"))).read_bytes()
+            self.assertEqual(len(raw),w*h*(4 if glass else 3), name)
+            if glass:
+                alpha=raw[3::4]
+                self.assertGreater(alpha.count(255),w*h//2)
+                self.assertLess(min(alpha),200)
+                self.assertGreater(min(alpha),135)
+
+    def test_all_chapter_paintings_are_distinct_and_localized(self):
+        spread=(plus.RECURSOS/"ChapterSpread.png").read_bytes()
+        self.assertEqual(struct.unpack_from(">II",spread,16),(2608,1086))
+        for n in range(1,7):
+            unique=set()
+            for lang in plus.LANGUAGES:
+                suffix="" if lang=="en" else "."+lang
+                data=(plus.RECURSOS/f"Chapter{n}{suffix}.png").read_bytes()
+                self.assertEqual(struct.unpack_from(">II",data,16),(2608,1086) if n==1 else (1024,1024))
+                if n>1:
+                    self.assertEqual(data[25],6)  # RGBA
+                unique.add(hashlib.sha256(data).digest())
+            self.assertEqual(len(unique),len(plus.LANGUAGES))
+
+    def test_sign_language_and_gnomic_clue(self):
+        clues=set()
+        names=set()
+        for lang in plus.LANGUAGES:
+            src=plus.directions(plus.FOREST_SIGNS+plus.WELCOME,lang)
+            self.assertEqual(src[:len(plus.FOREST_SIGNS)],plus.directions(plus.FOREST_SIGNS,lang))
+            ways=(plus.RECURSOS/f"Ways.{lang}.rgb").read_bytes()
+            size=512*256*3
+            self.assertEqual(len(ways),5*size)
+            self.assertEqual((plus.RECURSOS/f"Welcome.{lang}.rgb").stat().st_size,size)
+            clues.add(ways[3*size:4*size])
+            names.add(ways[size:2*size])
+        self.assertEqual(len(clues),1)
+        self.assertGreaterEqual(len(names),6)
+        with self.assertRaises(ValueError):
+            plus.directions(plus.INTRO_SIGNS,"unknown")
+
+    def test_facial_frames_and_duplicate_checks(self):
+        faces=[t for t in plus.SIMON_FACES if t[3]=="SimonFaces"]
+        self.assertEqual(sum(plus.FRAME_COPIES.get(t[2],1) for t in faces),28)
+        frames=(plus.RECURSOS/"SimonFaces.rgb").read_bytes()
+        size=512*256*3
+        self.assertEqual(len(frames),size*len(faces))
+        self.assertEqual(len({frames[i:i+size] for i in range(0,len(frames),size)}),21)
+        rgb=b"rgb"
+        image=b"\x0e\0\0\0NiRawImageData"+struct.pack("<6I",1,0,0,1,1,1)+rgb
+        scene=b"NetImmerse File Format, Version 2.3\n"+image+image
+        with self.assertRaisesRegex(ValueError,"Duplicate"):
+            plus.model_textures(scene,[(1,1,hashlib.sha256(rgb).hexdigest(),"fixture",1,1,0)])
+
+    """These checks also run in a checkout with no game or backups."""
+    def setUp(self):
+        temporal = tempfile.TemporaryDirectory()
+        self.addCleanup(temporal.cleanup)
+        self.juego = Path(temporal.name)
+
+    def test_dimensiones(self):
+        for modo in plus.RESOLUCIONES:
+            self.assertEqual(plus.validar(modo), modo)
+        for modo in ("1920x0", "8000x4000", "800x600 -otro", "X", "600x900"):
+            with self.assertRaises(ValueError):
+                plus.validar(modo)
+        with patch("subprocess.check_output", return_value="DP-1 connected primary 3440x1440+0+0"):
+            self.assertEqual(plus.monitor(), "3440x1440")
+
+    def test_fps_session_override(self):
+        plus.opciones(self.juego,dict(plus.INICIAL,frame_limiter=True,fps_limit=45))
+        for arg,value in zip(("30","45","60","100","230","unlimited"),(30,45,60,100,230,0)):
+            with patch.dict(os.environ,{"SIMON_LIMIT_OVERRIDE":arg},clear=True):
+                cfg=plus.session_config(self.juego)
+            self.assertEqual(cfg["fps_limit"],value)
+            self.assertFalse(cfg["fps"])
+            self.assertEqual(plus.leer(self.juego)["fps_limit"],45)
+        for invalid in (-1,1,29,59,61,120,240,True,60.0,"60",None):
+            with self.assertRaises(ValueError):
+                plus.validar_opciones({"fps_limit":invalid})
+        with patch.dict(os.environ,{"SIMON_LIMIT_OVERRIDE":"120"}):
+            with self.assertRaises(ValueError):
+                plus.session_config(self.juego)
+
+    @unittest.skipUnless(shutil.which("ffmpeg"),"No MP3 decoder")
+    def test_silence_decodes_to_at_least_300_ms(self):
+        clip=plus.RECURSOS.parent/"carga-capitulo/silence.mp3"
+        pcm=subprocess.check_output(["ffmpeg","-v","error","-nostdin","-i",clip,
+                                     "-ar","44100","-ac","2","-f","s16le","-"])
+        self.assertGreaterEqual(len(pcm)/176400,.300)
+        self.assertLess(len(pcm)/176400,.330)
+        self.assertFalse(any(pcm))
+
+    def test_hd_textures_toggle_preserves_individual_choices(self):
+        cfg = plus.validar_opciones({"journal":True,"altar_mask":False})
+        self.assertTrue(cfg["hd_textures"])
+        self.assertTrue(cfg["temple_walls"])
+        cfg.update(hd_textures=False,subtitulos=True)
+        effective = plus.scene_options(cfg)
+        self.assertFalse(any(effective[k] for k in plus.SCENE_TEXTURES))
+        self.assertTrue(all(effective[k] for k in ("chapter_one","hud_hd","subtitulos","journal")))
+        cfg["hd_textures"]=True
+        self.assertTrue(plus.scene_options(cfg)["temple_walls"])
+        self.assertFalse(plus.scene_options(cfg)["altar_mask"])
+
+    def test_virtual_desktop_does_not_replace_a_concurrent_change(self):
+        import subprocess
+        key=r"HKCU\Software\Wine\Explorer\Desktops"
+        def result(value):
+            if not value:
+                return subprocess.CompletedProcess([],1,b"")
+            return subprocess.CompletedProcess([],0,b"   Default    REG_SZ    "+value.encode()+b"\r\n")
+        with patch.dict("os.environ",WINEPREFIX=str(self.juego/"wine")):
+            for initial,after in [("","2560x1080"),("800x600","2560x1080"),("1024x768","1280x720")]:
+                with patch("subprocess.run",side_effect=[result(initial),None,result(after),None]) as run:
+                    with plus.virtual_mode("2560x1080") as enabled:
+                        self.assertTrue(enabled)
+                    calls=[c.args[0] for c in run.call_args_list]
+                    self.assertEqual(calls[1],["wine","reg","add",key,"/v","Default",
+                                               "/t","REG_SZ","/d","2560x1080","/f"])
+                    if after!="2560x1080":
+                        self.assertEqual(len(calls),3)
+                    elif initial:
+                        self.assertEqual(calls[-1][-2],initial)
+                    else:
+                        self.assertEqual(calls[-1][2],"delete")
+            with patch("subprocess.run",side_effect=AssertionError("unexpected registry write")):
+                with plus.virtual_mode("1920x1080") as enabled:
+                    self.assertFalse(enabled)
+        with patch.dict("os.environ",WINEPREFIX=""),patch("subprocess.run") as run:
+            with plus.virtual_mode("3440x1440") as enabled:
+                self.assertFalse(enabled)
+            run.assert_not_called()
+
+    @unittest.skipUnless(shutil.which("cc"),"No native C compiler")
+    def test_geometry_picking_navigation_and_hud(self):
+        for test in ("test_picking","test_navigation","test_hud","test_camera_motion","test_boulder",
+                     "test_depth","test_travel","test_chakara","test_actions"):
+            with self.subTest(test=test):
+                binary=self.juego/test
+                subprocess.run(["cc","-std=c11","-O2","-Wall","-Wextra","-Werror",
+                                plus.MODS/(test+".c"),"-lm","-o",binary],check=True)
+                subprocess.run([binary],check=True)
+
+
+if __name__ == "__main__":
+    unittest.main()

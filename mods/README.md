@@ -1,0 +1,628 @@
+# Simon the Sorcerer 3D Remastered · Mod reference
+
+This work in progress includes 61 numbered mods. Start with the
+[installation guide for Windows and Linux](../README.md). These notes
+cover the controls, individual switches, local tests and asset builds.
+
+## Play the Steam edition on Linux
+
+Open a terminal in the project directory and run `./Play.sh`. The shortcut
+checks which language Steam has finished installing for app 1417950. It launches
+a private Remastered copy with Steam's Proton and the matching Steam Linux
+Runtime. A working Steam installation of Simon 3D is required for this path.
+
+| What you want | Command from the project directory |
+| --- | --- |
+| Play at the saved resolution | `./Play.sh` |
+| Require Proton and display the frame rate | `./Play.sh --proton --fps` |
+| Try a 100 FPS limit for one session | `./Play.sh --fps --fps-limit 100` |
+| Measure uncapped performance | `./Play.sh --benchmark --fps-limit unlimited` |
+| Try a 1920 × 1080 window for this session | `./Preview-HD.sh` |
+| Change settings before playing | `./Settings.sh` |
+| Show the selected language, runtime, renderer and location | `./Play.sh --status` |
+| Prepare the current language without playing | `python3 -B mods/steam.py install` |
+| Compare renderers on the same save | `./Play.sh --proton --builtin --benchmark` and `./Play.sh --proton --d7vk --benchmark` |
+| Try system Wine with its built-in renderer | `./Play.sh --wine --builtin` |
+| Play without the controller helper once | `SIMON_MANDO=0 ./Play.sh` |
+
+Use `./GOG.sh "/path/to/Simon the Sorcerer 3D"` to create the English GOG
+copy, then use `./GOG.sh`. The private folder is `versions/gog/Game` under
+`Simon the Sorcerer 3D Remastered`. The settings and preview commands take
+`--gog` for this copy. Older development folders can still use `Jugar.sh`.
+
+Full screen uses the primary monitor's current resolution. The first HD preset
+is 1280 × 720. Selecting a window size in the book also switches off full screen.
+Restart after a display change. The 3D camera expands horizontally. On
+ultrawide displays the book stays in a centered 16∶9 area and the desk
+extends to both edges. The title and all six chapters keep their main artwork
+in a centered 4∶3 area, revealing more of the illustration up to 21∶9.
+The installed language selects the chapter heading. The game still supplies
+the loading progress. Mod 062 refreshes the camera's clipping planes on a
+frustum change, including the cut to the interior of Judas's hut. Mod 077
+selects a higher precision depth buffer when the renderer supports one.
+The original format remains available on older hardware.
+
+The upper-right currency, eye and hand frames stay square at every aspect
+ratio. 037 loads three 512 × 512 frames and ten 128 × 128 digits from its own
+directory. The engine supplies the animated count, item icons and fades.
+Click the hand frame to open Inventory, right-click to use a held item or
+scroll over it to cycle items. Click a visible object by the eye to examine
+it. When two objects are available, use the wheel away from the hand to
+switch focus. Right-click the eye for Look and Crouch. Right-click it again
+while crouching to stand up.
+
+### Frame rate
+
+Open Options with F2. **FPS limit** is directly below **Show FPS**. Choose
+30, 45, 60 (default), 100, 230 or Unlimited. The two settings are independent.
+The limit changes immediately and closing the book saves your selection.
+`./Settings.sh` offers the same choices on the Display tab. To override the
+stored limit for one launch, pass `--fps-limit` followed by a number from the
+list or `unlimited`. An explicit change in the book is still saved.
+
+Mod 036 schedules DirectDraw flips using a high-resolution timer, leaving
+the simulation clock alone. It asks for unsynchronized swaps where supported
+and removes the old default D7VK cap. An explicit driver or compositor limit
+can still apply. The actual frame rate depends on the scene and hardware.
+At high resolutions the adapter copies small regions for the guide, skip
+indicator, menu and dialogue so that blending does not require reading back
+the entire display. If a surface cannot be used, it falls back to direct access.
+
+On x86-64, mod 036 uses Proton's WoW64 mode when the installed Proton launcher
+supports it and DirectDraw is selected. This runs the 32-bit game with the
+host's 64-bit graphics libraries. On the tested Intel GPU this avoided sporadic
+split locks in the 32-bit graphics path. The launcher leaves the Linux
+split-lock policy and Steam installation alone. Check `proton_wow64` with
+`./Play.sh --status`. To test the previous path once, use
+`PROTON_USE_WOW64=0 ./Play.sh`. The optional D7VK and system Wine modes keep
+their existing defaults.
+
+### Languages and files
+
+Change the language in Steam, wait for the download to finish, then launch
+again. The installer uses the active installed depot and waits up to two minutes
+if the Steam manifest describes a pending update. It verifies the executable
+before patching a copy. A different or unrecognized build in an existing folder
+is preserved. Keep your saved games backed up before changing builds.
+
+The project has menu artwork, chapter pages, direction signs and UI text for English,
+German, French, Italian, Spanish, Polish and Russian. Voices and game scripts come from the installed
+depot. Spanish Steam and English GOG were tested with game data. Other UI
+layouts were exercised using local test data. Individual depots can differ in
+their scripts, file names and checksums.
+
+- Each language has its own `Simon the Sorcerer 3D Remastered/versions/<language>/Game`.
+  Spanish uses `es`. Its `Data/SaveGames.txt` and `Data/SimonSaveGameN.sim` and
+  `.esd` pairs belong together. Native and Steam Cloud saves are kept separate.
+- A new language inherits the most recent display and control preferences.
+  It starts with the complete introduction.
+- Proton uses `$XDG_DATA_HOME/simon3d-remastered/proton`. System Wine uses
+  `$XDG_DATA_HOME/simon3d-remastered/wine` for Steam and
+  `$XDG_DATA_HOME/simon3d-remastered-gog/wine` for GOG. The default data directory is
+  `~/.local/share`. The launcher leaves Steam's own Proton prefix alone.
+- For a custom Steam installation set `SIMON_STEAM_HOME` to the client directory
+  and, if needed, `SIMON_STEAM_APPS` to the library's `steamapps` directory.
+  The launcher checks the most recent Proton path for this game, then tries
+  Experimental and installed numbered releases. It reads each tool's runtime
+  requirement. If no matching pair is available, automatic mode uses Wine.
+  `--proton` makes that situation an explicit error.
+- The runtime prints its name, the Steam Linux Runtime and the renderer in the
+  terminal. With Proton, `DirectDraw (built-in)` is the default even when the
+  optional D7VK library is installed. `--builtin` and `--d7vk` select the
+  renderer for one session. D7VK requires mod 002 and a 32-bit Vulkan driver.
+  Wine uses D7VK when installed. `--classic` is an alias for `--builtin` on
+  either Linux shortcut. Use `./GOG.sh --builtin` to run the mod without Vulkan.
+
+### Frame limit measurements
+
+[Local runs with the limiter](fps-limits.csv) used Proton Experimental at
+3440 × 1440, with the FPS counter and keyboard guide on in the temple
+corridor facing the open doorway. Run `./Play.sh --proton --fps --benchmark --fps-limit 60`
+with the desired limit. Load the same slot and leave the
+camera still for at least seven seconds. The benchmark reports completed
+DirectDraw flips, which can exceed the monitor's refresh rate.
+
+| FPS limit | 30 | 45 | 60 | 100 | 230 | Unlimited |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Mean FPS with WoW64 | 30.0 | 44.6 | 59.8 | 99.9 | 226.3 | 486.1 |
+| 95th percentile frame time (ms) | 33.5 | 22.4 | 16.8 | 10.2 | 4.8 | 2.7 |
+
+Before enabling WoW64 the same save averaged 227.0 FPS on one launch at
+a limit of 230 and 34.6 on another. The slower run coincided with split locks
+reported by Linux. None were recorded during the six WoW64 runs. The CSV
+includes the original trials for comparison. These are short local measurements
+on an isolated Weston desktop. Frame rates will vary by scene and system.
+
+### Renderer measurements before mod 036
+
+The table shows mean frames per second on this machine's Intel integrated GPU
+in an isolated, hardware-accelerated Weston/Xwayland session with Proton
+Experimental. Keep the resolution and controller settings identical when
+comparing the two runs. Lower frame times are better.
+
+| Scene | Resolution | Proton DirectDraw | Proton + D7VK |
+| --- | --- | ---: | ---: |
+| Main menu | 1920 × 1080 | 39.6 | 14.7 |
+| Temple, mouse and hints | 1920 × 1080 | 39.7 | 20.3 |
+| Main menu | 3440 × 1440 | 39.7 | 9.2 |
+| Temple, mouse and hints | 3440 × 1440 | 39.7 | 11.9 |
+
+The [full comparison](renderer-benchmark.csv) includes frame counts, medians,
+95th percentiles and controls with hints on and off. In the 3440 × 1440 temple
+the 95th percentile with mouse and hints was 27.0 ms for DirectDraw and
+97.2 ms for D7VK. The comparison used an instrumented build that cycled the
+input and hint states for the same stationary scene. It timed completed
+DirectDraw flips, excluding loads and transitions. FPS varies with the scene,
+the compositor and other work on the system.
+
+To repeat the test during normal play, run each command in the comparison row
+above. Keep the main menu visible for about ten seconds, load the same save,
+move the mouse once and spend at least ten seconds in the same room. Exit via
+the book. The terminal prints the mean FPS and median and 95th percentile frame
+times by scene, input and hint state. This option leaves the controls alone.
+It skips loading, book browsing, inactive windows and short samples, trimming
+450 ms at the start and 250 ms at the end of each continuous sample. Timing
+files are temporary and contain only frame intervals and category numbers.
+
+[Additional runs with the regular launcher](renderer-replays.csv) include a
+slow first DirectDraw sample of 24.2 FPS with the mouse. Two repeats of the
+same save reached 39.8 FPS with the mouse, compared with 15.4 for D7VK.
+A second route started at the main menu, loaded the temple, approached the
+grate and lever, chose a response and opened history. DirectDraw averaged
+39.7 FPS during movement, 39.7 for replies and 39.8 during speech. D7VK
+averaged 18.1, 13.0 and 17.1 FPS respectively. These samples are local
+measurements and can differ on another desktop.
+
+## Controls
+
+Click, press Enter or use the lower face button to reveal the main menu.
+It stays visible until you press Esc or Back. Settings is the fifth item.
+The gold diamond shows the current selection. The original flyby keeps playing.
+
+| During play | Keyboard | Mouse | Controller |
+| --- | --- | --- | --- |
+| Move | Arrows | Click to run, double-click to walk by default | Left stick or D-pad |
+| Walk at reduced speed | Hold Shift | Double-click by default | Hold RT or R2 |
+| Sprint | Caps Lock | Middle-click the destination | Click the right stick to toggle |
+| Action | Enter | Action in the panel | Bottom face button |
+| Examine | X | Click the object by the eye or use the panel | Left face button |
+| Use | Alt | Use in the panel or right-click the hand frame | Right face button |
+| Cycle items | Shift+C or C | Scroll over the hand frame | LB or RB |
+| Look around | Tab and arrows | Right-click the eye, choose Look, move the pointer and click to finish | Hold LT or L2 and move a stick |
+| Crouch | Z | Right-click the eye, then choose Crouch | Click the left stick |
+| Inventory | Space | Click the hand frame | Top face button |
+| Saved games | Esc | Open Inventory and select Saves | Start or Options |
+| Dialogue history | H | Hold the middle button during play or tap it during dialogue | Use the book tabs |
+| Settings | F2 | Options tab | Use the book tabs |
+
+The original keyboard mapping appears on page 7 of the GOG manual.
+The first XInput device is used. Release the controls after connecting or
+returning to the game. The bottom-right guide follows the last input and uses
+the reported controller identity. If the device appears as a generic pad,
+select the layout in Options.
+
+### Camera and movement
+
+Choose **Movement** in Options or on the Controls tab of `./Settings.sh`.
+**Camera relative** is the Remastered default. Press a direction to move
+toward that side of the screen. On a camera cut, keep holding the same
+direction to carry on along the original path. Release it or change the
+stick angle by at least 22.5° to follow the new view. **Tank** restores
+the original turn and forward/back controls. Both modes use the game's
+normal walking and running speeds.
+
+The right stick gently turns the shoulder camera in free play and springs
+back when released. Fixed views, conversations and scripted cameras keep
+their own framing. Use the left trigger to enter first person.
+
+Sprint uses the game's own Caps Lock speed. R3 (RS on Xbox) toggles sprint
+for this session. Hold the right trigger to walk. A middle-click starts
+one sprint route and slows Simon down near the destination. Holding the
+middle button for 430 ms opens History instead. These controls leave
+the keyboard's Caps Lock state alone.
+
+Mod 061 restores the moving camera near the eye on loading a save and
+after a death at the third rebirth pad. The view looks down the corridor
+toward the doorway. Keyboard and stick directions update while this
+camera pans. Mouse rays account for the active zoom and the target
+extends through the open doorway. The eye's visibility rules are unchanged.
+
+The temple boulder keeps its original fall. Mod 060 slows its roll by
+20%, increasing the full path from 8.1 to about 10 seconds. Only the
+boulder animation clock changes. The game still handles collision, the
+end of the chase and the reset after a failed attempt. With camera-relative
+movement you can keep running in the same direction through the cutscene.
+Letting go during the cutscene resets the direction.
+
+To restore the original speed, close the game and run
+`python3 -B mods/remastered.py 060 revert`. Re-enable it with
+`python3 -B mods/remastered.py 060 apply`. The setting works with existing
+saves and takes effect on the next launch.
+
+To compare the two speeds, start from the same save before the trap. Run
+straight down the corridor and release the controls when the camera cuts.
+Time from the return of control until impact. In a local Spanish Steam
+test at 3440 × 1440 and 60 FPS this took about 2.1 seconds with 060 off
+and 2.7 seconds with it on. The exact margin depends on where Simon stops.
+The [timing test](test_boulder.c) checks the animation clock across all
+fixed FPS presets and at a higher uncapped frame rate.
+
+### Point and click
+
+**Run on single click** starts enabled. Switch it off for single-click
+walking and double-click running. A double-click changes speed only for
+that destination. The guide follows the setting. The tip of the hat is
+the click point, even when the rest of the cursor extends off the screen.
+
+Click on a wall or an active object to approach and face it. Once in range,
+right-click or hold the left button for 350 ms to choose **Action** or
+**Examine**. **Use** appears with the held item's icon when available.
+Click a row or drag to it and release. Right-click, click outside or use
+Esc to dismiss the list. The game still handles collision, movement and
+story triggers. Keyboard and controller movement remain available.
+
+The game traces the click through the current camera to the visible floor,
+wall or object. A small tolerance helps on narrow handles. A wall click looks
+for walkable ground on the near side and an object click uses the game's own
+interaction distance. A* starts with a 193 × 193 grid and adds up to 352
+cells on each axis toward distant goals. The route follows clear segments
+around obstacles. If a door or character blocks the route, the
+game can retry up to three times. An unreachable point can lead to a nearby
+reachable spot. Unregistered scenery and a completely hidden floor can still
+require another click.
+
+With 038, click inside an open doorway to walk across its threshold. The
+planner checks the height of walls at each grid cell, looks for a lintel,
+two posts and enough connected floor on both sides, then aims past the
+opening. A visible object takes priority. A closed door still needs its
+normal interaction. In the starting chamber, 055 uses the camera triggers
+on both sides of the open doorway to carry Simon clear of the threshold.
+
+### Telephone boxes and the Chakara
+
+The travel maps read visible points, names and availability from the live
+game. Hover a point to read its name. Click an available point to travel.
+Arrow keys and the controller keep their original navigation. Tab,
+Shift+Tab and the mouse wheel cycle through visible points. Enter or the
+bottom face button confirms. Use Back, right-click, Esc or the right face
+button to return to the current booth. A blue marker moves across the new
+map throughout the trip.
+
+Use the Chakara to enter aiming mode. Move the pointer near a screen edge
+to aim, click to throw and right-click to leave. Arrow keys, Enter and Alt
+work as before. The hand uses the game's own 3D model and follows the head
+camera. The native throw still controls timing, range and collisions.
+
+### Conversations and cutscenes
+
+Tap the left button, Enter or the lower face button to advance one spoken
+line. With 040, hold for 1.25 seconds to fast-forward until the next decision
+or playable section. A gold ring fills clockwise next to **Skip** in the
+selected language. Release before it fills to cancel the full-scene skip.
+A line already advanced by the initial tap remains in History. The introduction
+is enabled by default. The script keeps
+its resource dependencies and cleanup steps. Gameplay hints and the action
+panel are suppressed during scenes, conversations, menus and the book.
+
+The default text is Large on a full-width translucent Dark strip. Text size
+and background apply to subtitles and replies. Hover a row and click anywhere
+on that reply, including wrapped lines. Turning subtitles off still leaves
+choices available. History keeps the last 200 messages of this session, marks
+skipped lines and excludes replies that were never spoken.
+
+### One book with four tabs
+
+Use Inventory, Saves, History and Options across the top. Only the selected
+tab has a colored fill. Hovering underlines the option. Click the clasp at
+the upper right or use Esc to close. Tab and Shift+Tab or the shoulder buttons
+switch tabs. Arrows navigate and Enter confirms. The mouse wheel and Page Up
+or Page Down turn pages. Tabs that require a playable scene are unavailable
+during dialogue or on the title screen.
+
+- **Inventory** shows carried items. Select one to hold it or combine a second
+  item with the held object. The original game decides how the combination works.
+- **Saves** lists all 42 slots in groups of six. Use the on-screen keyboard or
+  type a name. Overwriting, loading during play and quitting ask for confirmation.
+  Quit returns to the desktop. On launch, the saved-games setting opens this tab
+  only when a named slot has both files. It selects the most recent complete save.
+- **History** opens on the latest spread. Use Older and Newer to browse
+  the conversation.
+- **Options** saves changes when you close the book. An asterisk marks each
+  setting that requires a restart. The desktop window saves for the next launch.
+
+| When changes from the book take effect | Settings |
+| --- | --- |
+| During this session | Subtitles, text size, text background, Show FPS, FPS limit, control hints, button layout, Movement and Run on single click |
+| On the next launch (`*`) | Resolution, full screen, HD textures, mouse, controller, on launch and loading audio |
+
+**HD textures** controls the 3D surface replacements in 047, 049, 050,
+054, 057, 063–068 and 071–076. Turning it off keeps each individual selection for the next
+time you turn it on. HUD, menus, subtitles and loading illustrations
+keep their own settings.
+
+### Loading audio
+
+**Short** is the default for new Remastered profiles. It plays the last
+two notes of the installed loading theme on each load, about 1.3 seconds
+including the fade. The opening screen spans two initial loads, so Short
+suppresses the first audio request. **Chapter start** plays the longer excerpt only at
+the start of a new chapter. **Silent** keeps about 313 ms of silence.
+The 500 ms minimum for loading screens includes the time spent playing
+audio. The in-game choice takes effect after a restart. Both the book
+and the desktop configurator also offer the original track and the
+glass effect alone.
+
+### Screenshots
+
+[Title](previews/loading.jpg) · [English menu](previews/menu-en.jpg) ·
+[Chapter One](previews/chapter-one.jpg) · [Chapter One in Spanish](previews/chapter-one-es.jpg) ·
+[Opening gate](previews/gate.jpg) · [Pyramid](previews/pyramid.jpg) ·
+[Spanish menu](previews/menu-es.jpg) · [Options](previews/book.jpg) ·
+[Inventory in a test save](previews/inventory.jpg) · [Saves](previews/saves.jpg) ·
+[History](previews/history.jpg) · [Temple](previews/temple.jpg) ·
+[Ultrawide HUD](previews/hud.jpg) · [Doorway](previews/door.jpg) ·
+[Hold to skip in Spanish](previews/skip.jpg) · [English](previews/skip-en.jpg) ·
+[Dialogue](previews/subtitles.jpg) · [Responses](previews/choices.jpg) ·
+[Credits](previews/credits.jpg) · [Temple chase](previews/boulder.jpg) ·
+[Tree of Life](previews/tree.jpg) · [Signs](previews/signs.jpg) · [Forest map](previews/forest-map.jpg) ·
+[Mouse actions](previews/actions.jpg) · [Chakara](previews/chakara.jpg)
+
+## Install, check or revert one mod
+
+Close the game before changing installed mods. From the project root, run
+`python3 -B mods/remastered.py --help` to list all numbers. The numbered
+scripts also retain their original command names for automation.
+
+```bash
+python3 -B mods/remastered.py 008 apply --resolution 1920x1080
+python3 -B mods/remastered.py 010 apply --layout auto
+python3 -B mods/remastered.py 013 open
+python3 -B mods/remastered.py 016 status
+python3 -B mods/remastered.py 021 revert
+python3 -B mods/remastered.py 021 apply
+```
+
+The numbered launcher defaults to the current private Steam copy if available.
+Use `--game "./Simon the Sorcerer 3D Remastered/versions/gog/Game"` for GOG or
+specify another private copy explicitly. On Windows use `py -3` in place of
+`python3`. Linux launcher mods 002 and 007 and the GTK window in 013 are
+intended for Linux. Use the book for settings on Windows.
+
+| Mod | Behavior |
+| --- | --- |
+| 001 | Allows empty command lines and still accepts `-snafu`. |
+| 002 | Installs the 32-bit D7VK 2.5 Vulkan translation library. |
+| 003 | Moves the original loading track into the backup folder. |
+| 004 | Enables XInput with keyboard input still available. |
+| 005 | Skips both opening sequences for new games. Add `--keep-temple` to keep the awakening. View Intro is preserved. |
+| 006 | Plays the short theme once per chapter and removes the glass effect. |
+| 007 | Reads `settings.txt` for original modes and integrates the Remastered launcher. |
+| 008 | Enables widescreen and high resolutions. Installs Play and Preview-HD. |
+| 009 | Uses the display's native size in Wine's virtual desktop. |
+| 010 | Shows input hints. Layouts are `auto`, `xbox`, `playstation`, `nintendo` and `generic`. |
+| 011 | Quits to the desktop after confirmation in the book. |
+| 012 | Opens the load page on launch when complete saves exist. |
+| 013 | Installs Settings. Use the Game tab for loading and startup preferences. |
+| 014 | Adds point and click, an action panel and an on-screen keyboard. |
+| 015 | Accelerates the menu fades independently of the rest of the animation. |
+| 016 | Shows full-width subtitles. Text size and opacity are shared with 021. |
+| 017 | Provides the original Remastered settings interface, also used by 033. |
+| 018 | Opens the book with Esc during play. With 027 this opens Saves. |
+| 019 | Keeps the main menu visible until Back. |
+| 020 | Centers View Credits. |
+| 021 | Renders selectable replies. Enable 014 for mouse selection. |
+| 022 | Renders six localized main-menu labels with a stationary selection diamond. |
+| 023 | Builds a local collision grid and plans mouse routes around obstacles. Requires 014. |
+| 024 | Hides gameplay hints and the action panel outside playable scenes. |
+| 025 | Adds tap-to-advance and hold-to-skip while keeping script cleanup. |
+| 026 | Connects the inventory, save and settings pages. |
+| 027 | Maps Esc to saves and Space to inventory. Keeps the menu and credit fixes active. |
+| 028 | Shows compact bottom-right hints with device-specific button colors. |
+| 029 | Scales the clean loading artwork and adds the Remastered logo and side panels. |
+| 030 | Adds the Remastered authors and checks for an existing Robotnick credit. |
+| 031 | Records up to 200 recent dialogue lines in memory, including skips. |
+| 032 | Turns Simon faster only during mouse navigation. |
+| 033 | Replaces the original book with the four-tab journal. Includes 026 and 027 at runtime. |
+| 034 | Keeps each loading screen visible for at least 500 ms after its first successful frame. |
+| 035 | Uses the object, wall or floor under a click and turns toward the target. Requires 014 and 023. |
+| 036 | Adds a live frame rate limit and reduces the cost of blending interface elements. |
+| 037 | Uses high-resolution HUD frames and digits, anchored at the upper right with square proportions. |
+| 038 | Detects open doorways and navigates to the other side. Requires 014 and 023. |
+| 039 | Supplies a 313 ms silent clip when Loading audio is set to Silent. Uses 006. |
+| 040 | Replaces the half-second bar with a localized 1.25-second hold ring. Requires 025. |
+| 041 | Opens Inventory by clicking the hand frame. Requires 014. |
+| 042 | Gives the journal paper tabs, highlights only the active tab and keeps the hover font stable. |
+| 043 | Examines the clicked object in the eye frame and cycles two visible targets with the mouse wheel. |
+| 044 | Extends the desk around the centered book on ultrawide displays. |
+| 045 | Extends the original title illustration to the edges of widescreen displays. Uses 029. |
+| 046 | Expands mouse routes to distant floors and walls in long corridors. Uses 023. |
+| 047 | Replaces both animated panels of the opening gate with 512 × 1024 textures. |
+| 048 | Plays the last two notes of the loading theme. Select Short in Options. |
+| 049 | Restores detail to the carving on the starting altar. |
+| 050 | Improves the gate stones and hedge textures in the opening. |
+| 051 | Runs on one click and walks on a double-click. Toggle in Options. |
+| 052 | Uses a high-resolution hat cursor anchored at its tip. |
+| 053 | Keeps the title flyby synchronized when you return from the book. |
+| 054 | Replaces six textures on the walls, mural and doorway of the first room. |
+| 055 | Extends routes through the opening room's door past the camera change. |
+| 056 | Enables camera-relative movement with a keyboard or controller. Toggle in Options. |
+| 057 | Adds high-resolution stone rails and steps below Simon on the pyramid. |
+| 058 | Loads the localized panoramic Chapter One page with a working glass indicator. |
+| 059 | Moves the Adventure Soft emblem lower on the main loading image. Uses 029. |
+| 060 | Slows the rolling boulder in the temple by 20% after the fall. |
+| 061 | Recovers the eye-room camera on respawn or reload. Adjusts movement to the tracking camera. |
+| 062 | Refreshes the scene clipping planes after a widescreen camera cut. |
+| 063 | Replaces the paving and coping around the Tree of Life. |
+| 064 | Reworks the temple's exterior walls and side panels. |
+| 065 | Updates Simon's face textures across expressions and blinks. |
+| 066 | Redraws Simon's outfit, hat, shoes and hair. |
+| 067 | Adds more detailed steps leading to the Tree of Life. |
+| 068 | Replaces walls, door and window textures at Judas's hut. |
+| 069 | Adds a small right-stick camera pan in shoulder view. Use the left trigger for first person. |
+| 070 | Loads the localized panoramic illustrations for Chapters Two to Six. |
+| 071 | Localizes the direction signs in the forest and keeps the gnomish clue in its original script. |
+| 072 | Adds the Spanish inscription to the Chamber of Rebirth. |
+| 073 | Redraws the mountains and sky behind the tower in the flyby. |
+| 074 | Adds the village façades and the Killah, High and Max nameplates. |
+| 075 | Reworks the church walls, stained glass, slate and bell tower. |
+| 076 | Restores detail to the flyby and forest ravine rock walls. |
+| 077 | Selects a more precise depth buffer where supported, reducing waterfall and rock flicker. |
+| 078 | Redraws both travel maps with new markers, readable names and scaled input. |
+| 079 | Adds sprint on middle-click and R3. |
+| 080 | Shows Simon's raised hand while aiming and catching the Chakara. |
+| 081 | Adds a short action list, view controls on the eye and item shortcuts on the hand. Uses 014, 041 and 043. |
+
+To prepare without launching, run `./Play.sh --install-only` for Steam or
+`./GOG.sh "/path/to/game" --install-only` for GOG. The Windows equivalents
+are `Play.cmd --install-only` and `GOG.cmd "D:\path\to\game" --install-only`.
+Both installers leave 005 off so that a new game plays the introduction.
+
+Features that share the same interface have dependencies. With 033 enabled the
+journal uses 026 and 027, and a streamlined book always uses 011, 015, 018, 019
+and 020. The original switches remain stored, so disabling dependent features
+restores the individual choices. Only the original development shortcut
+`Jugar.sh` needs 002 and 007 to launch Remastered.
+
+## Files and reproducibility
+
+`Remastered.json` stores each copy's options. The launcher merges changed
+book values from `LibroRemastered.ini` on exit or on the next launch. Mod 005
+and the loading options use the same verified installers as the desktop window.
+Backups are under `originales` beside each game directory.
+
+The launcher builds `SimonPlus.exe`, `SimonMod.txt` and the selected resources
+in the private game folder. It checks generated files against
+`.remastered-huellas.json` before updating them. `Data/plus.sim` and
+`Data/Openingfolio` carry the book, startup and credit changes without editing
+the source archives. The journal uses the native serializers. It stages both
+save files before replacing the pair and updating the slot index. An I/O error
+triggers rollback. If the OS cannot restore a file, keep any
+`.journal-backup` copies for recovery.
+
+[Adapter source](recursos/plus/adapter.c) · [Mouse targets](recursos/plus/picking.h) ·
+[Route planner](recursos/plus/pathfinding.h) · [Dialogue](recursos/plus/dialogue.h) ·
+[Book](recursos/plus/journal.h) · [Artwork](recursos/plus/Journal.png) ·
+[Book art prompt](recursos/plus/Journal.txt) · [Languages](recursos/plus/strings.tsv)
+
+[Frame limiter](recursos/plus/frame_limit.h) · [HUD layout](recursos/plus/hud.h) ·
+[HUD artwork](recursos/plus/Hud.png) · [HUD art prompt](recursos/plus/Hud.txt) ·
+[Skip indicator](recursos/plus/skip_ring.h)
+
+[Camera controls](recursos/plus/camera_motion.h) · [Boulder timing](recursos/plus/boulder.h) ·
+[Eye camera](recursos/plus/eye_camera.h) ·
+[New artwork, prompts and build instructions](recursos/plus/Art.md)
+
+The flyby uses a private `Data/Openingfolio/openfly.nif`. The adapter
+redirects the temple model read to `Data/Z1Temple/altarHD.nif` when 049
+or 054 is enabled. Both files are built from the installed originals.
+The packer identifies each source image by dimensions and SHA-256. It
+preserves the rest of the scene, including animation and collision data.
+The save still refers to the original scene name.
+
+To rebuild the 13 SGI textures from the supplied atlas with ImageMagick 7,
+run `mods/recursos/plus/pack-hud.sh`. The atlas is the reproducible input for
+the packer. The game loads generated textures from `HUD-HD` and leaves
+`Icons` intact. The graphics were made with the built-in image generator
+using the original frames and digits from this installation as references.
+
+Use Python 3.10 or later for the launcher, PyGObject and GTK 3 for desktop settings,
+a C compiler for geometry tests and the i686 MinGW-w64 POSIX compiler for
+Windows builds. On Linux, run these commands from the project root.
+The tests for the installer, settings, Steam detection and native C calculations
+work in a clean checkout. Tests that require local GOG development backups in
+`originales` skip when those files are absent. Rebuilding the adapter also
+builds the matching controller helper.
+
+```bash
+python3 -B -m unittest discover -s mods -b
+mods/recursos/plus/compilar.sh
+```
+
+## Compatibility notes for the original seven mods
+
+### Executable and graphics
+
+The original 1,949,696-byte `Simon3D.exe` has SHA-256
+`ed193746c27946dd908dca7de4813ce299e7e9ea89ad7b030e7eb1b42fc4b67b`.
+With only 001 installed the expected hash is
+`a1bae8da0901dd242097bc759c12caadcc4d667cd84d14fd4baf43e9c21a2c5f`.
+It accepts an empty argument list at `0x064F56`, `0x10AE77` and `0x10CCED`
+while retaining the original settings check. The installer can reconstruct the
+original executable. The tests use the backup in `originales/001_sin_snafu`.
+
+The [D7VK 2.5 release](https://github.com/WinterSnowfall/d7vk/releases/tag/v2.5)
+and its [license](recursos/d7vk-2.5/LICENSE) are kept locally for offline use.
+The SHA-256 of the archive is
+`f566ea13179309ddf334e155fa29ae624d937ed88a4874a5dacb7ba61e76eedb`.
+The 32-bit `ddraw.dll` has SHA-256
+`44ac0da4579d77107deb62a10e9ef8ad53e90c83e21499af4229b6a00a4e4245`.
+
+[Startup measurements](002_mediciones.csv) on Intel Graphics, Mesa 26.0.8,
+Wine 10 and accelerated Xwayland under Weston averaged 1.8 FPS with WineD3D
+and 37.4 FPS with D7VK on the original GOG build. The measurements cover seconds 15–42 of the original
+800 × 600 startup and menu. Gameplay and larger resolutions vary. Without 036, the D7VK launcher
+caps rendering at 60 FPS with VSync off. To enable VSync for a session, use
+`DXVK_CONFIG='d3d9.presentInterval = 1; d3d9.maxFrameRate = 60' ./Jugar.sh`
+from the game directory.
+
+### Audio and new games
+
+Keep `originales/003_carga_silenciosa/Music/loading.mp3` to restore the
+original soundtrack. Its SHA-256 is
+`f904e19f983f3e298ecd7ed98db4a3987dbf5dbdbd2778573ea6b3848c2fa673`.
+In local tests the original loading screen lasted about 9.3 s, compared with
+0.3 s for a 287 ms silent file and 0.1 s with the track removed by 003.
+The old setup program has its own sound effect.
+
+With 039 active, the **Silent** setting plays 12 silent MP3 frames at 44.1 kHz
+(about 313 ms) on each load. The silence overlaps the 500 ms minimum in 034.
+With 034 disabled the Silent option keeps the loading image up for at least
+300 ms. To regenerate this
+asset locally, run [silence.sh](recursos/carga-capitulo/silence.sh) with
+FFmpeg and libmp3lame.
+
+048 uses [short.sh](recursos/carga-capitulo/short.sh) to extract the ending
+from the local `Music/loading.mp3`. It accepts an output filename and an
+optional source filename, and checks that the original matches this build.
+The launcher uses `Music/s3dshort.mp3` in the private copy and applies the
+audio change to `SimonPlus.exe` only.
+
+005 only redirects the new-game path in `Openingflyby.sim` and prepares the
+temple's lights, camera and character position in `Z1Temple.sim`. Original
+script lengths and offsets are preserved. Keep `originales/005_inicio_directo`
+for restoration.
+
+006 installs the 2.43 s excerpt derived from this copy of the game as
+`Music/capitulo.mp3`. The [local edit script](recursos/carga-capitulo/recortar.sh)
+uses FFmpeg with libmp3lame. It writes `capitulo-nuevo.mp3` beside the script.
+The original effect file `SFX/x0724.mp3` remains intact. 006 controls chapter
+audio even when the long track exists. Removing 006 restores the glass effect
+and leaves music selection to 003 when the Short override is disabled.
+
+006 changes the loading progress code at `0x43FA3`, reads flag 198 at chapter
+transitions at `0x43FF5` and `0x44A38`, sets the track at `0x47241` and handles
+restored chapters at `0x52A7E` and `0x52BD5`. The highest visited chapter is
+kept in memory, reset at chapter zero and initialized from restored games.
+A test sequence across the six chapters opened the short file six times and
+the glass effect zero times. 001 and 006 can be applied and removed in either order.
+
+### Controller and original display settings
+
+004 uses [SimonMando.c](recursos/mando/SimonMando.c) and a 32-bit executable.
+Rebuild with `mods/recursos/mando/compilar.sh`. The original controller helper
+built with Ubuntu GCC 13.2.0 has SHA-256
+`7b5a415d2f1ad5083602d8d7f0b1394d38515b92eaee10d9e8b8332f4161dfff`.
+The Remastered helper targets `SimonPlus.exe`. Wine must expose a compatible
+XInput device. Xbox, DualSense and Switch Pro identities were also tested using
+virtual SDL devices.
+
+When explicitly given a Wine prefix, the standalone mod 004 sets `DisableHidraw=1` under
+`HKLM\System\CurrentControlSet\Services\winebus` only if missing. The
+`.simon3d-004-sdl` marker records ownership of the change in the dedicated
+prefix. Existing and subsequently customized settings are preserved.
+If the prefix was just created, close the game and apply 004 again.
+For a separate installation use `--prefix /path/to/its/wine-prefix`.
+
+007 recognizes 640 × 480, 800 × 600 and 1024 × 768 in 16- or 32-bit color
+on the second line of `settings.txt`. Its fallback for an unknown original
+setting is 800 × 600. Widescreen uses the separately stored Remastered resolution.

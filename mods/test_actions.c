@@ -1,0 +1,32 @@
+/* 081. Test the same menu geometry as the renderer and the mouse. */
+#include <assert.h>
+#include <stddef.h>
+#include "recursos/plus/action_layout.h"
+
+int main(void) {
+    const int screens[][2]={{640,480},{800,600},{1024,768},{1280,720},{1920,1080},
+                            {3440,1440},{3840,2160},{5120,1440},{1280,1024}};
+    for (size_t s=0;s<sizeof screens/sizeof screens[0];s++) {
+        int w=screens[s][0],h=screens[s][1];
+        for (int item=0;item<2;item++) for (int view=0;view<2;view++)
+            for (int i=0;i<=10;i++) for (int j=0;j<=10;j++) {
+                int x=(w-1)*i/10,y=(h-1)*j/10;
+                ActionLayout a=actionLayout(w,h,x,y,view,item);
+                assert(a.count==2+(!view && item));
+                assert(a.first==(view?ACT_LOOK:ACT_INTERACT));
+                assert(a.left>=0 && a.left+a.w<=w && a.top>=0 && a.top+a.h<=h);
+                assert(actionHit(&a,x,y)==-1);
+                int tx=a.left+a.w/2,ty=a.top+a.pad;
+                assert(actionHit(&a,a.left,ty)==-1);
+                assert(actionHit(&a,a.left+a.w,ty)==-1);
+                assert(actionHit(&a,tx,ty-1)==-1);
+                assert(actionHit(&a,tx,ty+a.count*a.row)==-1);
+                for (int k=0;k<a.count;k++) {
+                    int start=ty+k*a.row;
+                    assert(actionHit(&a,tx,start)==a.first+k);
+                    assert(actionHit(&a,tx,start+a.row-1)==a.first+k);
+                }
+            }
+    }
+    return 0;
+}

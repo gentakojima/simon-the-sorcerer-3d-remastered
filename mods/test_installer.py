@@ -1,0 +1,176 @@
+"""Installation and native launch checks with small synthetic game trees."""
+import contextlib
+import json
+import os
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import configurar
+import plus
+import steam
+import steam_runtime
+
+
+class InstallationTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        root = Path(temp.name)
+        self.base = root/"Project"/plus.TITULO
+        self.source = root/"GOG originals"
+        for folder in steam.FOLDERS:
+            (self.source/folder).mkdir(parents=True)
+        for name in steam.FILES:
+            if name != "settings.txt":
+                (self.source/name).write_bytes(name.encode())
+        (self.source/"Redist/win32").mkdir()
+        (self.source/"Redist/win32/Mp3dec.asi").write_bytes(b"codec")
+        (self.source/"__support/app").mkdir(parents=True)
+        (self.source/"__support/app/settings.txt").write_bytes(b"driver\r\n800 * 600 * 32\r\n")
+        (self.source/"Data/Data.sim").write_bytes(b"data")
+        for name in ("SaveGames.txt","Data/SaveGames.txt","Data/SimonSaveGame5.sim",
+                     "Data/SimonSaveGame5.esd","Data/steam_autocloud.vdf"):
+            (self.source/name).write_bytes(b"private")
+        exe = steam.digest(self.source/"Simon3D.exe")
+        data = steam.digest(self.source/"Data/Data.sim")
+        for ctx in (patch.object(steam, "BASE", self.base),
+                    patch.object(steam, "GOG_DATA", data),
+                    patch.object(plus, "HUELLAS", ((exe, "patched"),)),
+                    patch.object(plus, "DATA_HASHES", {data:"en"}),
+                    patch.dict(os.environ, {}, clear=True)):
+            ctx.start()
+            self.addCleanup(ctx.stop)
+
+    def source_bytes(self):
+        return {p.relative_to(self.source):p.read_bytes() for p in self.source.rglob("*") if p.is_file()}
+
+    def test_require_clean_source_and_keep_foreign_folders(self):
+        with self.assertRaisesRegex(ValueError, "first use"):
+            steam.gog_edition("")
+        source, info = steam.gog_edition(self.source)
+        preserved = steam.game_for(info)
+        preserved.mkdir(parents=True)
+        (preserved/"mine").write_text("mine")
+        with self.assertRaisesRegex(ValueError, "Preserved"):
+            steam.install(self.source)
+        self.assertEqual(list(preserved.iterdir()), [preserved/"mine"])
+        (source/"Simon3D.exe").write_bytes(b"other version")
+        with self.assertRaisesRegex(ValueError, "unmodified"):
+            steam.gog_edition(source)
+
+    def test_failed_copy_is_concise_and_leaves_no_partial_installation(self):
+        original=self.source_bytes()
+        failures=[(f"part-{i}.nif","dst","No space left on device") for i in range(500)]
+        with patch.object(steam.shutil,"copytree",side_effect=steam.shutil.Error(failures)):
+            with self.assertRaisesRegex(OSError,"500 copy errors") as failure:
+                steam.install(self.source)
+        self.assertIn("part-0.nif",str(failure.exception))
+        self.assertLess(len(str(failure.exception)),250)
+        self.assertEqual(list((self.base/"versions").iterdir()),[])
+        self.assertEqual(self.source_bytes(),original)
+
+    def test_native_copy_is_private_repeatable_and_keeps_saves(self):
+        original = self.source_bytes()
+        steps = []
+        def fake_mod(n):
+            return {"ejecutar": lambda game, action: steps.append((n,action))}
+        # Exercise the Windows copy path without a Windows kernel lock.
+        with patch.object(steam, "WINDOWS", True), patch.object(steam, "install_lock",
+                contextlib.nullcontext), patch.object(configurar, "mod", side_effect=fake_mod), \
+                patch.object(plus, "preparar") as prepare:
+            game = steam.install(self.source)
+            self.assertEqual(steps, [(n,"aplicar") for n in (1,3,4,6)])
+            self.assertEqual(prepare.call_args.args[1], "1280x720")
+            self.assertEqual(game,self.base/"versions/gog/Game")
+            self.assertTrue((game/steam.GOG_MARKER).is_file())
+            self.assertFalse((game/steam.MARKER).exists())
+            self.assertFalse(any(p.is_symlink() or p.suffix==".sh" for p in game.parent.rglob("*")))
+            self.assertFalse(any((game/"Data").glob("SimonSaveGame*")))
+            self.assertFalse((game/"Data/steam_autocloud.vdf").exists())
+            self.assertFalse((game/"SaveGames.txt").exists())
+            slots = game/"Data/SaveGames.txt"
+            self.assertEqual(len(slots.read_bytes().splitlines()),42)
+            self.assertNotIn(b"private",slots.read_bytes())
+            self.assertEqual((game/"settings.txt").read_bytes(),
+                             (self.source/"__support/app/settings.txt").read_bytes())
+            self.assertTrue(plus.leer(game)["hd_textures"])
+            slots.write_bytes(b"1. My own save\r\n")
+            self.assertEqual(game,steam.install(""))
+            self.assertEqual(slots.read_bytes(),b"1. My own save\r\n")
+            prepare.assert_called_once()
+            (game/"Data/Data.sim").write_bytes(b"unknown")
+            with self.assertRaises(ValueError):
+                steam.install("")
+        self.assertEqual(self.source_bytes(),original)
+
+    def test_failed_install_keeps_original_and_cleans_incomplete_copy(self):
+        original = self.source_bytes()
+        with patch.object(configurar,"mod",side_effect=ValueError("incompatible")):
+            with self.assertRaisesRegex(ValueError,"incompatible"):
+                steam.install(self.source)
+        self.assertEqual(list((self.base/"versions").iterdir()),[])
+        self.assertEqual(self.source_bytes(),original)
+
+    def test_no_copy_inside_the_source(self):
+        with patch.object(steam,"BASE",self.source/"remastered"):
+            with self.assertRaisesRegex(ValueError,"outside"):
+                steam.install(self.source)
+            self.assertFalse(steam.BASE.exists())
+
+    def test_native_launch_uses_only_windows_commands_and_reads_book_on_exit(self):
+        game=self.base/"Game"
+        game.mkdir(parents=True)
+        plus.opciones(game,dict(plus.INICIAL,journal=True,temple_walls=True,
+                                altar_mask=True,hd_textures=False,eye_camera=True))
+        with patch.object(plus,"WINDOWS",True), patch.object(plus,"codificar_libro",return_value="1"), \
+                patch.object(plus,"importar_libro") as read_book, \
+                patch.object(plus,"preparar",return_value=["SimonPadPlus.exe","SimonPlus.exe"]) as prep, \
+                patch("subprocess.call",return_value=0) as call:
+            plus.lanzar(game,"800x600")
+            call.assert_called_once_with([str(game/"SimonPadPlus.exe"),"SimonPlus.exe"],cwd=game)
+            self.assertEqual(read_book.call_count,2)
+            self.assertEqual(os.environ["SIMON_TEMPLE_WALLS"],"0")
+            self.assertEqual(os.environ["SIMON_ALTAR_MASK"],"0")
+            self.assertEqual(os.environ["SIMON_EYE_CAMERA"],"1")
+            self.assertTrue(plus.leer(game)["temple_walls"])
+            self.assertFalse(prep.call_args.args[2]["temple_walls"])
+
+    def test_portable_gog_uses_its_own_wine_prefix_and_renderer(self):
+        game=self.base/"Game"
+        game.mkdir(parents=True)
+        (game/steam.GOG_MARKER).write_text("{}")
+        (game/"ddraw.dll").write_bytes(b"optional")
+        with patch.object(steam,"WINDOWS",False), patch("subprocess.call",return_value=0) as call:
+            steam.run_edition(game,"play")
+            env=call.call_args.kwargs["env"]
+            self.assertTrue(env["WINEPREFIX"].endswith("simon3d-remastered-gog/wine"))
+            for renderer,override in [("builtin","ddraw=b"),("d7vk","ddraw=n,b")]:
+                os.environ["SIMON_RENDERER"]=renderer
+                self.assertEqual(steam_runtime.command(game,["wine"]),["wine"])
+                self.assertTrue(os.environ["WINEDLLOVERRIDES"].startswith(override))
+
+    def test_settings_keeps_the_edition_selected_by_the_launcher(self):
+        self.assertEqual(configurar.launch_command(self.source),[self.source/"Jugar.sh"])
+        for marker,tail in ((steam.GOG_MARKER,["play","--gog"]),(steam.MARKER,["play"])):
+            path=self.source/marker
+            path.write_text("{}")
+            self.assertEqual(configurar.launch_command(self.source)[2:],[str(plus.MODS/"steam.py"),*tail])
+            path.unlink()
+
+    def test_windows_steam_library_with_escaped_backslashes_and_unicode(self):
+        home=self.source/"Steam"
+        library=self.source/"Otras bibliotecas á"
+        (home/"steamapps").mkdir(parents=True)
+        target=library/"steamapps"/("appmanifest_"+steam.APP+".acf")
+        target.parent.mkdir(parents=True)
+        target.touch()
+        (home/"steamapps/libraryfolders.vdf").write_text(
+            '"path" '+json.dumps(str(library),ensure_ascii=False),encoding="utf-8-sig")
+        with patch.object(steam,"WINDOWS",True), patch.object(steam,"windows_roots",return_value=[home]):
+            self.assertEqual(steam.manifest(),target)
+
+
+if __name__=="__main__":
+    unittest.main()

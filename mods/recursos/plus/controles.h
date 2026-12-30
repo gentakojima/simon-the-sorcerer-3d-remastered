@@ -1,0 +1,946 @@
+/* Mods 010 y 014. Las teclas se envían únicamente con el juego en primer plano. */
+enum { TECLADO, XBOX, SONY, NINTENDO, GENERICO, RATON };
+static int perfil, dispositivo, raton, ayuda, pad, panel, unidad, palX, palY;
+static DWORD ahora, ultimoPad, alPulsar;
+static int px, py, menu, abierto, mundo, pulsado, anterior, dere, derAnterior;
+static int andando, corriendo, mantener, apuntando, runOnClick;
+#include "sprint.h"
+static SprintInput sprint;
+static int sprintEnabled,mouseStride,sprintClick;
+#include "camera_motion.h"
+#include "boulder.h"
+static int slowerBoulder;
+static int cameraControls,stickActive,stickReady,stickX,stickY,stickMode;
+static int rightX,rightY,lookHeld;
+static CameraMotion motion;
+static float destinoX,destinoY;
+static BYTE enviadas[256], necesarias[256];
+static DWORD hasta[256];
+static Surf *barra, *paleta, *cursor;
+static DWORD color=0xff00ff;
+
+static int limitar(int x,int a,int b) {return x<a?a:x>b?b:x;}
+static int opcion(const char *nombre) {
+    char v[16]={0};
+    return GetEnvironmentVariableA(nombre,v,sizeof v)?atoi(v):0;
+}
+static void pulsar(int tecla) {hasta[tecla]=ahora+95;}
+static void emitir(void) {
+    for (int i=1;i<256;i++) {
+        int activa=necesarias[i] || (hasta[i] && (LONG)(hasta[i]-ahora)>0);
+        necesarias[i]=0;
+        if (enviadas[i]==activa) continue;
+        INPUT ev={0};
+        ev.type=INPUT_KEYBOARD;
+        ev.ki.wScan=MapVirtualKeyW(i,MAPVK_VK_TO_VSC);
+        ev.ki.dwFlags=KEYEVENTF_SCANCODE|(activa?0:KEYEVENTF_KEYUP);
+        if (i>=VK_LEFT && i<=VK_DOWN) ev.ki.dwFlags|=KEYEVENTF_EXTENDEDKEY;
+        if (SendInput(1,&ev,sizeof ev)) enviadas[i]=(BYTE)activa;
+    }
+}
+
+static int modelo(DWORD n) {
+    if (perfil>0 && perfil<=GENERICO) return perfil;
+    typedef DWORD (WINAPI *Fn)(DWORD,DWORD,DWORD,XINPUT_CAPABILITIES_EX*);
+    union { FARPROC direccion; Fn consulta; } ex;
+    ex.direccion=GetProcAddress(GetModuleHandleA("xinput1_4.dll"),MAKEINTRESOURCEA(108));
+    XINPUT_CAPABILITIES_EX datos={0};
+    if (ex.consulta && !ex.consulta(1,n,0,&datos)) {
+        if (datos.VendorId==0x054c) return SONY;
+        if (datos.VendorId==0x057e) return NINTENDO;
+        if (datos.VendorId==0x045e) return XBOX;
+    }
+    return GENERICO;
+}
+static void detectar(int escapeDown) {
+    static DWORD proximo;
+    static int conectado=-1, tipo,ultimoPerfil=-1;
+    XINPUT_STATE estado;
+    stickMode=0;
+    sprint.moving=0;
+    rightX=rightY=0;
+    lookHeld=1;
+    if (pad && conectado<0 && (LONG)(ahora-proximo)>=0) {
+        proximo=ahora+600;
+        for (DWORD i=0;i<XUSER_MAX_COUNT;i++)
+            if (!XInputGetState(i,&estado)) {conectado=i; ultimoPerfil=-1;break;}
+    }
+    if (conectado>=0) {
+        if (ultimoPerfil!=perfil) {tipo=modelo(conectado);ultimoPerfil=perfil;}
+        if (XInputGetState(conectado,&estado)) {
+            conectado=-1;
+            sprint.pad=sprint.armed=0;
+            stickReady=stickActive=0;
+            if (dispositivo!=RATON) dispositivo=TECLADO;
+        } else {
+            XINPUT_GAMEPAD *p=&estado.Gamepad;
+            int x=!!(p->wButtons&XINPUT_GAMEPAD_DPAD_RIGHT)-!!(p->wButtons&XINPUT_GAMEPAD_DPAD_LEFT);
+            int y=!!(p->wButtons&XINPUT_GAMEPAD_DPAD_UP)-!!(p->wButtons&XINPUT_GAMEPAD_DPAD_DOWN);
+            stickActive=stickEngaged(p->sThumbLX,p->sThumbLY,stickActive);
+            if (!x && !y && !stickActive) stickReady=1;
+            rightX=p->sThumbRX;rightY=p->sThumbRY;
+            lookHeld=p->bLeftTrigger>80;
+            if (sprintEnabled)
+                sprintButton(&sprint,!!(p->wButtons&XINPUT_GAMEPAD_RIGHT_THUMB),
+                             mundo && !lookHeld && !panel && !apuntando && !inChakaraMode(juego),
+                             x || y || stickActive,p->bRightTrigger>80);
+            if (cameraControls && stickReady && !(p->wButtons&(XINPUT_GAMEPAD_START|XINPUT_GAMEPAD_B)) &&
+                !lookHeld) {
+                if (x || y) {stickMode=MOVE_DPAD;stickX=x;stickY=y;}
+                else if (stickActive) {stickMode=MOVE_STICK;stickX=p->sThumbLX;stickY=p->sThumbLY;}
+            }
+            if (stickMode || p->wButtons || p->bLeftTrigger>80 || p->bRightTrigger>80 ||
+                abs(p->sThumbLX)>14500 || abs(p->sThumbLY)>14500 ||
+                abs(p->sThumbRX)>14500 || abs(p->sThumbRY)>14500) {
+                ultimoPad=ahora;
+                dispositivo=tipo;
+                andando=panel=mantener=apuntando=0;
+                return;
+            }
+        }
+    }
+    if (ahora-ultimoPad<150) return;
+    const unsigned char keys[]={VK_LEFT,VK_RIGHT,VK_UP,VK_DOWN,VK_SPACE,VK_RETURN,
+        VK_ESCAPE,VK_LCONTROL,VK_LMENU,VK_TAB,VK_BACK,VK_LSHIFT,'C','X','Z','Y','N'};
+    for (unsigned i=0;i<sizeof keys;i++) {
+        int k=keys[i];
+        /* Escape also closes the popup. Use the same sample as its edge
+           detector so a late press cannot close it and then open Saves. */
+        if (!enviadas[k] && (k==VK_ESCAPE?escapeDown:(GetAsyncKeyState(k)&0x8000))) {
+            dispositivo=TECLADO;
+            andando=panel=mantener=apuntando=0;
+            break;
+        }
+    }
+}
+
+/* NiCamera stores its eye, direction, up and right vectors at +CC.
+   Resolve the visible surface before considering a flat-plane fallback. */
+#include "pathfinding.h"
+static DWORD inicio, progreso,turnTick;
+static int fastTurn;
+/* Mod 032. Only the mouse's autopilot controls yaw here. Use the same
+   update as the game when it turns Simon towards a point. No global
+   speed or camera settings change, and movement still uses collisions. */
+static float turnTo(float angle) {
+    DWORD elapsed=ahora-turnTick;
+    turnTick=ahora;
+    if (!isfinite(angle) || !isfinite(CAMPO(float,0x27f8))) return angle;
+    float limit=.007854f*min(80u,elapsed); /* 450 degrees per second */
+    float step=fmaxf(-limit,fminf(limit,angle));
+    if (fabsf(angle)<.012f || !step) return angle;
+    CAMPO(float,0x27f8)=remainderf(CAMPO(float,0x27f8)-step,6.283185307f);
+    ((void (__attribute__((thiscall)) *)(BYTE*))0x474930)(juego);
+    return angle-step;
+}
+static float ultimoX,ultimoY;
+static int crossThreshold;
+static int getCutTrigger(const char *name,NavPoint *p) {
+    BYTE *(__attribute__((thiscall)) *find)(BYTE*,const char*)=(void*)0x411540;
+    BYTE *node=find(juego,name);
+    if (!node || *(DWORD*)node!=0x5bba70) return 0;
+    BYTE *world=*(BYTE**)(node+0x10);
+    if (!world) return 0;
+    memcpy(p,world+8,sizeof(*p));
+    return navFinite(*p);
+}
+static void caminar(int x,int y,int correr) {
+    BYTE *cam=CAMPO(BYTE*,0x294), *simon=CAMPO(BYTE*,0x59c);
+    if (!cam || !simon || !mundo) return;
+    float *c=(float*)(cam+0xcc), *fr=(float*)(cam+0x160), *p=(float*)(simon+0x30);
+    float dir[3];
+    screenRay(dir,c,fr,*(float*)(cam+0xc0),(float)x/ancho,(float)y/alto);
+    route.attempts=route.turning=0;route.zone=FLAG(512);
+    route.target=(NavTarget){0};
+    route.goal=(NavPoint){p[0],p[1],p[2]};
+    cameraGate.valid=crossThreshold && usePaths && doorways && route.zone==5 &&
+        getCutTrigger("Z1R1TRIG7A",&cameraGate.a) && getCutTrigger("Z1R1TRIG7B",&cameraGate.b);
+    cameraGate.eyeValid=crossThreshold && usePaths && doorways && route.zone==5 &&
+        getCutTrigger("Z1R4TRIG3A",&cameraGate.eye);
+    int result=planRoute(p,c,dir);
+    if (!result) {andando=0;return;}
+    if (result>0) {destinoX=route.way[0].x;destinoY=route.way[0].y;}
+    else if (usePaths) {
+        if (!nav || !nav->pick.hit[FLOOR_MESH].t) return;
+        destinoX=nav->pick.hit[FLOOR_MESH].point.x;
+        destinoY=nav->pick.hit[FLOOR_MESH].point.y;
+    } else {
+        if (fabsf(dir[2])<.001f) return;
+        float t=(p[2]-c[2])/dir[2];
+        if (t<=0 || !isfinite(t)) return;
+        destinoX=c[0]+dir[0]*t;destinoY=c[1]+dir[1]*t;
+    }
+    ultimoX=p[0];ultimoY=p[1];
+    inicio=progreso=ahora;
+    turnTick=ahora-16;
+    andando=1;
+    corriendo=correr;
+}
+static void avanzar(void) {
+    BYTE *simon=CAMPO(BYTE*,0x59c), *cuerpo=CAMPO(BYTE*,0x5a0);
+    if (!mundo || !simon || !cuerpo || ahora-inicio>(longRoutes?75000u:16000u) || ahora-progreso>2200) {
+        andando=0;return;
+    }
+    float *p=(float*)(simon+0x30), *m=(float*)(cuerpo+0x3c);
+    float dx=destinoX-p[0], dy=destinoY-p[1];
+    float distancia=hypotf(dx,dy);
+    if (route.zone!=FLAG(512) || !isfinite(distancia)) {andando=0;return;}
+    while (!route.turning && distancia<=(route.index+1<route.used?10.f:13.f)) {
+        if (++route.index>=route.used) {
+            if (!faceTargets || !route.target.face) {andando=0;return;}
+            route.turning=1;progreso=ahora;
+            break;
+        }
+        destinoX=route.way[route.index].x;destinoY=route.way[route.index].y;
+        dx=destinoX-p[0];dy=destinoY-p[1];distancia=hypotf(dx,dy);
+        route.best=1.e8f;route.changed=ahora;
+    }
+    if (route.turning) {
+        /* Use the actual stopping point, not the last waypoint. Decelerating
+           or changing cameras can otherwise leave Simon facing the corner. */
+        dx=route.target.focus.x-p[0];dy=route.target.focus.y-p[1];
+        float angle=atan2f(m[4]*dx-m[1]*dy,-m[1]*dx-m[4]*dy);
+        if (hypotf(dx,dy)<2 || fabsf(angle)<.045f) andando=0;
+        else if (fastTurn) turnTo(angle);
+        else necesarias[angle>0?VK_LEFT:VK_RIGHT]=1;
+        return;
+    }
+    if (hypotf(p[0]-ultimoX,p[1]-ultimoY)>3) {
+        ultimoX=p[0];ultimoY=p[1];progreso=ahora;
+    }
+    float angulo=atan2f(m[4]*dx-m[1]*dy,-m[1]*dx-m[4]*dy);
+    if (usePaths && route.used) {
+        if (distancia<route.best-3 || fabsf(angulo)>.5f) {
+            route.best=distancia;route.changed=ahora;
+        } else if (ahora-route.changed>670 && route.attempts<3) {
+            /* A moving character or a door may now block a previously
+               valid segment. Replan from Simon's actual position. */
+            route.blocks[route.attempts++]=(NavPoint){p[0]+37*dx/distancia,p[1]+37*dy/distancia,p[2]+30};
+            if (planRoute(p,NULL,NULL)<=0) {andando=0;return;}
+            destinoX=route.way[0].x;destinoY=route.way[0].y;
+            progreso=ahora;
+            return;
+        }
+    }
+    if (fastTurn && dispositivo==RATON && !CAMPO(BYTE,0x6c9) && !CAMPO(BYTE,0x2b08))
+        angulo=turnTo(angulo);
+    else if (fabsf(angulo)>.10f) necesarias[angulo>0?VK_LEFT:VK_RIGHT]=1;
+    if (fabsf(angulo)<(route.used?.28f:.42f)) {
+        necesarias[VK_UP]=1;
+        /* Shift is the game's WALK modifier. Keep it through every
+           waypoint, including short segments and the final approach. */
+        if (!corriendo) necesarias[VK_LSHIFT]=1;
+        mouseStride=sprintStride(corriendo,distancia);
+    }
+}
+static Surf *lienzo(int w,int h) {
+    DDSURFACEDESC2 ds={0};
+    ds.dwSize=sizeof ds;
+    ds.dwFlags=DDSD_CAPS|DDSD_WIDTH|DDSD_HEIGHT;
+    ds.dwWidth=w;ds.dwHeight=h;
+    ds.ddsCaps.dwCaps=DDSCAPS_OFFSCREENPLAIN;
+    Surf *s=NULL;
+    dd4.CreateSurface(driver,&ds,&s,NULL);
+    return s;
+}
+static int hatCursor;
+static int drawHatCursor(void);
+static void puntero(void) {
+    if (hatCursor && drawHatCursor()) return;
+    int l=unidad;
+    if (!cursor) {
+        BYTE plano[4][1024];
+        FILE *f=fopen("Icons/mouse.rgba","rb");
+        if (!f) return;
+        /* SGI RGBA sin compresión, por canales, origen inferior izquierdo. */
+        int ok=fseek(f,512,SEEK_SET)==0 && fread(plano,1,sizeof plano,f)==sizeof plano;
+        fclose(f);
+        if (!ok || !(cursor=lienzo(l,l))) return;
+        DDSURFACEDESC2 ds={0};ds.dwSize=sizeof ds;
+        if (FAILED(IDirectDrawSurface4_Lock(cursor,NULL,&ds,DDLOCK_WAIT,NULL))) return;
+        if (ds.ddpfPixelFormat.dwRGBBitCount==32) for (int y=0;y<l;y++) {
+            DWORD *fila=(DWORD*)((BYTE*)ds.lpSurface+y*ds.lPitch);
+            for (int x=0;x<l;x++) {
+                int i=(31-y*32/l)*32+x*32/l;
+                fila[x]=plano[3][i]<96?color:RGB(plano[2][i],plano[1][i],plano[0][i]);
+            }
+        }
+        IDirectDrawSurface4_Unlock(cursor,NULL);
+        DDCOLORKEY k={color,color};
+        IDirectDrawSurface4_SetColorKey(cursor,DDCKEY_SRCBLT,&k);
+    }
+    RECT t={0,0,min(l,ancho-px),min(l,alto-py)},r={px,py,px+t.right,py+t.bottom};
+    if (t.right>0 && t.bottom>0) ss.Blt(back,&r,cursor,&t,DDBLT_KEYSRC|DDBLT_WAIT,NULL);
+}
+
+static const char *leyenda(void) {
+    static const char *jugar[]={
+        "Arrows  Move    Enter  Action    X  Examine    Alt  Use    C  Item    Tab  Look    Shift  Walk    Z  Crouch    Space  Book",
+        "Xbox    A  Action    X  Examine    B  Use    LB/RB  Items    LT  Look    RT  Walk    L3  Crouch    Y  Book",
+        "PlayStation    Cross  Action    Square  Examine    Circle  Use    L1/R1  Items    L2  Look    R2  Walk    L3  Crouch    Triangle  Book",
+        "Nintendo    B  Action    Y  Examine    A  Use    L/R  Items    ZL  Look    ZR  Walk    L3  Crouch    X  Book",
+        "Gamepad    A  Action    X  Examine    B  Use    LB/RB  Items    LT  Look    RT  Walk    L3  Crouch    Y  Book"};
+    static const char *navegar[]={
+        "Arrows  Choose     Enter  Confirm     Space  Book     Esc  Back     Backspace  Advance",
+        "Xbox     D-pad  Choose     A  Confirm     Y  Book     Menu  Back     View  Advance",
+        "PlayStation     D-pad  Choose     Cross  Confirm     Triangle  Book     Options  Back     Create  Advance",
+        "Nintendo     D-pad  Choose     B  Confirm     X  Book     +  Back     −  Advance",
+        "Gamepad     D-pad  Choose     A  Confirm     Y  Book     Start  Back     Back  Advance"};
+    if (dispositivo==RATON) {
+        if (menu && !CAMPO(BYTE,0x6ed)) return "Click  Show menu";
+        if (abierto) return "Click  Choose      Right click  Actions and keyboard";
+        if (!mundo) return "Click  Choose      Right click  Controls";
+        if (apuntando) return "Move the mouse to look around      Click to stop";
+        if (andando) return "Click  New destination      Right click  Stop / Actions";
+        return runOnClick?"Click  Run     Double click  Walk     Hold or right click  Actions":
+                          "Click  Walk     Double click  Run     Hold or right click  Actions";
+    }
+    return (mundo?jugar:navegar)[dispositivo];
+}
+
+#include "strings.inc"
+static int langIndex;
+static const char *translated(const char *text) {
+    if (langIndex) for (size_t i=0;i<sizeof catalog/sizeof catalog[0];i++)
+        if (!strcmp(text,catalog[i][0])) return catalog[i][langIndex];
+    return text;
+}
+static void localized(WCHAR *out,int n,const char *s) {
+    if (!MultiByteToWideChar(CP_UTF8,0,translated(s),-1,out,n)) out[0]=0;
+}
+static UINT scriptEncoding(void) {
+    return langIndex==6?1251:langIndex==5?1250:1252;
+}
+static void rotulo(HDC dc,RECT caja,const char *s,int altoTexto,COLORREF tinta) {
+    WCHAR texto[256];
+    localized(texto,256,s);
+    int h=altoTexto;
+    for (;;) {
+        HFONT fuente=CreateFontW(-h,0,0,0,FW_SEMIBOLD,FALSE,FALSE,FALSE,DEFAULT_CHARSET,
+            OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,ANTIALIASED_QUALITY,DEFAULT_PITCH,L"Tahoma");
+        HGDIOBJ viejo=SelectObject(dc,fuente);
+        SIZE medida;
+        GetTextExtentPoint32W(dc,texto,lstrlenW(texto),&medida);
+        int cabe=medida.cx<=caja.right-caja.left-8 || h<=9;
+        if (cabe) {
+            SetBkMode(dc,TRANSPARENT);SetTextColor(dc,tinta);
+            DrawTextW(dc,texto,-1,&caja,DT_CENTER|DT_VCENTER|DT_SINGLELINE|DT_NOPREFIX);
+        }
+        SelectObject(dc,viejo);DeleteObject(fuente);
+        if (cabe) break;
+        h--;
+    }
+}
+static void fondo(HDC dc,RECT r,COLORREF colorFondo) {
+    HBRUSH b=CreateSolidBrush(colorFondo);FillRect(dc,&r,b);DeleteObject(b);
+}
+static void indicadores(void) {
+    static const char *ultimo;
+    const char *s=leyenda();
+    int w=min(ancho,unidad*35);
+    if (!barra) barra=lienzo(w,unidad);
+    if (!barra) return;
+    if (ultimo!=s) {
+        HDC dc;
+        if (FAILED(IDirectDrawSurface4_GetDC(barra,&dc))) return;
+        fondo(dc,(RECT){0,0,w,unidad},RGB(22,18,33));
+        fondo(dc,(RECT){0,0,w,2},RGB(204,157,72));
+        rotulo(dc,(RECT){5,1,w-5,unidad},s,unidad/2,RGB(255,235,194));
+        IDirectDrawSurface4_ReleaseDC(barra,dc);
+        ultimo=s;
+    }
+    int x=(ancho-w)/2;
+    RECT r={x,alto-unidad,x+w,alto};
+    ss.Blt(back,&r,barra,NULL,DDBLT_WAIT,NULL);
+}
+
+enum { CERRAR=256, MIRAR, ANTERIOR, LETRAS, VOLVER, CORRER };
+#include "action_layout.h"
+static int compactActions,actionDrag,actionDirty;
+static ActionLayout popup;
+static int actionMenu(void) {return compactActions && (panel==1 || panel==3);}
+static int usableItem(void) {return !CAMPO(BYTE,0x2fc) && CAMPO(BYTE*,0x28c8)!=NULL;}
+static void drawActions(void);
+typedef struct { const char *texto; int tecla; } Accion;
+static const Accion acciones[]={
+    {"Action",VK_RETURN},{"Examine",'X'},{"Use",VK_LMENU},{"Book",VK_SPACE},
+    {"Previous",ANTERIOR},{"Item +",'C'},{"Crouch",'Z'},{"Look",MIRAR},
+    {"Turn left",VK_LEFT},{"Forward",VK_UP},{"Turn right",VK_RIGHT},{"Run",CORRER},
+    {"Confirm",VK_LCONTROL},{"Back up",VK_DOWN},{"Skip line",VK_BACK},{"Menu",VK_ESCAPE},
+    {"Yes",'Y'},{"No",'N'},{"Keyboard",LETRAS},{"Close",CERRAR}};
+static const char caracteres[]="1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+static int filas(void) {return panel==2?4:5;}
+static int columnas(void) {return panel==2?10:4;}
+static int anchoPaleta(void) {return min(ancho,unidad*(panel==2?18:13));}
+static void abrir(int n) {
+    panel=n;
+    andando=mantener=apuntando=0;
+    if (actionMenu()) {
+        popup=actionLayout(ancho,alto,px,py,n==3,usableItem());
+        actionDrag=dere?2:pulsado?1:0;
+        actionDirty=1;
+        return;
+    }
+    palX=limitar(px-anchoPaleta()/2,0,ancho-anchoPaleta());
+    palY=limitar(py-unidad*filas()/2,0,alto-(filas()+1)*unidad);
+}
+static int casilla(void) {
+    if (actionMenu()) return actionHit(&popup,px,py);
+    int x=px-palX, y=py-palY;
+    if (x<0 || y<0 || x>=anchoPaleta() || y>=filas()*unidad) return -1;
+    return y/unidad*columnas()+x*columnas()/anchoPaleta();
+}
+static void dibujarPanel(void) {
+    if (actionMenu()) {drawActions();return;}
+    static int previo=-1;
+    int w=anchoPaleta(), h=filas()*unidad, cols=columnas(), i=casilla();
+    int codigo=panel*100+i;
+    if (!paleta) paleta=lienzo(min(ancho,unidad*18),unidad*5);
+    if (!paleta) return;
+    if (codigo!=previo) {
+        HDC dc;
+        if (FAILED(IDirectDrawSurface4_GetDC(paleta,&dc))) return;
+        fondo(dc,(RECT){0,0,w,h},RGB(174,132,67));
+        for (int k=0;k<cols*filas();k++) {
+            int x=k%cols,y=k/cols;
+            RECT r={x*w/cols+1,y*unidad+1,(x+1)*w/cols-1,(y+1)*unidad-1};
+            const char *extra[]={"Space","Delete","Enter","Back"};
+            char t[2]={0};
+            const char *s;
+            if (panel==1) s=acciones[k].texto;
+            else if (k<36) {t[0]=caracteres[k];s=t;}
+            else s=extra[k-36];
+            fondo(dc,r,k==i?RGB(122,62,41):RGB(32,25,48));
+            rotulo(dc,r,s,unidad*43/100,RGB(255,235,194));
+        }
+        IDirectDrawSurface4_ReleaseDC(paleta,dc);
+        previo=codigo;
+    }
+    RECT dst={palX,palY,palX+w,palY+h}, src={0,0,w,h};
+    ss.Blt(back,&dst,paleta,&src,DDBLT_WAIT,NULL);
+}
+static void elegir(int i) {
+    if (i<0) {panel=0;return;}
+    if (actionMenu()) {
+        panel=actionDrag=0;
+        if (i==ACT_INTERACT) pulsar(VK_RETURN);
+        else if (i==ACT_EXAMINE) pulsar('X');
+        else if (i==ACT_USE && usableItem()) pulsar(VK_LMENU);
+        else if (i==ACT_LOOK) apuntando=2;
+        else if (i==ACT_CROUCH) pulsar('Z');
+        return;
+    }
+    if (panel==2) {
+        if (i<36) pulsar(caracteres[i]);
+        if (i==36) pulsar(VK_SPACE);
+        if (i==37) pulsar(VK_BACK);
+        if (i==38) {pulsar(VK_RETURN);panel=0;}
+        if (i==39) {if (abierto) {pulsar(VK_ESCAPE);panel=0;} else abrir(1);}
+        return;
+    }
+    int t=acciones[i].tecla;
+    if (t==LETRAS) {abrir(2);return;}
+    panel=0;
+    if (t==MIRAR) apuntando=1;
+    if (t==ANTERIOR) {pulsar(VK_LSHIFT);pulsar('C');}
+    if (t==CORRER) {mantener=VK_UP;corriendo=1;}
+    if (t<256) {
+        pulsar(t);
+        if ((t>=VK_LEFT && t<=VK_DOWN) || t=='Z') {mantener=t;corriendo=0;}
+    }
+}
+
+static int escLibro, fijo, textos, ampliado;
+#include "overlay.h"
+#include "dialogue.h"
+#include "menu.h"
+#include "pointer.h"
+static int historyEnabled;
+static BYTE *messageOwner;
+static void markSkipped(void);
+static void showHistory(void);
+static int historyDown(void);
+static int hudInventory,hudExamine,hudHover,focusCount;
+#include "hints.h"
+#include "skip.h"
+#include "credits.h"
+#include "loading.h"
+#include "fps.h"
+static int compactHints;
+#include "tabs.h"
+#include "hud_input.h"
+#include "eye_camera.h"
+
+/* Find just the rolling path in the current scene's animation list.
+   Save files retain the normal script and models. Never carry a pointer
+   across a load or alter the clock used by Simon, the camera or audio. */
+static void templeBoulder(void) {
+    static BoulderClock clock;
+    if (!slowerBoulder || FLAG(512)!=5 || libro || CAMPO(BYTE,0x6c8)) {
+        clock=(BoulderClock){0};
+        return;
+    }
+    BYTE **entry=(BYTE**)(juego+0x25ec);
+    for (int i=0;entry && i<512;i++,entry=(BYTE**)entry[1]) {
+        BYTE *a=entry[0];
+        if (!a || !a[0x3c] || *(int*)(a+0x40)!=2 ||
+            *(float*)(a+0x50)!=0 || *(float*)(a+0x54)!=BOULDER_END) continue;
+        BYTE *node=*(BYTE**)(a+0x38);
+        if (!node || *(DWORD*)node!=0x5bd4f0) continue;
+        const char *name=*(char**)(node+8);
+        if (!name || stricmp(name,"Z1C2DUMMNY")) continue;
+        float *start=(float*)(a+0x48);
+        *start=boulderStart(&clock,*start,CAMPO(float,0x2cc));
+        return;
+    }
+    clock=(BoulderClock){0};
+}
+
+/* The boulder cut switches from a fixed camera to a shoulder camera
+   facing the other way. Retain the previous basis only while the same
+   physical input stays down. A release during the movie must count. */
+static int heldScan(DWORD scan) {
+    if (!scan || scan>=256) return 0;
+    UINT key=MapVirtualKeyW(scan<128?scan:0xe000|(scan&127),MAPVK_VSC_TO_VK_EX);
+    return key && (GetAsyncKeyState(key)&0x8000);
+}
+static int keepTrapDirection(void) {
+    if (!motion.device || motion.zone!=5 || FLAG(512)!=5 || libro ||
+        CAMPO(BYTE,0x6c8) || CAMPO(BYTE,0x634) || ahora-motion.last>200) return 0;
+    /* Z1C2TRIG2A uses this fixed camera throughout the cut. The scene
+       owns the camera, so resolve its identity again after each load. */
+    BYTE *(__attribute__((thiscall)) *find)(BYTE*,const char*)=(void*)0x411540;
+    BYTE *camera=CAMPO(BYTE*,0x294);
+    if (!camera || camera!=find(juego,"Z1C2CAM2S")) return 0;
+    if (stickMode) return sameGesture(&motion,stickMode,stickX,stickY);
+    const DWORD *mainKeys=(const DWORD*)(juego+0x724),*alt=(const DWORD*)(juego+0x758);
+    int held[4];
+    for (int j=0;j<4;j++) held[j]=heldScan(mainKeys[j]) || heldScan(alt[j]);
+    return sameGesture(&motion,MOVE_KEYS,held[3]-held[2],held[0]-held[1]);
+}
+
+/* 056. The original game has already read its DirectInput buffer and
+   checked that walking is allowed. Only modify this frame's private copy
+   of the four movement keys. No OS key events or rebinding are needed. */
+static void WINAPI cameraMovement(BYTE *keys,BYTE *game) {
+    if (game==juego && inChakaraMode(game)) {motion.device=0;return;}
+    /* The game has already queried the Caps Lock toggle for this frame.
+       Supply the same one-frame request, with its three native exclusions.
+       Preserve keyboard input and never change the OS lock state. */
+    if (sprintEnabled && game==juego && mundo && !libro && !panel && !apuntando && !choosing &&
+        playableScene() && GetForegroundWindow()==*(HWND*)0x68f1c8) {
+        int mouse=dispositivo==RATON && andando;
+        int controller=dispositivo>=XBOX && dispositivo<=GENERICO && sprint.moving;
+        if (mouse || controller) {
+            int enabled=mouse?mouseStride:sprint.pad && !sprint.walk;
+            CAMPO(BYTE,0x2f7)=(BYTE)(enabled && !CAMPO(BYTE,0x301) &&
+                                     !CAMPO(BYTE,0x2fc) && !CAMPO(BYTE,0xec));
+        }
+    }
+    if (game==juego && cameraControls && (!mundo || !playableScene())) return;
+    if (!cameraControls || game!=juego || libro ||
+        apuntando || choosing || panel || andando || enviadas[VK_UP] || enviadas[VK_DOWN] ||
+        enviadas[VK_LEFT] || enviadas[VK_RIGHT] || (keys[0x0f]&128) ||
+        GetForegroundWindow()!=*(HWND*)0x68f1c8) {
+        motion.device=0;
+        return;
+    }
+    BYTE *cam=CAMPO(BYTE*,0x294),*body=CAMPO(BYTE*,0x5a0);
+    if (!cam || !body) {motion.device=0;return;}
+    /* Primary and alternate bindings, in the engine's forward, back,
+       left, right order. Scan code zero means unassigned. */
+    const DWORD *mainKeys=(const DWORD*)(game+0x724),*alt=(const DWORD*)(game+0x758);
+    int pressed[4]={0};
+    for (int i=0;i<4;i++) {
+        if (!mainKeys[i] || mainKeys[i]>=256) {motion.device=0;return;}
+        pressed[i]=!!(keys[mainKeys[i]]&128);
+        if (alt[i] && alt[i]<256) pressed[i]|=!!(keys[alt[i]]&128);
+    }
+    int x=pressed[3]-pressed[2],y=pressed[0]-pressed[1],mode=MOVE_KEYS;
+    if (stickMode) {mode=stickMode;x=stickX;y=stickY;}
+    DWORD now=GetTickCount(),elapsed=motion.device?now-motion.last:16;
+    float dx,dy;
+    int moving=cameraVector(&motion,(float*)(cam+0xcc),now,FLAG(512),mode,x,y,&dx,&dy);
+    if (!moving && (x || y)) return;
+    for (int i=0;i<4;i++) {
+        keys[mainKeys[i]]=0;
+        if (alt[i] && alt[i]<256) keys[alt[i]]=0;
+    }
+    if (!moving) return;
+    /* Rotate via the same scene-node update as native turning. Keep the
+       engine's normal forward step, speeds, collision and trigger paths. */
+    const float *m=(const float*)(body+0x3c);
+    float angle=atan2f(m[4]*dx-m[1]*dy,-m[1]*dx-m[4]*dy);
+    if (!isfinite(angle) || !isfinite(CAMPO(float,0x27f8))) return;
+    float limit=.012566371f*min(65u,elapsed); /* 720 degrees/s */
+    float step=fmaxf(-limit,fminf(limit,angle));
+    if (fabsf(angle)>.002f && step) {
+        CAMPO(float,0x27f8)=remainderf(CAMPO(float,0x27f8)-step,6.283185307f);
+        ((void (__attribute__((thiscall)) *)(BYTE*))0x474930)(game);
+    }
+    if (fabsf(angle-step)<.31f) keys[mainKeys[0]]=128;
+}
+
+static int canPeek(BYTE *game,BYTE *cam) {
+    return peekEnabled && game==juego && game && cam && CAMPO(BYTE*,0x4ec)==cam &&
+           pad && !lookHeld && mundo && !apuntando && !andando && !choosing && !panel &&
+           !libro && !menu && !skip.fast && !loadingFrame() && playableScene() &&
+           !(GetAsyncKeyState(VK_TAB)&0x8000) && GetForegroundWindow()==*(HWND*)0x68f1c8;
+}
+
+static void manejar(POINT pt) {
+    static DWORD doble;
+    static int sx,sy,ultimoClicX,ultimoClicY,seleccion,aimEdges;
+    int xViejo=px, yViejo=py;
+    px=limitar(pt.x,0,ancho-1);
+    py=limitar(pt.y,0,alto-1);
+    anterior=pulsado;derAnterior=dere;
+    pulsado=!!(GetAsyncKeyState(VK_LBUTTON)&0x8000);
+    dere=!!(GetAsyncKeyState(VK_RBUTTON)&0x8000);
+    if ((px!=xViejo || py!=yViejo || pulsado || dere || sprintClick) && pt.x>=0 && pt.y>=0 &&
+        pt.x<ancho && pt.y<alto && xViejo>=0) dispositivo=RATON;
+    if (!pulsado && !panel) *(BYTE*)0x67c4ed=0;
+    if (mundo && !choosing && inChakaraMode(juego)) {
+        /* Don't start a route, examine the old target or reopen Actions
+           while aiming. Leave the launch point still until mouse motion. */
+        doble=alPulsar=andando=apuntando=panel=mantener=seleccion=focusWheel=0;
+        if (dispositivo!=RATON || CAMPO(BYTE,0x6cc)) {aimEdges=0;return;}
+        if (dere && !derAnterior && !enviadas[VK_RETURN]) pulsar(VK_LMENU);
+        else if (pulsado && !anterior && !dere && !(GetAsyncKeyState(VK_LMENU)&0x8000))
+            pulsar(VK_RETURN);
+        else if (!pulsado && !dere) {
+            if (px!=xViejo || py!=yViejo) aimEdges=1;
+            if (aimEdges && pt.x>=0 && pt.y>=0 && pt.x<ancho && pt.y<alto) {
+                if (abs(px-ancho/2)>ancho*3/8) necesarias[px<ancho/2?VK_LEFT:VK_RIGHT]=1;
+                if (abs(py-alto/2)>alto*3/8) necesarias[py<alto/2?VK_UP:VK_DOWN]=1;
+            }
+        }
+        return;
+    }
+    aimEdges=0;
+    hudInput();
+    if (!mundo || dispositivo!=RATON || panel || apuntando || dere) doble=0;
+    if (dispositivo!=RATON) return;
+    int inicioIzq=pulsado&&!anterior, finIzq=!pulsado&&anterior;
+    if (abierto && bookTabs) {
+        int editing=editingName();
+        nativeMouse(inicioIzq,editing);
+        if (editing && !requestedPage) {
+            if (panel!=2) {
+                abrir(2);
+                palX=(ancho-anchoPaleta())/2;
+                palY=alto*715/1000;
+            }
+            if (inicioIzq && casilla()>=0) elegir(casilla());
+        }
+        return;
+    }
+    if (choosing) {
+        alPulsar=andando=mantener=apuntando=panel=0;
+        chooseReply(px!=xViejo || py!=yViejo,inicioIzq);
+        return;
+    }
+    if (!mundo) {andando=apuntando=0;alPulsar=0;}
+    if (dere && !derAnterior && (mundo || (!contextOnly && !compactActions))) {
+        alPulsar=0;
+        if (panel || apuntando) panel=apuntando=0;
+        else if (compactActions && hudHover==HUD_HAND && usableItem()) {
+            andando=mantener=0;
+            pulsar(VK_LMENU);
+        }
+        else if (compactActions && hudHover==HUD_EYE) {
+            if (CAMPO(BYTE,0x2fc)) {andando=mantener=0;pulsar('Z');}
+            else abrir(3);
+        }
+        else abrir(1);
+    }
+    if (panel) {
+        *(BYTE*)0x67c4ed=1;
+        if (inicioIzq) {seleccion=1;elegir(casilla());}
+        else if (actionMenu() && ((actionDrag==1 && finIzq) || (actionDrag==2 && !dere))) {
+            actionDrag=0;
+            int hit=casilla();
+            if (hit>=0) elegir(hit);
+        }
+    } else if (apuntando) {
+        if (inicioIzq) {apuntando=0;seleccion=1;}
+        else {
+            necesarias[VK_TAB]=1;
+            if (apuntando==2 && px==xViejo && py==yViejo) return;
+            apuntando=1;
+            if (abs(px-ancho/2)>ancho/9) necesarias[px<ancho/2?VK_LEFT:VK_RIGHT]=1;
+            if (abs(py-alto/2)>alto/9) necesarias[py<alto/2?VK_UP:VK_DOWN]=1;
+        }
+    } else if (menu && !libro && CAMPO(BYTE,0x6bd)) {
+        if (inicioIzq) pulsar(VK_RETURN);
+    } else if (menu && !libro && !CAMPO(BYTE,0x6bd)) {
+        /* El menú principal es otro escenario 3D. Su índice de selección
+           es Flag 197 y los cinco renglones están en coordenadas relativas. */
+        if (!CAMPO(BYTE,0x6ed)) {
+            if (inicioIzq) pulsar(VK_RETURN);
+        } else if (!CAMPO(BYTE,0x719) && !CAMPO(BYTE,0x718)) {
+            if (menuHD) {
+                int row=menuHit(px,py);
+                if (row>=0 && (px!=xViejo || py!=yViejo || inicioIzq)) {
+                    FLAG(197)=row+1;
+                    if (inicioIzq) pulsar(VK_RETURN);
+                }
+                return;
+            }
+            int y=py*1000/alto;
+            if (px>=ancho/4 && px<ancho*7/10 && y>=135 && y<870) {
+                int fila=limitar((y-135)/147,0,4);
+                if (xViejo!=px || yViejo!=py || inicioIzq) {
+                    FLAG(197)=fila+1;
+                    for (int i=0;i<5;i++) CAMPO(float,0x6f0+4*i)=i==fila?.75f:.25f;
+                }
+                if (inicioIzq) pulsar(VK_RETURN);
+            }
+        }
+    } else if (mundo) {
+        if (sprintClick && !pulsado && !dere && !hudHover && playableScene()) {
+            doble=alPulsar=mantener=0;
+            caminar(px,py,2);
+        }
+        if (inicioIzq && hudHover) {
+            doble=0;
+            pressHud();
+            return;
+        }
+        if (inicioIzq) {andando=0;alPulsar=ahora;sx=px;sy=py;}
+        if (alPulsar && pulsado && ahora-alPulsar>=350) {abrir(1);alPulsar=0;}
+        if (finIzq && alPulsar && !seleccion) {
+            /* A second click toggles the chosen speed at this target only. */
+            int threshold=max(9,alto/48);
+            int twice=doble && alPulsar-doble<=GetDoubleClickTime() &&
+                    abs(sx-ultimoClicX)<=threshold && abs(sy-ultimoClicY)<=threshold;
+            caminar(sx,sy,twice!=runOnClick);
+            doble=twice?0:alPulsar;ultimoClicX=sx;ultimoClicY=sy;alPulsar=0;
+        }
+    }
+    if (pulsado && mantener) {
+        necesarias[mantener]=1;
+        if (mantener==VK_UP && !corriendo) necesarias[VK_LSHIFT]=1;
+    }
+    if (!pulsado) mantener=seleccion=0;
+    if (andando) avanzar();
+    if (panel) *(BYTE*)0x67c4ed=1;
+    if (abierto || menu) {
+        int w=abierto?alto*4/3:ancho;
+        *(float*)0x67c1f8=limitar((px-(ancho-w)/2)*baseX/w,1,baseX-1);
+        *(float*)0x67c1fc=limitar(py*baseY/alto,1,baseY-1);
+    }
+}
+
+static int teclaPulsada(int vk, int *previo) {
+    int t=!!(GetAsyncKeyState(vk)&0x8000);
+    int nuevo=t && !*previo;
+    *previo=t;
+    return nuevo;
+}
+#include "libro.h"
+#include "history.h"
+#include "journal.h"
+#include "action_draw.h"
+#include "travel_map.h"
+
+static void controles(void) {
+    static int listo;
+    if (!listo) {
+        langIndex=limitar(opcion("SIMON_LANGUAGE"),0,LANGUAGE_COUNT-1);
+        menuHD=opcion("SIMON_MENU_HD");
+        compactHints=opcion("SIMON_COMPACT_HINTS");
+        compactActions=opcion("SIMON_COMPACT_ACTIONS");
+        contextOnly=opcion("SIMON_CONTEXT");
+        canSkip=opcion("SIMON_SKIP");
+        skipRing=opcion("SIMON_SKIP_RING");
+        loadingArt=opcion("SIMON_LOADING_ART");
+        chapterOne=opcion("SIMON_CHAPTER_ONE");
+        chapterCards=opcion("SIMON_CHAPTER_CARDS");
+        publisherEmblem=opcion("SIMON_PUBLISHER_EMBLEM");
+        showFPS=opcion("SIMON_FPS");
+        hudHD=opcion("SIMON_HUD_HD");
+        hudInventory=opcion("SIMON_HUD_INVENTORY");
+        hudExamine=opcion("SIMON_HUD_EXAMINE");
+        minimumLoad=opcion("SIMON_MINIMUM_LOAD");
+        silentLoad=opcion("SIMON_LOAD_SILENCE");
+        modernCredits=opcion("SIMON_CREDIT_AUTHORS");
+        historyEnabled=opcion("SIMON_HISTORY");
+        if (canSkip || historyEnabled) *(void (WINAPI **)(const char*,const char*,BYTE*))0x690464=recordDialogue;
+        journalOn=opcion("SIMON_JOURNAL");
+        paperTabs=opcion("SIMON_PAPER_TABS");
+        wideJournal=opcion("SIMON_WIDE_JOURNAL");
+        wideSplash=opcion("SIMON_WIDE_SPLASH");
+        bookTabs=opcion("SIMON_BOOK_TABS");
+        deskEnabled=bookTabs && !journalOn;
+        shortcuts=opcion("SIMON_SHORTCUTS");
+        usePaths=opcion("SIMON_PATHFINDING");
+        fastTurn=opcion("SIMON_FAST_TURN");
+        faceTargets=opcion("SIMON_FACE_TARGETS");
+        doorways=opcion("SIMON_DOORWAYS");
+        longRoutes=opcion("SIMON_LONG_ROUTES");
+        crossThreshold=opcion("SIMON_CROSS_THRESHOLD");
+        escLibro=opcion("SIMON_ESC");
+        fijo=opcion("SIMON_VISIBLE");
+        textos=opcion("SIMON_SUBTITULOS");
+        ampliado=opcion("SIMON_LIBRO");
+        customChoices=opcion("SIMON_CHOICES");
+        sizeIndex=limitar(opcion("SIMON_SUBTITLE_SIZE"),0,2);
+        shadeIndex=limitar(opcion("SIMON_SUBTITLE_BACKGROUND"),0,3);
+        ayuda=opcion("SIMON_GUIA");
+        perfil=opcion("SIMON_PERFIL");
+        raton=opcion("SIMON_RATON");
+        hatCursor=opcion("SIMON_HAT_CURSOR");
+        pauseFlyby=opcion("SIMON_PAUSE_FLYBY");
+        runOnClick=opcion("SIMON_RUN_ON_CLICK");
+        cameraControls=opcion("SIMON_CAMERA_CONTROLS");
+        sprintEnabled=opcion("SIMON_SPRINT");
+        travelEnabled=opcion("SIMON_TRAVEL_MAP") &&
+            !memcmp((void*)0x5b9eb4,"\xa0\x78\x04\x69\x00\xfe\xc8\x22\x41\x14\xc3",11) &&
+            !memcmp((void*)0x5b9fe1,"\xa0\x79\x04\x69\x00\x0a\x84\x24\xb0\x00\x00\x00\xa8\x80\xc3",15);
+        slowerBoulder=opcion("SIMON_SLOWER_BOULDER");
+        eyeCamera=opcion("SIMON_EYE_CAMERA");
+        if (!memcmp((void*)0x5b9fc0,"\x83\x3d\x6c\x04\x69\x00\x00",7))
+            *(void (WINAPI **)(BYTE*,BYTE*))0x69046c=cameraMovement;
+        pad=opcion("SIMON_PAD");
+        unidad=limitar(alto/24,25,76);
+        px=-1;listo=1;
+    }
+    if (!alto || !ancho) return;
+    listenForWheel();
+    hudHover=HUD_NONE;
+    focusCount=0;
+    drawLoading();
+    ahora=GetTickCount();
+    mouseStride=0;
+    if (loadingFrame()) {
+        if (travelActive) endTravel();
+        sprint.pending=0;sprint.middle=1;
+        peek=(CameraPeek){0};
+        motion.device=0;
+        focusWheel=itemWheel=0;
+        mundo=menu=abierto=andando=panel=mantener=apuntando=0;
+        alPulsar=0;
+        memset(hasta,0,sizeof hasta);emitir();
+        return;
+    }
+    templeBoulder();
+    DWORD pid=0;
+    GetWindowThreadProcessId(GetForegroundWindow(),&pid);
+    if (travelFrame(pid==GetCurrentProcessId())) return;
+    if (pid!=GetCurrentProcessId()) {
+        sprint.armed=sprint.pending=0;sprint.middle=1;
+        peek=(CameraPeek){0};
+        motion.device=stickMode=0;
+        focusWheel=0;
+        memset(hasta,0,sizeof hasta);emitir();
+        alPulsar=andando=mantener=apuntando=panel=0;
+        skip.down=0;skip.previous=1;
+        return;
+    }
+    abierto=libro && CAMPO(BYTE,0x6c8);
+    menu=FLAG(512)==14 && !abierto;
+    mundo=!libro && !menu && FLAG(512)!=0;
+    if (contextOnly || canSkip || compactActions) {
+        mundo=mundo && playableScene();
+        if (!mundo) {
+            alPulsar=andando=mantener=apuntando=0;
+            if (contextOnly || actionMenu()) panel=0;
+        }
+    }
+    if (!cameraControls || menu || abierto) motion.device=0;
+    templeEye();
+    static int previo;
+    int escape=teclaPulsada(VK_ESCAPE,&previo);
+    if (escape && actionMenu()) {panel=0;escape=0;}
+    if (menu && CAMPO(BYTE,0x6bd)) {
+        /* OnKey Any reopens the menu. End the last card as soon as the
+           menu is active instead of leaving it over the new selection. */
+        *(BYTE*)0x66c1b8=0;
+        BYTE *credit=CAMPO(BYTE*,0x628);
+        if (credit && CAMPO(BYTE,0x6ed)) *(float*)(credit+0x4c)=CAMPO(float,0x2cc)-1.f;
+    }
+    if (textos || ampliado) CAMPO(BYTE,0x644)=(BYTE)textos;
+    if (menu && fijo && CAMPO(BYTE,0x6ed) && CAMPO(BYTE,0xac8)) {
+        if (escape) CAMPO(float,0xac0)=-1;
+        else CAMPO(float,0xac4)=CAMPO(float,0x2cc);
+    }
+    if (!mundo || CAMPO(BYTE,0x6c8)) focusWheel=itemWheel=0;
+    if (journalOn && journalBackend()) {
+        peek=(CameraPeek){0};
+        return;
+    }
+    if (historyRequest()) {
+        if (journalOn) requestJournal(HISTORY);
+        else showHistory();
+        return;
+    }
+    skipInput();
+    if (skip.fast) mundo=0;
+    if (canSkip) *(BYTE*)0x690460=(BYTE)skip.fast;
+    prepareSpeech();
+    if (choosing) alPulsar=andando=mantener=apuntando=panel=0;
+    detectar(previo);
+    if (peekEnabled) updatePeek(&peek,canPeek(juego,CAMPO(BYTE*,0x294)),rightX,rightY,ahora);
+    if (!mundo && motion.device) {
+        if (keepTrapDirection()) motion.last=ahora;
+        else motion.device=0;
+    }
+    if (escLibro && escape && mundo && !choosing && !CAMPO(BYTE,0x6c8)) {
+        if (shortcuts) openPage(DISK);
+        pulsar(VK_SPACE);
+    }
+    if (raton) {
+        POINT p;
+        if (GetCursorPos(&p)) manejar(p);
+    }
+    emitir();
+    static int prevF,prevX;
+    int abrirLibro=teclaPulsada(VK_F2,&prevF);
+    int botonX=teclaPulsada('X',&prevX);
+    if (abierto && (bookTabs || shortcuts)) {
+        if (bookTabs && FLAG(106)==SETTINGS) {
+            FLAG(106)=currentPage();
+            openPage(SETTINGS);
+        }
+        if (bookTabs && canTurn() && !editingName() && (abrirLibro || botonX)) openPage(SETTINGS);
+        if (requestedPage==HISTORY && canTurn()) {requestedPage=0;showHistory();return;}
+        if (handlePage()) {verLibro();return;}
+    }
+    if (menuHD && menu && !CAMPO(BYTE,0x6bd) && CAMPO(BYTE,0x6ed) && !CAMPO(BYTE,0x719)) {
+        if (FLAG(197)==7 || abrirLibro || botonX) {
+            FLAG(197)=5;
+            if (journalOn) requestJournal(SETTINGS);
+            else verLibro();
+            return;
+        }
+    } else if (enlaceVisible() && !CAMPO(BYTE,0x6bd)) {
+        int encima=dispositivo==RATON && sobreOpciones();
+        if (encima) *(BYTE*)0x67c4ed=1;
+        if ((encima && pulsado && !anterior) || abrirLibro || botonX) {
+            if (journalOn) requestJournal(SETTINGS);
+            else verLibro();
+            return;
+        }
+        accesoLibro();
+    } else if (ampliado && abrirLibro && !panel && (mundo || (menu && !CAMPO(BYTE,0x6bd)))) {
+        if (journalOn) requestJournal(SETTINGS);
+        else verLibro();
+        return;
+    }
+    drawMenu();
+    drawCredits();
+    if (!skip.fast) drawSpeech();
+    skipStatus();
+    if (ayuda && compactHints && mundo && !choosing && !panel) drawGuide();
+    if (ayuda && !compactHints && !choosing && !CAMPO(BYTE,0x6bd) && (mundo || (!contextOnly && (abierto || menu)))) indicadores();
+    if (bookTabs && abierto) {
+        facingPage();
+        int hover=overTab(0);
+        if (!hover && CAMPO(int,0x28fc)>=1 && CAMPO(int,0x28fc)<=3) hover=CAMPO(int,0x28fc);
+        drawTabs(0,hover);
+    }
+    if (panel) dibujarPanel();
+    if (dispositivo==RATON && (panel || (abierto && bookTabs) || (!abierto && (!contextOnly || mundo || choosing ||
+        (menu && !libro && !CAMPO(BYTE,0x6bd) && CAMPO(BYTE,0x6ed)))))) puntero();
+}
