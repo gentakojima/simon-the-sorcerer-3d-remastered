@@ -118,6 +118,33 @@ static void curvedRoute(void) {
     nav->cell[cellAt((NavPoint){0,110,0})].z=28;
     assert(!clearChord(nav->start,route.way[0]));
 }
+/* A freestanding actor stands inside a wide collision boundary. The
+   scripted interaction point is above the floor, beyond that boundary. */
+static int actorGoal(float barrier,float range,int object,int side) {
+    memset(nav,0,sizeof *nav);
+    nav->goal=(NavPoint){560,0,0};
+    routeGrid(nav->start,nav->goal);
+    route.target=(NavTarget){.face=1,.object=object,.range=range,
+        .base={580,0,160},.focus={600,0,200},.normal={side,0,0}};
+    for (int k=0;k<grid.w*grid.h;k++) {
+        NavPoint p=navPoint(k);
+        nav->cell[k].clearance=p.x==barrier?0:1.e7f;
+        if (p.y < -100 || p.y>100) nav->cell[k].z=INFINITY;
+    }
+    return navSearch(cellAt(nav->goal));
+}
+static void largeActor(void) {
+    int k=actorGoal(220,550,1,-1);
+    assert(k>=0 && route.rangeGoal && lineOfSight(grid.origin,k));
+    NavPoint p=navPoint(k);
+    assert(p.x>50 && p.x<150 && !p.y);
+    assert(actorGoal(220,650,1,-1)==grid.origin); /* turn in place */
+    assert(actorGoal(220,350,1,-1)<0 && !route.rangeGoal); /* blocked and out of range */
+    assert(actorGoal(220,550,0,-1)<0); /* a wall has no interaction */
+    assert(actorGoal(220,550,1,1)<0); /* wrong side of a face */
+    k=actorGoal(700,550,1,-1);
+    assert(k==cellAt(nav->goal) && !route.rangeGoal); /* prefer the normal approach */
+}
 int main(void) {
     assert(planRoute(NULL,NULL,NULL)==-1); /* mod 023 disabled */
     nav=calloc(1,sizeof *nav);
@@ -191,6 +218,7 @@ int main(void) {
     assert(!nav->count && !pickPassage(&t));
     descendingHall();
     curvedRoute();
+    largeActor();
     free(nav);
     return 0;
 }

@@ -33,7 +33,7 @@ static Navigation *nav;
 static struct {
     NavPoint way[NAV_ROUTE*(NAV_CURVE_STEPS+1)],goal,blocks[3];
     NavTarget target;
-    int used,index,zone,attempts,turning,curved;
+    int used,index,zone,attempts,turning,curved,rangeGoal;
     float best;
     DWORD changed;
 } route;
@@ -295,7 +295,7 @@ static int takeNext(void) {
 /* A destination on a wall may have a decorative ledge, a step, or
    a corner at its base. Score only cells actually reached by A* and
    stay on the selected face when there is walkable space on both sides. */
-static float approachScore(int k) {
+static float approachScore(int k,float *fromFocus) {
     NavPoint foot=navPoint(k);
     NavPoint d=minusPoint(foot,nav->goal);
     float score=d.x*d.x+d.y*d.y;
@@ -305,20 +305,33 @@ static float approachScore(int k) {
         if (route.target.range>0) {
             NavPoint f=minusPoint(foot,route.target.focus);
             float maxDist=navMax(15,route.target.range-13);
-            if (f.x*f.x+f.y*f.y>maxDist*maxDist) score+=128*128;
+            *fromFocus=f.x*f.x+f.y*f.y;
+            if (*fromFocus>maxDist*maxDist) score+=128*128;
         }
     }
     return score;
 }
 static int navSearch(int goal) {
-    int closest=grid.origin;
-    float nearest=INFINITY;
+    const float maxGap2=180*180;
+    int closest=grid.origin,inRange=-1;
+    float nearest=INFINITY,bestDistance=INFINITY;
+    route.rangeGoal=0;
+    /* A large actor can stand inside a collision boundary wider than
+       the normal approach. Keep the cheapest reachable position within
+       its scripted radius, allowing for the stopping distance and two
+       grid steps. Only use it if the intended approach is blocked. */
+    float reach=route.target.object?navMax(0,route.target.range-13-2*NAV_STEP):0;
     enqueue(grid.origin,0,-1,goal);
     while (nav->length) {
         int k=takeNext();
-        float score=approachScore(k);
+        float distance=INFINITY,score=approachScore(k,&distance);
         if (k==goal && score<100) return k;
         if (score<nearest) {nearest=score;closest=k;}
+        if (reach>0 && nearest>maxGap2 && distance<=reach*reach && isfinite(score) &&
+            (inRange<0 || nav->cell[k].cost<nav->cell[inRange].cost ||
+             (nav->cell[k].cost==nav->cell[inRange].cost && distance<bestDistance))) {
+            inRange=k;bestDistance=distance;
+        }
         int x=k%grid.w,y=k/grid.w;
         for (int j=-1;j<=1;j++) for (int i=-1;i<=1;i++) {
             if (x+i<0 || y+j<0 || x+i>=grid.w || y+j>=grid.h || !(i||j)) continue;
@@ -330,7 +343,10 @@ static int navSearch(int goal) {
             if (!next->heap || cost<next->cost) enqueue(n,cost,k,goal);
         }
     }
-    if (route.target.face && nearest>180*180) return -1;
+    if (route.target.face && nearest>maxGap2) {
+        route.rangeGoal=inRange>=0;
+        return inRange;
+    }
     return closest;
 }
 static int lineOfSight(int from,int to) {

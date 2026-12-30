@@ -207,9 +207,11 @@ static void updateOrder(void) {
     int slot=interactionSlot(ctrl==CAMPO(BYTE*,0xc08),ctrl==CAMPO(BYTE*,0xc0c),examine);
     if (andando) {
         route.target.focus=focus;
-        if (slot>=0 && !route.turning) {
-            /* Stop as soon as the engine allows the intended object.
-               Never continue walking into the prop's collision box. */
+        if (slot>=0 && !route.turning && !route.rangeGoal) {
+            /* Stop before bumping into a prop. A route to the edge of a
+               large actor's range already ends well short of its body.
+               Finish that step so a single frame of focus at the outer
+               limit cannot leave Simon facing an out-of-range target. */
             route.turning=1;progreso=ahora;
             necesarias[VK_UP]=necesarias[VK_LSHIFT]=0;
             mouseStride=0;

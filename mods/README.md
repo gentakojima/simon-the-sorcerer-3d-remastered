@@ -296,6 +296,9 @@ the button also leaves Simon in place.
 
 Simon walks into range, turns and checks the target before acting. He can
 only act on the object you chose, even if he passes another on the way.
+If a large character such as the temple golem blocks the usual approach,
+Simon looks for a reachable spot within that character's interaction range.
+He finishes the last step and waits for the game to confirm the target.
 Click somewhere else or move with the keyboard or controller to cancel
 the order. The game still controls availability, collision and story
 triggers. Some objects only become active after a story event.
