@@ -344,13 +344,25 @@ class Remastered(unittest.TestCase):
     def test_lanzamiento(self):
         plus.instalar(self.juego, 8, "aplicar", medida="2560x1080")
         antes = (self.juego/"settings.txt").read_bytes()
-        with patch("os.execvp") as ejecutar, patch("os.chdir"), patch.dict("os.environ", WINEPREFIX=""), \
+        with patch("os.execvp") as ejecutar, patch("os.chdir"), patch.dict("os.environ", WINEPREFIX="/tmp/test/wine"), \
+             patch.object(plus, "virtual_mode", side_effect=AssertionError("unexpected registry access")), \
              patch("subprocess.call",side_effect=AssertionError("unexpected subprocess")):
             plus.lanzar(self.juego, "1024x768")
-        self.assertIn("/desktop=Simon3D,2560x1080", ejecutar.call_args.args[1])
+            self.assertEqual(os.environ["SIMON_WINDOW_SIZE"],"2560x1080")
+        self.assertEqual(ejecutar.call_args.args[1],["wine","SimonPlus.exe","-snafu"])
         self.assertEqual((self.juego/"settings.txt").read_bytes(), antes)
         self.assertEqual((self.juego/"SimonMod.txt").read_bytes().splitlines()[1], b"2560 * 1080 * 32")
         self.assertEqual((self.juego/"Simon3D.exe").read_bytes(), self.base)
+
+    def test_windowed_windows_launch_with_controller(self):
+        plus.instalar(self.juego, 8, "aplicar", medida="3840x2160")
+        (self.juego/"SimonMando.exe").touch()
+        with patch.object(plus,"WINDOWS",True), patch.dict(os.environ,SIMON_MANDO="1"), \
+             patch("subprocess.call",return_value=0) as run:
+            plus.lanzar(self.juego,"1024x768")
+            self.assertEqual(os.environ["SIMON_WINDOW_SIZE"],"3840x2160")
+            run.assert_called_once_with([str(self.juego/"SimonPadPlus.exe"),"SimonPlus.exe","-snafu"],
+                                        cwd=self.juego)
 
     def test_fullscreen_launch_owns_its_window(self):
         plus.instalar(self.juego, 9, "aplicar")
@@ -361,6 +373,7 @@ class Remastered(unittest.TestCase):
                  patch.object(plus, "virtual_mode", side_effect=AssertionError("unexpected registry access")):
                 (self.juego/"SimonMando.exe").touch()
                 plus.lanzar(self.juego, "1024x768")
+                self.assertEqual(os.environ["SIMON_WINDOW_SIZE"],"")
                 args=execute.call_args.args[1]
                 self.assertEqual(args[0], "wine")
                 self.assertEqual(args[1], "SimonPadPlus.exe" if enabled else "SimonPlus.exe")
@@ -795,7 +808,8 @@ class Standalone(unittest.TestCase):
     @unittest.skipUnless(shutil.which("cc"),"No native C compiler")
     def test_geometry_picking_navigation_and_hud(self):
         for test in ("test_picking","test_navigation","test_hud","test_camera_motion","test_boulder",
-                     "test_depth","test_travel","test_chakara","test_actions","test_orbit","test_wall_slide"):
+                     "test_depth","test_travel","test_chakara","test_actions","test_orbit","test_wall_slide",
+                     "test_window"):
             with self.subTest(test=test):
                 binary=self.juego/test
                 subprocess.run(["cc","-std=c11","-O2","-Wall","-Wextra","-Werror",

@@ -30,11 +30,13 @@ copy, then use `./gog.sh`. The private folder is `versions/gog/Game` under
 1080p session with this copy. Open **Settings** on the main menu or press
 **F2** to change options in either edition.
 
-Full screen uses the primary monitor's current resolution. On Linux, Proton
-and Wine launch the game directly in full screen, so the game window owns
-mouse and keyboard input. Windowed mode uses a Wine virtual desktop at the
-selected size. The first HD preset is 1280 × 720. Selecting a window size
-in the book also switches off full screen.
+Full screen uses the primary monitor's current resolution. Selecting a size
+in the book switches to a movable window. The first HD preset is 1280 × 720.
+The game renders at the selected resolution. If the window would exceed the
+available desktop, the picture scales down to fit while keeping its proportions.
+On Linux, the Remastered adapter uses the game's own window in both modes.
+This keeps the mouse and keyboard responsive during right-button drags under
+Proton and Wine.
 Restart after a display change. The 3D camera expands horizontally. On
 ultrawide displays the book stays in a centered 16∶9 area and the desk
 extends to both edges. The title and all six chapters keep their main artwork
@@ -466,7 +468,7 @@ Use the in-game book for preferences on both platforms.
 | 006 | Plays the short theme once per chapter and removes the glass effect. |
 | 007 | Reads `settings.txt` for original modes and integrates the Remastered launcher. |
 | 008 | Enables widescreen and high resolutions. |
-| 009 | Starts the game full screen at the primary monitor's current resolution. |
+| 009 | Uses the primary monitor's resolution in full screen. Turn it off to play in a window at the selected size. |
 | 010 | Shows input hints. Layouts are `auto`, `xbox`, `playstation`, `nintendo` and `generic`. |
 | 011 | Quits to the desktop after confirmation in the book. |
 | 012 | Opens the load page on launch when complete saves exist. |

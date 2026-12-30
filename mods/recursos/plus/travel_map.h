@@ -83,12 +83,12 @@ static void travelFocus(BYTE *map,TravelView *v,int point) {
 static int travelControls(BYTE *map,TravelView *v) {
     enum { CLICK=1, CANCEL=2, CYCLE=4 };
     POINT pt={px,py};
-    int inside=GetCursorPos(&pt) && ScreenToClient(*(HWND*)0x68f1c8,&pt) &&
+    int inside=gameCursor(&pt) &&
                pt.x>=0 && pt.x<ancho && pt.y>=0 && pt.y<alto;
     int moved=inside && (px!=pt.x || py!=pt.y);
     int left=!!(GetAsyncKeyState(VK_LBUTTON)&0x8000);
     int right=!!(GetAsyncKeyState(VK_RBUTTON)&0x8000);
-    int cancel=right || (GetAsyncKeyState(VK_ESCAPE)&0x8000) ||
+    int cancel=(right && inside) || (GetAsyncKeyState(VK_ESCAPE)&0x8000) ||
         (GetAsyncKeyState(VK_BACK)&0x8000) ||
         ((GetAsyncKeyState(VK_LMENU)&0x8000) && !(GetAsyncKeyState(VK_F4)&0x8000));
     int down=(left?CLICK:0)|(cancel?CANCEL:0)|((GetAsyncKeyState(VK_TAB)&0x8000)?CYCLE:0);

@@ -55,15 +55,17 @@ static void WINAPI recordDialogue(const char *text,const char *actor,BYTE *task)
 static void markSkipped(void) {
     if (historyEnabled && transcriptLine && transcriptLine==history.total) historyAt(history.count-1)->skipped=1;
 }
+static int middleDown(void) {
+    return raton && (GetAsyncKeyState(VK_MBUTTON)&0x8000) && cursorOverGame();
+}
 static int historyDown(void) {
-    return (GetAsyncKeyState('H')&0x8000) ||
-        (raton && (GetAsyncKeyState(VK_MBUTTON)&0x8000));
+    return (GetAsyncKeyState('H')&0x8000) || middleDown();
 }
 static int historyRequest(void) {
     static int held;
     int now=!!(GetAsyncKeyState('H')&0x8000),press=now&&!held;
     held=now;
-    int gesture=sprintGesture(&sprint,raton && (GetAsyncKeyState(VK_MBUTTON)&0x8000),
+    int gesture=sprintGesture(&sprint,middleDown(),
         sprintEnabled && mundo && playableScene() && !choosing && !panel && !apuntando && !skip.fast,
         historyEnabled,ahora);
     sprintClick=gesture>0;
@@ -202,7 +204,7 @@ static void showHistory(void) {
             Sleep(10);continue;
         }
         POINT pt;
-        if (raton && GetCursorPos(&pt) && (pt.x!=px || pt.y!=py || press&32)) {
+        if (raton && gameCursor(&pt) && (pt.x!=px || pt.y!=py || press&32)) {
             px=pt.x;py=pt.y;mouse=1;
         }
         if (press&~32) mouse=0;

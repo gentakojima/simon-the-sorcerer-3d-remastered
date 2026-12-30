@@ -1,9 +1,7 @@
 /* 092. Relative input is only captured while the game owns a live
    first-person view. Never center the desktop cursor on focus loss. */
 static void endSight(int restore) {
-    if (restore && sight.active && warpGamePointer(sight.originX,sight.originY)) {
-        px=sight.originX;py=sight.originY;
-    }
+    if (restore && sight.active) warpGamePointer(sight.originX,sight.originY);
     sight.active=sight.primed=sight.exitPending=0;
 }
 static void sightMotion(POINT pt,int moving) {
@@ -20,7 +18,7 @@ static void sightMotion(POINT pt,int moving) {
     }
     sight.x=pt.x;sight.y=pt.y;
     if (warpGamePointer(ancho/2,alto/2)) {
-        px=sight.x=ancho/2;py=sight.y=alto/2;
+        sight.x=px;sight.y=py;
     }
     /* These are the game's own look limits and angles. The native
        head update rebuilds the same camera used for projectile aim. */

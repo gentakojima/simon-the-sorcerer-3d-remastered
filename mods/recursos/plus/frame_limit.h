@@ -41,13 +41,12 @@ static void paceFrame(int fps) {
 }
 static HRESULT flipFrame(Surf *s,Surf *alt,DWORD flags) {
     static int vsyncOnly;
-    if (frameLimiter) {
-        paceFrame(frameRates[frameIndex]);
-        if (!vsyncOnly) {
-            HRESULT hr=ss.Flip(s,alt,flags|DDFLIP_NOVSYNC);
-            if (hr!=DDERR_INVALIDPARAMS && hr!=DDERR_UNSUPPORTED && hr!=DDERR_INVALIDCAPS) return hr;
-            vsyncOnly=1;
-        }
+    if (frameLimiter) paceFrame(frameRates[frameIndex]);
+    if (windowTarget && s==windowTarget) return windowFrame(s);
+    if (frameLimiter && !vsyncOnly) {
+        HRESULT hr=ss.Flip(s,alt,flags|DDFLIP_NOVSYNC);
+        if (hr!=DDERR_INVALIDPARAMS && hr!=DDERR_UNSUPPORTED && hr!=DDERR_INVALIDCAPS) return hr;
+        vsyncOnly=1;
     }
     return ss.Flip(s,alt,flags);
 }

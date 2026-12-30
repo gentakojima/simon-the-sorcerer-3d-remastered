@@ -133,6 +133,7 @@ static void componer(void) {
 
 #include "artwork.h"
 #include "hud.h"
+#include "direct_window.h"
 #include "frame_limit.h"
 #include "controles.h"
 #include "performance.h"
@@ -210,7 +211,12 @@ static HRESULT WINAPI copiar(Surf *s,RECT *r,Surf *src,RECT *t,DWORD flags,DDBLT
 }
 
 static HRESULT WINAPI obtener(Surf *s,DDSCAPS2 *caps,Surf **ret) {
-    HRESULT h=ss.GetAttachedSurface(s,caps,ret);
+    HRESULT h;
+    if (s==windowTarget && caps && (caps->dwCaps&DDSCAPS_BACKBUFFER) && ret) {
+        ss.AddRef(s);
+        *ret=s;
+        h=DD_OK;
+    } else h=ss.GetAttachedSurface(s,caps,ret);
     if (SUCCEEDED(h) && (caps->dwCaps&DDSCAPS_BACKBUFFER)) {
         back=*ret;
         back->lpVtbl=&superficie.v;
@@ -229,7 +235,8 @@ static HRESULT WINAPI obtener(Surf *s,DDSCAPS2 *caps,Surf **ret) {
 
 #include "depth.h"
 static HRESULT WINAPI crear(IDirectDraw4 *d,DDSURFACEDESC2 *ds,Surf **r,IUnknown *u) {
-    HRESULT h=createDisplaySurface(d,ds,r,u);
+    HRESULT h=playWindow && ds && (ds->ddsCaps.dwCaps&DDSCAPS_PRIMARYSURFACE) && r && !u ?
+        windowSurface(d,r):createDisplaySurface(d,ds,r,u);
     if (SUCCEEDED(h) && (ds->ddsCaps.dwCaps&DDSCAPS_PRIMARYSURFACE)) {
         releaseBuffer(&hintBuffer);
         releaseBuffer(&speechBuffer);
@@ -260,6 +267,11 @@ static HRESULT WINAPI consultar(IDirectDraw *d,REFIID id,void **r) {
             COPIAR(pantalla,a);
             dd4=pantalla.v;
             pantalla.v.CreateSurface=crear;
+            if (requestedWindow()) {
+                pantalla.v.EnumDisplayModes=windowModes;
+                pantalla.v.SetCooperativeLevel=windowCooperation;
+                pantalla.v.SetDisplayMode=windowMode;
+            }
             a->lpVtbl=&pantalla.v;
         }
     }

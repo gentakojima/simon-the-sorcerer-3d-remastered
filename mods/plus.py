@@ -1330,11 +1330,10 @@ def preparar(juego, medida, opciones):
         recursos["LibroHD.bmp"] = (RECURSOS / "LibroHD.bmp").read_bytes()
     if opciones["adaptador"]:
         recursos["s3dfx.dll"] = (RECURSOS / "s3dfx.dll").read_bytes()
-    # In full screen let the compositor talk to Simon's own window. A
-    # separate Wine desktop owns the window-manager pings and input focus
-    # even when the game inside it is still rendering and reading XInput.
+    # The adapter presents both modes directly. Only the legacy unmodified
+    # DirectDraw path needs a Wine desktop to simulate a smaller window.
     args = [] if WINDOWS else ["wine"]
-    if not WINDOWS and not opciones.get("completa"):
+    if not WINDOWS and not opciones.get("completa") and not opciones["adaptador"]:
         args.extend(["explorer", "/desktop=Simon3D," + medida])
     if os.getenv("SIMON_MANDO", "1") != "0" and (juego / "SimonMando.exe").exists():
         recursos["SimonPadPlus.exe"] = (RECURSOS / "SimonPadPlus.exe").read_bytes()
@@ -1596,6 +1595,7 @@ def lanzar(juego, original, prueba=False):
     os.environ["SIMON_FPS_INDEX"] = str(FPS_LIMITS.index(cfg["fps_limit"]))
     active = scene_options(cfg)
     args = preparar(juego, medida, active)
+    os.environ["SIMON_WINDOW_SIZE"] = "" if cfg["completa"] else medida
     os.environ["SIMON_LANGUAGE"] = str(LANGUAGES.index(language(juego)))
     os.environ.update(SIMON_GUIA=str(int(cfg["guia"])), SIMON_RATON=str(int(cfg["raton"])),
                       SIMON_PERFIL=str(PERFILES.index(cfg["perfil"])),
@@ -1628,6 +1628,7 @@ def lanzar(juego, original, prueba=False):
             raise SystemExit(code)
         return
     from steam_runtime import command
+    virtual = args[:2] == ["wine", "explorer"]
     args = command(juego,args)
     if cfg["frame_limiter"]:
         # The GOG shell shortcut still supplies the original 002 default.
@@ -1644,7 +1645,7 @@ def lanzar(juego, original, prueba=False):
         dxvk = os.getenv("DXVK_CONFIG", "").strip()
         if not re.search(r"(?:^|[;\n])\s*dxvk\.enablePresentTiming\s*=", dxvk):
             os.environ["DXVK_CONFIG"] = (dxvk+"; " if dxvk else "")+"dxvk.enablePresentTiming = False"
-    desktop = contextlib.nullcontext(False) if cfg["completa"] else virtual_mode(medida)
+    desktop = virtual_mode(medida) if virtual else contextlib.nullcontext(False)
     with desktop as restore_mode:
         if not cfg["libro"] and not restore_mode:
             os.chdir(juego)

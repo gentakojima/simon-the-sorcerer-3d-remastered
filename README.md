@@ -78,6 +78,7 @@ The gameplay clips below were recorded at 1280 × 720 (16∶9). Each comparison 
 - **Widescreen support** expands the 3D view to 16∶9 and 21∶9. The menus, book, HUD, subtitles, credits and loading screens adapt to the selected aspect ratio.
 - **Higher resolutions** start at 1280 × 720 by default. Presets go up to 5120 × 2160.
 - **Full screen** is available in the book's Options tab.
+- **Windowed play** keeps the selected rendering resolution and scales the picture to fit your desktop when needed. You can move the window using its title bar.
 - **Proton support** lets the Linux Steam launcher start the game with the installed Steam runtime. It selects the active language automatically.
 - **Optional Vulkan rendering** is available through D7VK on Linux. Use `--d7vk` to try it for one session.
 - **Depth precision** improves on supported graphics drivers. This reduces flicker where surfaces overlap, especially around water and rocks.

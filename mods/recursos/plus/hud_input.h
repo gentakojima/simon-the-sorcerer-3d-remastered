@@ -48,13 +48,14 @@ static LRESULT CALLBACK focusWindowProc(HWND w,UINT msg,WPARAM key,LPARAM pos,
         return 0;
     } else if (titleMouse.screen && (msg==WM_LBUTTONDOWN || msg==WM_LBUTTONDBLCLK) &&
                GetForegroundWindow()==w) {
-        titleDown(&titleMouse,(short)LOWORD(pos),(short)HIWORD(pos));
+        POINT pt=mapWindowPoint((POINT){(short)LOWORD(pos),(short)HIWORD(pos)},0);
+        titleDown(&titleMouse,pt.x,pt.y);
     } else if (actionMenu() && !menuPress &&
                (msg==WM_LBUTTONDOWN || msg==WM_LBUTTONDBLCLK ||
                 msg==WM_RBUTTONDOWN || msg==WM_RBUTTONDBLCLK) && GetForegroundWindow()==w) {
+        POINT pt=mapWindowPoint((POINT){(short)LOWORD(pos),(short)HIWORD(pos)},0);
         menuPress=1;
-        menuChoice=(msg==WM_LBUTTONDOWN || msg==WM_LBUTTONDBLCLK)?
-            actionHit(&popup,(short)LOWORD(pos),(short)HIWORD(pos)):-1;
+        menuChoice=(msg==WM_LBUTTONDOWN || msg==WM_LBUTTONDBLCLK)?actionHit(&popup,pt.x,pt.y):-1;
         return 0;
     } else if (msg==WM_MOUSEWHEEL && travelActive && GetForegroundWindow()==w) {
         travelWheel=limitar(travelWheel+GET_WHEEL_DELTA_WPARAM(key),-4*WHEEL_DELTA,4*WHEEL_DELTA);

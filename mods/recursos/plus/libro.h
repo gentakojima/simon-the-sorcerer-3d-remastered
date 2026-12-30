@@ -139,6 +139,7 @@ static int entradaLibro(void) {
     int r=0;
     for (unsigned i=0;i<sizeof teclas;i++)
         if (GetAsyncKeyState(teclas[i])&0x8000) r|=1<<i;
+    if ((r&(32|1024)) && !cursorOverGame()) r&=~(32|1024);
     return r;
 }
 static void verLibro(void) {
@@ -177,8 +178,10 @@ static void verLibro(void) {
             if (!teclas || GetTickCount()-ultimo>1200) break;
             Sleep(10);continue;
         }
-        POINT pt;GetCursorPos(&pt);
-        px=limitar(pt.x,0,ancho-1);py=limitar(pt.y,0,alto-1);
+        POINT pt;
+        if (gameCursor(&pt)) {
+            px=limitar(pt.x,0,ancho-1);py=limitar(pt.y,0,alto-1);
+        }
         int tab=overTab(1);
         int hist=historyDown();
         if (historyEnabled && ((hist && !historyKey) || ((disparo&32) && tab==HISTORY))) {

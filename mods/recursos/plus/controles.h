@@ -774,13 +774,17 @@ static int canPeek(BYTE *game,BYTE *cam) {
 
 static int warpGamePointer(int x,int y) {
     HWND window=*(HWND*)0x68f1c8;
-    POINT p={x,y};
-    return window && window==GetForegroundWindow() && ClientToScreen(window,&p) && SetCursorPos(p.x,p.y);
+    if (!window || window!=GetForegroundWindow()) return 0;
+    POINT client=mapWindowPoint((POINT){x,y},1),screen=client;
+    if (!ClientToScreen(window,&screen) || !SetCursorPos(screen.x,screen.y)) return 0;
+    /* A downscaled window may not have a pixel at the exact render
+       center. Track the reachable position to avoid idle camera drift. */
+    POINT landed=mapWindowPoint(client,0);
+    px=landed.x;py=landed.y;
+    return 1;
 }
 static void endDrag(int restore) {
-    if (restore && drag.moved && warpGamePointer(drag.originX,drag.originY)) {
-        px=drag.originX;py=drag.originY;
-    }
+    if (restore && drag.moved) warpGamePointer(drag.originX,drag.originY);
     drag.held=drag.moved=drag.hand=0;
 }
 #include "mouse_look.h"
@@ -815,7 +819,7 @@ static void moveMouseView(void) {
     /* Recenter only at an edge. A turn is unlimited even in a window,
        and releasing the button returns the cursor to its original spot. */
     if ((px<3 || px>=ancho-3 || py<3 || py>=alto-3) && warpGamePointer(ancho/2,alto/2)) {
-        drag.x=ancho/2;drag.y=alto/2;
+        drag.x=px;drag.y=py;
     }
 }
 
@@ -1224,6 +1228,10 @@ static void controles(void) {
     }
     SHORT left=raton?GetAsyncKeyState(VK_LBUTTON):0;
     SHORT right=raton?GetAsyncKeyState(VK_RBUTTON):0;
+    if ((left || right) && !cursorOverGame()) {
+        if (!pulsado) left=0;
+        if (!dere) right=0;
+    }
     /* Never turn a button held through a focus change into a fresh press
        on the item slot or into an exit from first-person view. */
     if (cancelRight) {
@@ -1272,7 +1280,7 @@ static void controles(void) {
     }
     if (raton) {
         POINT p;
-        if (GetCursorPos(&p) && ScreenToClient(*(HWND*)0x68f1c8,&p)) manejar(p,left,right,title);
+        if (gameCursor(&p)) manejar(p,left,right,title);
         else if (mouseCamera) interruptRight();
         updateOrder();
     }

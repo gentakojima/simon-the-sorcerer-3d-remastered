@@ -124,7 +124,7 @@ static void nextJournalTab(int backwards) {
 }
 static void moveJournalMouse(int force) {
     POINT pt;
-    if (!raton || !GetCursorPos(&pt)) return;
+    if (!raton || !gameCursor(&pt)) return;
     int x=limitar(pt.x,0,ancho-1),y=limitar(pt.y,0,alto-1);
     if (!force && x==px && y==py) return;
     px=x;py=y;

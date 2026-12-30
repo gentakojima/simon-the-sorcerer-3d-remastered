@@ -27,6 +27,13 @@ static HRESULT mockFlip(Surf *s,Surf *alt,DWORD flags) {
     return reject && (flags&DDFLIP_NOVSYNC) ? DDERR_UNSUPPORTED : 0;
 }
 static struct { HRESULT (*Flip)(Surf*,Surf*,DWORD); } ss={mockFlip};
+static Surf *windowTarget;
+static int copies;
+static HRESULT windowFrame(Surf *s) {
+    assert(s && s==windowTarget);
+    copies++;
+    return 0;
+}
 #include "recursos/plus/frame_limit.h"
 
 int main(void) {
@@ -59,5 +66,12 @@ int main(void) {
     frameLimiter=0;
     setFrameIndex(0);
     assert(!flipFrame(NULL,NULL,0) && !last && !nextFrame);
+    Surf window=0;
+    windowTarget=&window;
+    flips=waits=0;
+    assert(!flipFrame(&window,NULL,0) && copies==1 && !nextFrame);
+    frameLimiter=1;
+    assert(!flipFrame(&window,NULL,0) && copies==2);
+    assert(!flipFrame(&window,NULL,0) && copies==3 && waits==1 && !flips);
     return 0;
 }

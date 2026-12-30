@@ -205,11 +205,13 @@ class SteamTests(unittest.TestCase):
         proton,entry=self.tools()
         (self.game/"ddraw.dll").write_bytes(b"optional renderer")
         os.environ.update(WINEDLLOVERRIDES="ddraw=n,b;test=b;ddraw.dll=n",WINEPREFIX="old")
-        args=["wine","explorer","/desktop=Simon3D,3440x1440","SimonPadPlus.exe","SimonPlus.exe"]
+        os.environ["SIMON_WINDOW_SIZE"]="3440x1440"
+        args=["wine","SimonPadPlus.exe","SimonPlus.exe"]
         cmd=runtime.command(self.game,args)
         self.assertEqual(cmd,[str(entry),"--verb=waitforexitandrun","--",str(proton),
                               "waitforexitandrun",*args[1:]])
         self.assertNotIn("WINEPREFIX",os.environ)
+        self.assertEqual(os.environ["SIMON_WINDOW_SIZE"],"3440x1440")
         self.assertEqual(os.environ["WINEDLLOVERRIDES"],"ddraw=b;test=b")
         self.assertEqual(os.environ["STEAM_COMPAT_DATA_PATH"],str(self.root/"data/simon3d-remastered/proton"))
         self.assertEqual(os.environ["STEAM_COMPAT_INSTALL_PATH"],str(self.game))
