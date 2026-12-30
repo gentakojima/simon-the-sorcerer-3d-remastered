@@ -9,6 +9,7 @@
 *.bmp binary
 *.png binary
 *.jpg binary
+*.gif binary
 *.rgb binary
 *.rgba binary
 *.dll binary

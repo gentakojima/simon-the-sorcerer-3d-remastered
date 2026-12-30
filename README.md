@@ -71,6 +71,8 @@ If Steam detection fails, set `SIMON_STEAM_HOME` to the Steam client folder or `
 
 ## General improvements
 
+The gameplay clips below were recorded at 1280 × 720 (16∶9). Each comparison starts from the same save and repeats the same input. Click a clip to see it at full size.
+
 ### Widescreen and rendering
 
 - **Widescreen support** expands the 3D view to 16∶9 and 21∶9. The menus, book, HUD, subtitles, credits and loading screens adapt to the selected aspect ratio.
@@ -89,6 +91,9 @@ If Steam detection fails, set `SIMON_STEAM_HOME` to the Steam client folder or `
 - **Wall sliding** helps keyboard and controller players keep moving along walls and railings. In camera-relative mode Simon resumes the direction you are holding once the way is clear. On a head-on approach he brakes before impact.
 - **Sprint** is available with every input method. Use Caps Lock on a keyboard, middle-click a destination with the mouse or press the left stick on a controller.
 - **On-screen prompts** follow the device you last used. They disappear during conversations and scripted scenes.
+- **Chakara aiming** keeps Simon's hand and the Chakara in view while you line up a shot. After each throw, his hand comes back into view so you can aim again.
+
+![Simon holds the Chakara in view, aims, throws it and gets ready for another shot](mods/previews/chakara.gif)
 
 ### Point-and-click controls · Experimental
 
@@ -96,6 +101,11 @@ Mouse controls still need work, especially in tight spaces and around doorways.
 
 - **Click to move** sends Simon to the spot you choose. He runs on a single click and walks on a double-click by default. You can swap the two in Options.
 - **Pathfinding** lets Simon plan a route around obstacles such as the altar in the first room. For open doors, he aims for a point beyond the threshold so he can keep moving through a camera change.
+
+| Pathfinding off | Pathfinding on |
+| --- | --- |
+| ![Simon heads straight for the click and gets stuck at the altar](mods/previews/pathfinding-off.gif) | ![Simon goes around the altar to reach the same spot](mods/previews/pathfinding-on.gif) |
+
 - **Smoother turns** let Simon walk or run around corners in one continuous movement. He starts turning before each bend and follows a tighter path when there is little room.
 - **Targeting** takes the camera angle and zoom into account. Click a wall to approach the floor beneath it, or click an object to approach it and turn towards it.
 - **Contextual actions** appear on a right-click or a long left-click. Choose Action or Examine, with Use available when Simon is holding an item.
@@ -108,8 +118,18 @@ Controller support still needs refinement, particularly around obstacles and tra
 
 - **Gamepad input** works through XInput. Button prompts use the detected controller layout. You can choose Xbox, PlayStation, Nintendo or generic labels manually.
 - **Instant steering** in camera-relative mode turns Simon towards the left stick and starts him moving in the same step. You can reverse direction without waiting for him to turn in place.
+
+| Original collision response | Instant steering and wall sliding |
+| --- | --- |
+| ![Simon turns slowly and stops against the railing](mods/previews/steering-off.gif) | ![Holding the same direction sends Simon along the railing and down the stairs](mods/previews/steering-on.gif) |
+
 - **Analog speed** lets you ease from a walk into a run by tilting the stick further. At full tilt Simon runs about 50% faster than his original run. With sprint enabled he sprints about 60% faster than his original sprint. Hold the right trigger to walk.
 - **Independent outdoor camera** lets you orbit Simon with the right stick in the temple grounds and the open world when using camera-relative movement. The view stays where you leave it, even when Simon turns around. Fixed shots and scripted scenes keep their own cameras.
+
+| Original automatic camera | Right-stick camera |
+| --- | --- |
+| ![The automatic camera swings around as Simon changes direction by the signpost](mods/previews/camera-auto.gif) | ![Simon turns independently and the player moves the camera with the right stick](mods/previews/camera-manual.gif) |
+
 - **First-person look** uses the left trigger. Move the right stick to look around while holding it.
 - **Stick buttons** put the sprint toggle on the left stick and crouch or stand on the right.
 
@@ -117,6 +137,10 @@ Controller support still needs refinement, particularly around obstacles and tra
 
 - **Redrawn maps** of the forest and city use a rebuilt interface that makes destinations easier to find and select with a mouse, keyboard or controller.
 - **Shorter telephone box sequences** keep Simon's entrance, spin and disappearance. The exit animation is shorter too. Scene skipping is disabled during travel so the game can finish the trip safely.
+
+| Faster telephone travel | Choosing a destination |
+| --- | --- |
+| ![Simon enters the telephone box, spins, disappears and arrives at the other end](mods/previews/telephone.gif) | ![Moving between destinations on the redrawn forest map](mods/previews/travel-map.gif) |
 
 ### Menus and the book
 
@@ -184,7 +208,6 @@ To use the original 3D textures, set **Settings → HD textures** to **Off** and
 - The **Gnome Firing Contest poster** has been redrawn on parchment. The announcement for the fifth annual contest follows the installed language.
 - At the **waterfall**, higher depth precision reduces flicker where the water meets the rocks.
 - The **telephone boxes** open a new illustrated map. You can follow Simon's marker on the same map throughout the journey.
-- When you aim the **Chakara**, Simon keeps it in view between throws.
 
 | [Forest travel map](mods/previews/forest-map.jpg) | [Tree of Life](mods/previews/tree.jpg) |
 | --- | --- |

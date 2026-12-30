@@ -36,6 +36,7 @@
 !/mods/recursos/d7vk-2.5/LICENSE
 !/mods/recursos/d7vk-2.5/d7vk-v2.5.zip
 !/mods/previews/*.jpg
+!/mods/previews/*.gif
 **/__pycache__/
 **/Data/
 **/Music/
