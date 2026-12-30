@@ -7,6 +7,7 @@ static int andando, corriendo, mantener, apuntando, runOnClick;
 #include "sprint.h"
 static SprintInput sprint;
 static int sprintEnabled,mouseStride,sprintClick;
+static float mouseRoom;
 #include "camera_motion.h"
 #include "analog.h"
 #include "orbit.h"
@@ -18,7 +19,7 @@ static Orbit orbit;
 static struct { int held,moved,manual,x,y,originX,originY,hand;DWORD since; } drag;
 static struct { int active,primed,x,y,originX,originY,exitPending; } sight;
 static int mouseViewAvailable,eyePress;
-static StickGait gait;
+static PlayerGait gait;
 static int analogMovement;
 #include "boulder.h"
 static int slowerBoulder;
@@ -255,7 +256,8 @@ static void avanzar(void) {
     if (fastTurn && dispositivo==RATON && !CAMPO(BYTE,0x6c9) && !CAMPO(BYTE,0x2b08)) {
         int following=route.curved && enviadas[VK_UP];
         if (following)
-            angulo=bendSteer(feet,-m[1],-m[4],angulo,ahora-turnTick,CAMPO(BYTE,0x2e8));
+            angulo=bendSteer(feet,-m[1],-m[4],angulo,ahora-turnTick,CAMPO(BYTE,0x2e8),
+                            analogMovement && corriendo && !CAMPO(BYTE,0x2fc));
         angulo=turnTo(angulo,following);
     } else if (fabsf(angulo)>.10f) necesarias[angulo>0?VK_LEFT:VK_RIGHT]=1;
     if (fabsf(angulo)<(route.used?.28f:.42f)) {
@@ -264,6 +266,7 @@ static void avanzar(void) {
            waypoint, including short segments and the final approach. */
         if (!corriendo) necesarias[VK_LSHIFT]=1;
         mouseStride=sprintStride(corriendo,distancia);
+        mouseRoom=distancia;
     }
 }
 static Surf *lienzo(int w,int h) {
@@ -626,8 +629,35 @@ static int matchStride(int clip) {
     return next;
 }
 
+/* 083. The same stride clock drives all player input. Only the analog
+   stick selects a gait itself. Digital movement keeps the engine's
+   walk modifier and native transitions in both control schemes. */
+static void playerStride(PlayerGait previous,BYTE *walk,int stick,int mouse) {
+    if (!analogMovement || !walk || CAMPO(BYTE,0x2fc)) return;
+    /* A trigger and a digital direction can arrive in the same frame,
+       before the controller helper has sent the walk key. */
+    if (sprint.moving && sprint.walk && dispositivo>=XBOX && dispositivo<=GENERICO) *walk=1;
+    int forced=*walk || CAMPO(BYTE,0x300);
+    int clip=activeGait();
+    float rate;
+    if (stick) {
+        gait=previous;
+        float speed=stickSpeed(&gait,stickX,stickY,forced);
+        *walk=(BYTE)!gait.running;
+        if (*walk) CAMPO(BYTE,0x2f7)=0;
+        clip=matchStride(clip);
+        rate=gaitRate(clip,speed,forced);
+    } else {
+        rate=digitalRate(clip,forced,mouse,mouseRoom);
+        if (rate==1.f) return;
+        gait=previous;
+        gait.running=1;
+    }
+    CAMPO(float,0x304)=gaitStart(&gait,CAMPO(float,0x2cc),CAMPO(float,0x304),clip,rate);
+}
+
 static WallGlide glide;
-static int steerWalls(float *dx,float *dy,WallGlide last) {
+static int steerWalls(float *dx,float *dy,WallGlide last,int walking) {
     BYTE *node=CAMPO(BYTE*,0x59c);
     if (!wallSlide || !node || CAMPO(BYTE,0x2fc) || CAMPO(BYTE,0x6cb)) return SLIDE_CLEAR;
     NavPoint feet;
@@ -636,10 +666,11 @@ static int steerWalls(float *dx,float *dy,WallGlide last) {
     float elapsed=CAMPO(float,0x2cc)-CAMPO(float,0x2c4);
     int runningFast=CAMPO(BYTE,0x2f7) || CAMPO(BYTE,0x2e8);
     float rate=1.f;
-    if (cameraControls && analogMovement && stickMode==MOVE_STICK && !sprint.walk &&
-        !CAMPO(BYTE,0x300)) {
-        float speed=stickPace(hypotf((float)stickX,(float)stickY));
-        rate=gaitRate(runningFast?GAIT_SPRINT:GAIT_RUN,speed,0);
+    if (analogMovement && !walking && !CAMPO(BYTE,0x300)) {
+        int clip=runningFast?GAIT_SPRINT:GAIT_RUN;
+        if (cameraControls && stickMode==MOVE_STICK && !sprint.walk)
+            rate=gaitRate(clip,stickPace(hypotf((float)stickX,(float)stickY)),0);
+        else rate=digitalRate(clip,0,0,0);
     }
     WallProbe probe=wallProbe(feet,*dx,*dy,elapsed,runningFast,rate);
     wallFollow(&probe,last);
@@ -659,10 +690,10 @@ static void turnPlayer(BYTE *game,float step) {
    checked that walking is allowed. Only modify this frame's private copy
    of the four movement keys. No OS key events or rebinding are needed. */
 static void WINAPI controllerMovement(BYTE *keys,BYTE *game,BYTE *walk) {
-    StickGait last=gait;
+    PlayerGait last=gait;
     WallGlide previous=glide;
     glide=(WallGlide){0};
-    gait=(StickGait){0};
+    gait=(PlayerGait){0};
     if (game==juego && inChakaraMode(game)) {motion.device=0;return;}
     /* The game has already queried the Caps Lock toggle for this frame.
        Supply the same one-frame request, with its three native exclusions.
@@ -678,10 +709,15 @@ static void WINAPI controllerMovement(BYTE *keys,BYTE *game,BYTE *walk) {
         }
     }
     if (game==juego && (!mundo || !playableScene())) return;
-    if ((!cameraControls && !wallSlide) || game!=juego || libro ||
-        apuntando || choosing || panel || andando || enviadas[VK_UP] || enviadas[VK_DOWN] ||
-        enviadas[VK_LEFT] || enviadas[VK_RIGHT] || (keys[0x0f]&128) ||
+    if ((!cameraControls && !wallSlide && !analogMovement) || game!=juego || libro ||
+        apuntando || choosing || panel || (keys[0x0f]&128) ||
         GetForegroundWindow()!=*(HWND*)0x68f1c8) {
+        motion.device=0;
+        return;
+    }
+    if (andando || enviadas[VK_UP] || enviadas[VK_DOWN] || enviadas[VK_LEFT] || enviadas[VK_RIGHT]) {
+        /* Pathfinding owns the heading, including turns in place. */
+        if (andando && corriendo && enviadas[VK_UP]) playerStride(last,walk,0,1);
         motion.device=0;
         return;
     }
@@ -704,13 +740,14 @@ static void WINAPI controllerMovement(BYTE *keys,BYTE *game,BYTE *walk) {
         motion.device=0;
         if (y>0) {
             float dx=-m[1],dy=-m[4];
-            int slide=steerWalls(&dx,&dy,(WallGlide){0});
+            int slide=steerWalls(&dx,&dy,(WallGlide){0},walk && *walk);
             if (slide==SLIDE_STOP) {
                 keys[mainKeys[0]]=0;
                 if (alt[0] && alt[0]<256) keys[alt[0]]=0;
             } else if (slide==SLIDE_STEER) {
                 turnPlayer(game,atan2f(m[4]*dx-m[1]*dy,-m[1]*dx-m[4]*dy));
             }
+            if (slide!=SLIDE_STOP) playerStride(last,walk,0,0);
         }
         return;
     }
@@ -734,8 +771,8 @@ static void WINAPI controllerMovement(BYTE *keys,BYTE *game,BYTE *walk) {
     }
     if (!moving) return;
     /* Rotate via the same scene-node update as native turning. Keep the
-       engine's normal forward step, speeds, collision and trigger paths. */
-    int slide=steerWalls(&dx,&dy,previous);
+       engine's normal forward step, collision and trigger paths. */
+    int slide=steerWalls(&dx,&dy,previous,walk && *walk);
     float angle=atan2f(m[4]*dx-m[1]*dy,-m[1]*dx-m[4]*dy);
     if (!isfinite(angle) || !isfinite(CAMPO(float,0x27f8))) return;
     float limit=.012566371f*min(65u,elapsed); /* 720 degrees/s */
@@ -746,18 +783,9 @@ static void WINAPI controllerMovement(BYTE *keys,BYTE *game,BYTE *walk) {
     float step=instant || slide==SLIDE_STEER || resume?angle:fmaxf(-limit,fminf(limit,angle));
     if (fabsf(angle)>.002f) turnPlayer(game,step);
     if (slide==SLIDE_STOP) return;
-    if (instant || fabsf(angle-step)<.31f) keys[mainKeys[0]]=128;
-    if (instant && mode==MOVE_STICK && walk && !CAMPO(BYTE,0x2fc)) {
-        /* Walk-only areas use 300. The separate sprint restrictions
-           at 301 and EC still allow ordinary walking and running. */
-        int forced=*walk || sprint.walk || CAMPO(BYTE,0x300);
-        gait=last;
-        float speed=stickSpeed(&gait,x,y,forced);
-        *walk=(BYTE)!gait.running;
-        if (*walk) CAMPO(BYTE,0x2f7)=0;
-        int clip=matchStride(activeGait());
-        CAMPO(float,0x304)=gaitStart(&gait,CAMPO(float,0x2cc),CAMPO(float,0x304),
-                                     clip,gaitRate(clip,speed,forced));
+    if (instant || fabsf(angle-step)<.31f) {
+        keys[mainKeys[0]]=128;
+        playerStride(last,walk,mode==MOVE_STICK,0);
     }
 }
 
@@ -1148,8 +1176,8 @@ static void controles(void) {
     drawLoading();
     ahora=GetTickCount();
     int inBooth=updateBooth();
-    if (!stickMode || !mundo || !cameraControls || libro || loadingFrame()) gait=(StickGait){0};
-    mouseStride=0;
+    if (!mundo || libro || loadingFrame()) gait=(PlayerGait){0};
+    mouseStride=0;mouseRoom=0;
     if (loadingFrame()) {
         if (travelActive) endTravel();
         clearObjects();
@@ -1169,6 +1197,7 @@ static void controles(void) {
     GetWindowThreadProcessId(GetForegroundWindow(),&pid);
     if (travelFrame(pid==GetCurrentProcessId())) {clearObjects();releaseMouseView();orbit.active=0;return;}
     if (pid!=GetCurrentProcessId()) {
+        gait=(PlayerGait){0};
         clearObjects();
         releaseMouseView();
         if (actionMenu()) dismissActions();

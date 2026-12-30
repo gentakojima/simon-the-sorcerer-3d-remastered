@@ -92,13 +92,14 @@ static inline NavPoint routeAim(NavPoint feet,float distance,int speed) {
    change in visibility at the edge of a cell should not snap the body
    sideways. Only widen the turn if the next stride has room for it. */
 static inline float bendSteer(NavPoint feet,float fx,float fy,float angle,
-                              unsigned elapsed,int sprinting) {
+                              unsigned elapsed,int sprinting,int faster) {
     float dt=navClamp((float)elapsed,1,80);
     float limit=.010472f*dt; /* 600 degrees per second */
     if (fabsf(angle)<=limit) return angle;
     float step=copysignf(limit,angle),s=sinf(step),c=cosf(step);
     NavPoint heading={fx*c-fy*s,fy*c+fx*s,0};
-    float ahead=navMax(7.f,(sprinting?.84f:.40f)*dt);
+    float stepSpeed=sprinting?(faster?1.32f:.84f):(faster?.60f:.40f);
+    float ahead=navMax(7.f,stepSpeed*dt);
     if (fabsf(angle-step)<1.1f && clearChord(feet,offsetPoint(feet,heading,ahead)))
         return step;
     return angle;

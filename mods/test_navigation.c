@@ -96,10 +96,11 @@ static void curvedRoute(void) {
     assert(!passedBend(end));
     /* Turn rates are in real time. At an obstructed corner the old
        heading would leave the valid floor, so take the new one now. */
-    float step=bendSteer(nav->start,0,1,-1.2f,16,0);
+    float step=bendSteer(nav->start,0,1,-1.2f,16,0,0);
     assert(step<-.16f && step>-.17f);
-    assert(fabsf(bendSteer(nav->start,0,1,-1.2f,32,0)-2*step)<.001f);
-    assert(bendSteer((NavPoint){20,0,0},1,0,1.3f,32,0)==1.3f);
+    assert(fabsf(bendSteer(nav->start,0,1,-1.2f,32,0,0)-2*step)<.001f);
+    assert(bendSteer((NavPoint){20,0,0},1,0,1.3f,32,0,0)==1.3f);
+    assert(bendSteer((NavPoint){20,0,0},1,0,1.3f,32,1,1)==1.3f);
 
     /* The only valid floor is one grid cell wide. A long preview may
        not jump the gap even if both endpoints are on walkable cells. */

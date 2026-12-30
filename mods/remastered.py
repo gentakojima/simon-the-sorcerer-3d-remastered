@@ -76,7 +76,7 @@ NAMES = (
     "Show Simon's hand and the Chakara while aiming",
     "Compact mouse actions and inventory shortcuts",
     "Orbit the outdoor camera with the right stick in camera-relative mode",
-    "Turn instantly and vary walking and running speed with the left stick",
+    "Steer with the analog stick and run and sprint faster with any input device",
     "Shorten the telephone box entrance and exit animations",
     "Glide along walls with a keyboard or controller",
     "Show the Gnome Firing Contest notice in HD in the installed game language",

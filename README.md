@@ -90,7 +90,8 @@ The gameplay clips below were recorded at 1280 × 720 (16∶9). Each comparison 
 - **Camera-relative movement** makes Simon follow the direction you press on screen. Hold a direction through a fixed camera cut to keep moving along the same path. Release it or change direction to use the new view.
 - **Classic tank controls** remain available under **Options → Movement**.
 - **Wall sliding** helps keyboard and controller players keep moving along walls and railings. In camera-relative mode Simon resumes the direction you are holding once the way is clear. On a head-on approach he brakes before impact.
-- **Sprint** is available with every input method. Use Caps Lock on a keyboard, middle-click a destination with the mouse or press the left stick on a controller.
+- **Faster running** lets Simon cover ground 50% faster with the keyboard, mouse, D-pad or a fully tilted stick. Walking and crawling keep their original speeds.
+- **Sprint** reaches 60% above the original sprint speed. Use Caps Lock on a keyboard, middle-click a destination with the mouse or press the left stick on a controller. Simon slows down as he approaches a mouse destination.
 - **On-screen prompts** follow the device you last used. They disappear during conversations and scripted scenes.
 - **Chakara aiming** keeps Simon's hand and the Chakara in view while you line up a shot. Move the mouse to aim and click to throw. His hand comes back into view so you can aim again. Right-click to leave aiming mode, even during a throw.
 
@@ -132,7 +133,7 @@ Controller support still needs refinement, particularly around obstacles and tra
 | --- | --- |
 | ![Simon turns slowly and stops against the railing](mods/previews/steering-off.gif) | ![Holding the same direction sends Simon along the railing and down the stairs](mods/previews/steering-on.gif) |
 
-- **Analog speed** lets you ease from a walk into a run by tilting the stick further. At full tilt Simon runs about 50% faster than his original run. With sprint enabled he sprints about 60% faster than his original sprint. Hold the right trigger to walk.
+- **Analog speed** lets you ease from a walk into a run by tilting the stick further. Hold the right trigger to walk.
 - **Independent outdoor camera** lets you orbit Simon with the right stick in the temple grounds and the open world when using camera-relative movement. The view stays where you leave it, even when Simon turns around. Fixed shots and scripted scenes keep their own cameras.
 
 | Original automatic camera | Right-stick camera |

@@ -9,7 +9,7 @@ static void analogStick(void) {
     assert(!analogEngaged(5600,5600,0) && analogEngaged(5700,5700,0));
     assert(!analogEngaged(7900,0,0) && analogEngaged(7900,0,1));
     assert(!analogEngaged(0,-6700,1) && analogEngaged(-32768,-32768,0));
-    StickGait g={0};
+    PlayerGait g={0};
     float previous=0;
     for (int r=8000;r<=32000;r+=100) {
         float speed=stickSpeed(&g,r,0,0);
@@ -31,6 +31,17 @@ static void analogStick(void) {
     assert(closeTo(gaitRate(GAIT_RUN,full,0),1.50f));
     assert(closeTo(gaitRate(GAIT_SPRINT,full,0),1.60f));
     assert(closeTo(gaitRate(GAIT_OTHER,full,0),1));
+    /* Keyboard and D-pad top out at the same speed as full deflection.
+       A mouse route eases off on its last approach. */
+    for (int clip=GAIT_RUN;clip<=GAIT_SPRINT;clip++) {
+        float rate=gaitRate(clip,full,0);
+        assert(closeTo(digitalRate(clip,0,0,0),rate));
+        assert(closeTo(digitalRate(clip,0,1,160),rate));
+        assert(closeTo(digitalRate(clip,0,1,80),(rate+1.f)*.5f));
+        assert(digitalRate(clip,0,1,20)==1);
+        assert(digitalRate(clip,1,0,0)==1 && digitalRate(clip,1,1,800)==1);
+    }
+    assert(digitalRate(GAIT_WALK,0,0,0)==1 && digitalRate(GAIT_OTHER,0,1,500)==1);
     assert(gaitFrame(2480,160,4640,9600,3520)==11360);
     assert(gaitFrame(11360,9600,3520,160,4640)==2480);
     assert(gaitFrame(13120,9600,3520,160,4640)==160);
@@ -40,7 +51,7 @@ static void analogStick(void) {
        accumulated change in cadence, regardless of the frame limit. */
     const int fps[]={30,45,60,100,230,400};
     for (unsigned j=0;j<sizeof fps/sizeof *fps;j++) {
-        g=(StickGait){0};
+        g=(PlayerGait){0};
         const float base=18000000.f;
         float start=base-1000;
         for (int i=0;i<=fps[j];i++) {

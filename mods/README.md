@@ -228,9 +228,13 @@ keep their own framing. Hold the left trigger for first person.
 
 With mod 083, the left stick and D-pad turn Simon instantly in
 camera-relative mode. Tilt the stick gently to walk and further to run.
-At full tilt the running animation and stride are about 50% faster
-than the original run. Sprint reaches 160% of the original sprint speed.
 Hold the right trigger to walk. The D-pad retains digital speed control.
+
+Mod 083 also increases the top speed for every input method. Keyboard,
+mouse, D-pad and full stick input all reach 150% of the original running
+speed and 160% of the original sprint speed. This works with both tank
+and camera-relative controls. Simon slows down near mouse waypoints.
+Walking, crawling and scripted movement retain their original speed limits.
 
 Mod 085 helps with wall collisions on a keyboard or controller. Approach
 a wall diagonally to follow its edge. Simon brakes on a head-on approach.
@@ -547,7 +551,7 @@ Use the in-game book for preferences on both platforms.
 | 080 | Shows Simon's raised hand while aiming and catching the Chakara. |
 | 081 | Adds a short action list, view controls on the eye and item shortcuts on the hand. Uses 014, 041 and 043. |
 | 082 | Gives the right stick independent control of the outdoor camera. Uses 056 with a controller. |
-| 083 | Adds instant steering and analog walking and running. Uses 056 with a controller. |
+| 083 | Speeds up running and sprinting on every input device. With 056, adds instant steering and analog speed on a controller. |
 | 084 | Shortens telephone box entrances and exits in the forest and city. |
 | 085 | Guides keyboard and controller movement along walls and brakes at a head-on approach. |
 | 086 | Redraws the Gnome Firing Contest poster in the installed language. Works independently of the direction signs in 071. |

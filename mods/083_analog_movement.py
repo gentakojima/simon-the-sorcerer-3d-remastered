@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Simon the Sorcerer 3D Remastered · 083 · Instant stick steering and analog walking and running."""
+"""Simon the Sorcerer 3D Remastered · 083 · Analog steering and faster running and sprinting on all devices."""
 from plus import cli, instalar
 
 

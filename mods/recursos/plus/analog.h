@@ -6,7 +6,7 @@
 typedef struct {
     float tick,carry;
     int running,clip;
-} StickGait;
+} PlayerGait;
 enum { GAIT_OTHER, GAIT_WALK, GAIT_RUN, GAIT_SPRINT };
 
 static int analogEngaged(int x,int y,int previous) {
@@ -21,7 +21,7 @@ static float stickPace(float radius) {
     float high=fmaxf(0.f,(t-.56f)/.44f);
     return .08f+1.02f*t*(.65f+.35f*t)+.40f*high*high*(3.f-2.f*high);
 }
-static float stickSpeed(StickGait *g,int x,int y,int walk) {
+static float stickSpeed(PlayerGait *g,int x,int y,int walk) {
     float radius=hypotf((float)x,(float)y);
     /* Separate thresholds keep small corrections from switching gait.
        A diagonal can exceed the nominal axis range. */
@@ -37,6 +37,16 @@ static float gaitRate(int clip,float speed,int walk) {
     return 1.f;
 }
 
+/* Digital inputs use the same top end as a fully deflected stick. Leave
+   the last few steps before a mouse waypoint to the native controller. */
+static float digitalRate(int clip,int walk,int route,float remaining) {
+    if (walk || (clip!=GAIT_RUN && clip!=GAIT_SPRINT)) return 1.f;
+    float full=gaitRate(clip,stickPace(32767.f),0);
+    if (!route) return full;
+    float room=fminf(1.f,fmaxf(0.f,(remaining-48.f)/64.f));
+    return 1.f+(full-1.f)*room;
+}
+
 /* Preserve the current fraction of a stride when changing gait. The
    native walk/run transition waits up to one entire loop, which can
    take over a second at low stick pressure. */
@@ -45,7 +55,7 @@ static int gaitFrame(int previous,int first,int period,int next,int length) {
     return next+(int)((float)((previous-first)%period)*length/period);
 }
 
-static float gaitStart(StickGait *g,float now,float start,int clip,float rate) {
+static float gaitStart(PlayerGait *g,float now,float start,int clip,float rate) {
     float delta=now-g->tick;
     int same=clip && clip==g->clip;
     g->tick=now;
