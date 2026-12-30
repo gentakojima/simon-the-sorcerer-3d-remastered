@@ -366,6 +366,7 @@ static int cellAt(NavPoint p) {
     return i<0 || j<0 || i>=grid.w || j>=grid.h ? -1 : j*grid.w+i;
 }
 #include "smooth_routes.h"
+#include "corridor.h"
 static int beyondCameraCut(Passage p,float floor) {
     NavPoint across={p.through.y,-p.through.x,0};
     /* The eye closes its door on a single trigger. There is no paired
@@ -435,7 +436,7 @@ static int pickPassage(NavTarget *target) {
     if (found) *target=(NavTarget){.goal=goal};
     return found;
 }
-static int planRoute(const float *start,const float *eye,const float *ray) {
+static int planRoute(const float *start,const float *eye,const float *ray,EdgeClick edge) {
     route.index=route.used=route.curved=0;
     if (!usePaths) return -1;
     if (!nav) nav=malloc(sizeof *nav);
@@ -481,7 +482,10 @@ static int planRoute(const float *start,const float *eye,const float *ray) {
             if (faceTargets) pickObjects();
             hit=pickVisible(&nav->pick,nav->assist?nav->nearby:NULL,nav->start,&route.target);
         }
-        if (!pickPassage(&route.target) && !hit) return 0;
+        if (!pickPassage(&route.target)) {
+            if (!hit) return 0;
+            extendCorridor(&route.target,edge);
+        }
         route.goal=nav->goal=route.target.goal;
     }
     if (nav->scene.exhausted) return 0;

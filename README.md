@@ -201,6 +201,7 @@ To use the original 3D textures, set **Settings → HD textures** to **Off** and
 ### Chapter One
 
 - In the **Chamber of Rebirth**, clicking the open doorway now takes Simon far enough into the corridor to trigger the next camera angle. He keeps moving through the doorway even if you click again before the camera switches.
+- On the **temple ramps**, click the floor near the bottom of the screen to keep walking towards the camera, uphill or downhill. At the blind bend, Simon follows the corridor around the corner so you can see where to go next.
 - In the **boulder chase**, the boulder falls as before and then rolls **20% more slowly**, giving roughly ten seconds along the full route. You can keep running through the camera cut.
 - In the **eye room**, the camera recovers after death or reloading a save. Movement follows the panning view. Mouse clicks account for the camera's zoom and the doorway threshold.
 

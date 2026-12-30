@@ -327,6 +327,14 @@ opening. A visible object takes priority. A closed door still needs its
 normal interaction. In the starting chamber, 055 uses the camera triggers
 on both sides of the open doorway to carry Simon clear of the threshold.
 
+In the first temple corridor, 046 extends floor clicks near the edge of
+the screen. The closer you click to the edge, the farther Simon tries
+to go. Click lower on the screen to keep moving toward the camera on
+the ramps. When the camera sits over a bend, Simon follows the turn if
+there is only one clear way out. Repeating the click as the camera turns
+keeps that route. Click nearer the center for precise positioning.
+Walls, doors and interactive objects keep their usual behavior.
+
 ### Telephone boxes and the Chakara
 
 The travel maps read visible points, names and availability from the live
@@ -566,7 +574,7 @@ triggers rollback. If the OS cannot restore a file, keep any
 `.journal-backup` copies for recovery.
 
 [Adapter source](recursos/plus/adapter.c) · [Mouse targets](recursos/plus/picking.h) ·
-[Route planner](recursos/plus/pathfinding.h) · [Dialogue](recursos/plus/dialogue.h) ·
+[Route planner](recursos/plus/pathfinding.h) · [Temple ramps](recursos/plus/corridor.h) · [Dialogue](recursos/plus/dialogue.h) ·
 [Book](recursos/plus/journal.h) · [Artwork](recursos/plus/Journal.png) ·
 [Book art prompt](recursos/plus/Journal.txt) · [Languages](recursos/plus/strings.tsv)
 

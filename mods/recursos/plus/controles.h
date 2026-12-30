@@ -182,7 +182,10 @@ static void caminar(int x,int y,int correr) {
         getCutTrigger("Z1R1TRIG7A",&cameraGate.a) && getCutTrigger("Z1R1TRIG7B",&cameraGate.b);
     cameraGate.eyeValid=crossThreshold && usePaths && doorways && route.zone==5 &&
         getCutTrigger("Z1R4TRIG3A",&cameraGate.eye);
-    int result=planRoute(p,c,dir);
+    EdgeClick edge={0};
+    if (usePaths && longRoutes && route.zone==5 && corridorShot(*(const char**)(cam+8)))
+        edge=corridorClick(c,x,y,ancho,alto);
+    int result=planRoute(p,c,dir,edge);
     if (!result) {andando=0;return;}
     if (result>0) {destinoX=route.way[0].x;destinoY=route.way[0].y;}
     else if (usePaths) {
@@ -243,7 +246,7 @@ static void avanzar(void) {
                valid segment. Replan from Simon's actual position. */
             float reach=37.f/navMax(1.f,hypotf(dx,dy));
             route.blocks[route.attempts++]=(NavPoint){p[0]+reach*dx,p[1]+reach*dy,p[2]+30};
-            if (planRoute(p,NULL,NULL)<=0) {andando=0;return;}
+            if (planRoute(p,NULL,NULL,(EdgeClick){0})<=0) {andando=0;return;}
             destinoX=route.way[0].x;destinoY=route.way[0].y;
             progreso=ahora;
             return;
@@ -817,7 +820,7 @@ static void moveMouseView(void) {
 
 static void manejar(POINT pt,SHORT left,SHORT right,TitleInput title) {
     static DWORD doble;
-    static int sx,sy,ultimoClicX,ultimoClicY,seleccion,aimEdges;
+    static int sx,sy,ultimoClicX,ultimoClicY,seleccion,aimEdges,keepBend;
     int xViejo=px, yViejo=py;
     px=limitar(pt.x,0,ancho-1);
     py=limitar(pt.y,0,alto-1);
@@ -1004,8 +1007,16 @@ static void manejar(POINT pt,SHORT left,SHORT right,TitleInput title) {
             }
             return;
         }
-        if (inicioIzq) {andando=0;alPulsar=ahora;sx=px;sy=py;}
+        if (inicioIzq) {
+            /* The floor under this same pixel swings to the other arm of
+               the bend mid-turn. A repeat can still change pace. */
+            keepBend=andando && route.target.corner && !pressedObject.verbs &&
+                     abs(px-ultimoClicX)<=alto/18 && abs(py-ultimoClicY)<=alto/18;
+            if (!keepBend) andando=0;
+            alPulsar=ahora;sx=px;sy=py;
+        }
         if (alPulsar && pulsado && ahora-alPulsar>=350) {
+            andando=0;
             if (canOfferActions(objectActions,pressedObject.verbs,focusCount)) abrir(1);
             alPulsar=doble=0;
         }
@@ -1016,6 +1027,7 @@ static void manejar(POINT pt,SHORT left,SHORT right,TitleInput title) {
                     abs(sx-ultimoClicX)<=threshold && abs(sy-ultimoClicY)<=threshold;
             if (pressedObject.verbs)
                 requestAction(pressedObject.verbs&VERB_ACTION?ACT_INTERACT:ACT_EXAMINE,twice!=runOnClick);
+            else if (keepBend) corriendo=twice!=runOnClick;
             else caminar(sx,sy,twice!=runOnClick);
             doble=twice?0:alPulsar;ultimoClicX=sx;ultimoClicY=sy;alPulsar=0;
         }

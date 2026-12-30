@@ -145,8 +145,107 @@ static void largeActor(void) {
     k=actorGoal(700,550,1,-1);
     assert(k==cellAt(nav->goal) && !route.rangeGoal); /* prefer the normal approach */
 }
+/* The temple cameras look along either leg of a sloping corridor. The
+   same physical distance from a screen edge should give the same result
+   at 720p, 1080p and ultrawide resolutions. */
+static void screenEdges(void) {
+    const float view[12]={[4]=-.94f,[5]=-.34f,[9]=-1};
+    const float reverse[12]={[3]=1,[10]=-1};
+    const float diagonal[12]={[3]=.7f,[4]=.7f};
+    assert(corridorShot("Z1C1CAM7") && corridorShot("Z1C1CAM8") && corridorShot("NewCamera1"));
+    assert(!corridorShot(NULL) && !corridorShot("Z1R1CAM1") && !corridorShot("Z1C2CAM1S"));
+    assert(!corridorShot("Z1C1CAM7Intro") && !corridorShot("Z1C1CAM"));
+    assert(!corridorClick(view,640,360,1280,720).steps);
+    assert(!corridorClick(view,640,720,1280,720).steps);
+    assert(!corridorClick(diagonal,640,719,1280,720).steps);
+    EdgeClick low=corridorClick(view,640,679,1280,720);
+    assert(low.steps>0 && low.toward && low.axis.y==1 && !low.axis.x);
+    assert(corridorClick(view,960,1019,1920,1080).steps==low.steps);
+    assert(corridorClick(view,1720,1359,3440,1440).steps==low.steps);
+    int last=0;
+    for (int y=360;y<720;y++) {
+        int n=corridorClick(view,640,y,1280,720).steps;
+        assert(n>=last && n<=low.steps);
+        last=n;
+    }
+    assert(corridorClick(view,0,500,1280,720).axis.x==1);
+    assert(corridorClick(view,3430,500,3440,1440).axis.x==-1);
+    assert(corridorClick(reverse,620,718,1280,720).axis.x==-1);
+    assert(corridorClick(reverse,620,1,1280,720).axis.x==1);
+}
+static void rampFrom(int exits,NavPoint start) {
+    nav->start=start;
+    routeGrid(nav->start,nav->start);
+    nav->pick.eye=(NavPoint){0,540,350};
+    /* Bit 0 opens the right arm, bit 1 the left and bit 2 straight on. */
+    for (int k=0;k<grid.w*grid.h;k++) {
+        NavPoint p=navPoint(k);
+        int hall=fabsf(p.x)<=90 && (p.y<=640 || (exits&4));
+        int arm=fabsf(p.y-540)<=80 && (exits&(p.x>0?1:2));
+        float z=navMin(420,p.y)*.25f+navMax(0,p.x-150)*.25f;
+        nav->cell[k]=(NavCell){.z=z,.clearance=hall||arm?90*90:0};
+    }
+}
+static void slopes(void) {
+    EdgeClick up={{0,1,0},34,1};
+    NavTarget click={.goal={0,220,55}},t;
+    rampFrom(4,(NavPoint){0});
+    t=click;extendCorridor(&t,up);
+    assert(!t.corner && t.goal.x==0 && t.goal.y==560 && t.goal.z==105);
+    assert(lineOfSight(grid.origin,cellAt(t.goal)));
+    t=click;t.object=1;extendCorridor(&t,up);
+    assert(t.goal.y==220);
+    t=click;t.face=1;extendCorridor(&t,up);
+    assert(t.goal.y==220);
+    t=click;t.goal.z+=80;extendCorridor(&t,up);
+    assert(t.goal.y==220); /* another storey */
+    t=click;extendCorridor(&t,(EdgeClick){0});
+    assert(t.goal.y==220);
+    /* A click next to a post can leave slightly less than a body's
+       clearance. One step to the side is enough, if the floor continues. */
+    int post=cellAt(click.goal);
+    nav->cell[post].clearance=29*29;
+    nav->cell[post+1].clearance=19*19;
+    t=click;extendCorridor(&t,up);
+    assert(t.goal.x==-10 && t.goal.y==560);
+    nav->cell[post-1].clearance=19*19;
+    t=click;extendCorridor(&t,up);
+    assert(!t.goal.x && t.goal.y==220);
+    nav->cell[post-1].clearance=50*50;
+    nav->cell[post].z=INFINITY;
+    t=click;extendCorridor(&t,up);
+    assert(!t.goal.x && t.goal.y==220);
+    /* A click well behind Simon still means to turn back. */
+    rampFrom(4,(NavPoint){0,340,85});
+    t=click;extendCorridor(&t,up);
+    assert(t.goal.y==220);
+    /* Closed door, missing floor and steep drop block the same route. */
+    for (int obstacle=0;obstacle<3;obstacle++) {
+        rampFrom(4,(NavPoint){0});
+        for (int x=-90;x<=90;x+=10) {
+            NavCell *cell=&nav->cell[cellAt((NavPoint){x,340,0})];
+            if (obstacle==0) cell->clearance=0;
+            else cell->z=obstacle==1?INFINITY:-40;
+        }
+        t=click;extendCorridor(&t,up);
+        assert(t.goal.y>220 && t.goal.y<340);
+    }
+    for (int exits=0;exits<=7;exits++) {
+        rampFrom(exits,(NavPoint){0});
+        t=click;extendCorridor(&t,up);
+        if (exits==1 || exits==2) {
+            assert(t.corner && t.goal.x==(exits==1?310:-310) && t.goal.y==540);
+        } else assert(!t.corner && !t.goal.x); /* never choose a branch at a junction */
+    }
+    /* Descend the other arm from the opposite direction. A floor click
+       very near the player still needs to get past the overhead camera. */
+    rampFrom(1,(NavPoint){210,540,120});
+    t=(NavTarget){.goal={220,540,122.5f}};
+    extendCorridor(&t,(EdgeClick){{-1,0,0},34,1});
+    assert(t.corner && !t.goal.x && t.goal.y==230 && t.goal.z==57.5f);
+}
 int main(void) {
-    assert(planRoute(NULL,NULL,NULL)==-1); /* mod 023 disabled */
+    assert(planRoute(NULL,NULL,NULL,(EdgeClick){0})==-1); /* mod 023 disabled */
     nav=calloc(1,sizeof *nav);
     assert(nav);
     doorways=1;
@@ -219,6 +318,8 @@ int main(void) {
     descendingHall();
     curvedRoute();
     largeActor();
+    screenEdges();
+    slopes();
     free(nav);
     return 0;
 }

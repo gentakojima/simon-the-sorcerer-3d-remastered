@@ -177,7 +177,7 @@ static int positionForAction(BYTE *ctrl,NavPoint focus) {
             route.goal=offsetPoint(focus,normal,32);
             route.goal.z=feet.z;
         }
-        if (planRoute(p,NULL,NULL)<=0) return 0;
+        if (planRoute(p,NULL,NULL,(EdgeClick){0})<=0) return 0;
     }
     destinoX=route.way[0].x;destinoY=route.way[0].y;
     startWalking(p,order.speed);

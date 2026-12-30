@@ -59,7 +59,7 @@ static void pickFace(NavPicker *p,NavPoint a,NavPoint b,NavPoint c,int kind) {
 typedef struct {
     NavPoint goal,focus,base,normal;
     float range;
-    int face,object;
+    int face,object,corner;
 } NavTarget;
 static int pickTarget(const NavPicker *p,NavPoint player,NavTarget *target) {
     const NavHit *floor=p->hit+FLOOR_MESH,*wall=p->hit+WALL_MESH,*object=p->hit+ACTION_MESH;
