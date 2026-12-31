@@ -88,6 +88,8 @@ NAMES = (
     "Aim with the mouse in first person and turn the camera while crouching",
     "Light the temple as the eye opens so the puzzle can be played without sound",
     "Restore Tomb Trader, its souvenirs and signs in the installed game language",
+    "Restore the temple arches, pyramid stairways and summit",
+    "Redraw the Gnome Firing Contest at Acre Gap and localize its banners and scores",
 )
 
 

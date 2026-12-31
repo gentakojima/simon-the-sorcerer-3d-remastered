@@ -53,9 +53,9 @@ class SteamTests(unittest.TestCase):
             {extra}
         }}''')
 
-    def test_edition_rebuilds_both_tomb_trader_models(self):
-        source=["Z2SUB2TEMPLEGROUNDS.nif","Z2SUB2SOUVENIRPRIEST.nif"]
-        private=["groundsHD.nif","VendorHD.NIF"]
+    def test_edition_rebuilds_temple_grounds_and_priests(self):
+        source=["Z2SUB2TEMPLEGROUNDS.nif","Z2SUB2SOUVENIRPRIEST.nif","Z2SUB2BELLPRIEST.nif"]
+        private=["groundsHD.nif","VendorHD.NIF","ringerHD.nif"]
         self.assertEqual(steam.ignore("Zone2Forest",source+private),private)
 
     def test_selects_installed_depot(self):

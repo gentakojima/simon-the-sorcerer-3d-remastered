@@ -3,7 +3,7 @@
    The game still sees its normal scene name and serializes that same name. */
 typedef void *(__attribute__((thiscall)) *SceneReader)(void *,const char *,int);
 static SceneReader readModel;
-static int useTomb,useGrounds,useSimon,useLowerForest,useRavine,useTrader;
+static int useTomb,useGrounds,useSimon,useLowerForest,useRavine,useTrader,useSummit;
 static void *__attribute__((thiscall)) openSceneModel(void *self,const char *path,int mode) {
     const char *replacement=NULL;
     if (path && mode==0x21) {
@@ -19,6 +19,8 @@ static void *__attribute__((thiscall)) openSceneModel(void *self,const char *pat
             replacement="Data\\Zone2Forest\\groundsHD.nif";
         if (useTrader && !_stricmp(path,"data\\Zone2Forest\\Z2SUB2SOUVENIRPRIEST.nif"))
             replacement="Data\\Zone2Forest\\vendorHD.nif";
+        if (useSummit && !_stricmp(path,"data\\Zone2Forest\\Z2SUB2BELLPRIEST.nif"))
+            replacement="Data\\Zone2Forest\\ringerHD.nif";
     }
     if (replacement) {
         void *f=readModel(self,replacement,mode);
@@ -34,9 +36,11 @@ static void selectTempleModel(void) {
             opcion("SIMON_CHAMBER_ES") || opcion("SIMON_TEMPLE_INTERIORS");
     int signs=opcion("SIMON_WAY_SIGNS");
     useRavine=opcion("SIMON_RAVINE_ROCK");
-    useLowerForest=signs || useRavine || opcion("SIMON_CONTEST_POSTER");
+    useLowerForest=signs || useRavine || opcion("SIMON_CONTEST_POSTER") || opcion("SIMON_ACRE_GAP");
     useTrader=opcion("SIMON_TOMB_TRADER");
-    useGrounds=signs || useRavine || useTrader || opcion("SIMON_TREE_FLOOR") || opcion("SIMON_TEMPLE_GROUNDS") ||
+    useSummit=opcion("SIMON_TEMPLE_SUMMIT");
+    useGrounds=signs || useRavine || useTrader || useSummit ||
+               opcion("SIMON_TREE_FLOOR") || opcion("SIMON_TEMPLE_GROUNDS") ||
                opcion("SIMON_TREE_STAIRS") || opcion("SIMON_JUDAS_HUT") || opcion("SIMON_VILLAGE_HUTS");
     useSimon=opcion("SIMON_SIMON_FACES") || opcion("SIMON_SIMON_OUTFIT");
     if (!useTomb && !useGrounds && !useLowerForest && !useSimon) return;

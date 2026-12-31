@@ -1,4 +1,4 @@
-"""Isolated round-trip and binary compatibility tests for mods 008–094."""
+"""Isolated round-trip and binary compatibility tests for mods 008–096."""
 from pathlib import Path
 import hashlib
 import json
@@ -11,9 +11,11 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+import acre_gap
 import configurar
 import plus
 import remastered
+import summit
 import trader
 
 
@@ -201,6 +203,7 @@ class Remastered(unittest.TestCase):
                 size=512*1024*3
                 self.assertEqual(grounds.count(board[:size]),1)
                 self.assertEqual(grounds.count(board[size:]),1)
+                self.assertEqual(grounds.count(plus.texture_bytes("trader/Jamb",1)),1)
                 self.assertIn(plus.texture_bytes("trader/Cards."+lang,2),grounds)
                 self.assertEqual(grounds.count(drink),1)
                 self.assertEqual((forest/"vendorHD.nif").read_bytes().count(drink),1)
@@ -211,6 +214,131 @@ class Remastered(unittest.TestCase):
         self.assertNotIn(b"s3dfx.dll",(self.juego/"SimonPlus.exe").read_bytes())
         for name in names:
             self.assertTrue((forest/name).read_bytes()==(plus.JUEGO/"Data/Zone2Forest"/name).read_bytes())
+
+    def test_summit_and_shop_keep_independent_door_materials(self):
+        zone=Path("Data/Zone2Forest")
+        forest=self.juego/zone
+        forest.mkdir()
+        names=("Z2SUB2TEMPLEGROUNDS.nif","Z2SUB2BELLPRIEST.nif","Z2SUB2SOUVENIRPRIEST.nif")
+        for name in names:
+            shutil.copyfile(plus.JUEGO/zone/name,forest/name)
+        self.cfg["temple_summit"]=True
+        for vendor in (False,True):
+            with self.subTest(vendor=vendor):
+                self.cfg.update(tomb_trader=vendor,tree_stairs=vendor)
+                plus.preparar(self.juego,"1280x720",self.cfg)
+                grounds=(forest/"groundsHD.nif").read_bytes()
+                ringer=(forest/"ringerHD.nif").read_bytes()
+                self.assertEqual((forest/"vendorHD.nif").exists(),vendor)
+                self.assertEqual(grounds.count(plus.texture_bytes("TreeStair",1)),1+vendor)
+                self.assertTrue(plus.texture_bytes("summit/MalletGrip",1) in ringer)
+                self.assertTrue(plus.texture_bytes("summit/SummitPaving",1) in grounds)
+                for (sheet,index),image in plus.GROUND_IMAGES.items():
+                    # The stock jamb appears twice under two distinct IDs.
+                    marker=b"NiRawImageData"+struct.pack("<I",image)
+                    start=grounds.index(marker)+len(marker)+8
+                    if sheet=="trader/Jamb" and not vendor:
+                        self.assertEqual(struct.unpack_from("<3I",grounds,start),(32,64,1))
+                        continue
+                    self.assertEqual(struct.unpack_from("<3I",grounds,start),(512,1024,1))
+                    size=512*1024*3
+                    pixels=plus.texture_bytes(sheet,1)
+                    self.assertTrue(grounds[start+12:start+12+size]==pixels[index*size:(index+1)*size])
+        for name in names:
+            self.assertTrue((forest/name).read_bytes()==(plus.JUEGO/zone/name).read_bytes())
+
+    def test_summit_and_contest_change_only_selected_texture_coordinates(self):
+        zone=plus.JUEGO/"Data/Zone2Forest"
+        for filename,shapes,apply in (
+                ("Z2SUB2TEMPLEGROUNDS.nif",summit.FLIGHTS,summit.summit_mapping),
+                ("Z2LOWERLAND.NIF",acre_gap.BANNERS,acre_gap.banner_lettering)):
+            with self.subTest(model=filename):
+                source=(zone/filename).read_bytes()
+                mapped=apply(source)
+                restored=bytearray(mapped)
+                for shape,(_, *parameters, _) in shapes.items():
+                    marker=b"NiTriShape"+struct.pack("<I",shape)
+                    start=source.index(marker)+len(marker)
+                    stairs=shapes is summit.FLIGHTS
+                    for i in range(4 if stairs else 8):
+                        pos=start+(240 if stairs else 336)+12*i
+                        u,v=struct.unpack_from("<ff",source,pos)
+                        x,y=struct.unpack_from("<ff",mapped,pos)
+                        if stairs:
+                            self.assertAlmostEqual(x,.075 if u<.5 else .925)
+                            self.assertEqual(4*y,0 if v<0 else parameters[0])
+                        else:
+                            back,row=parameters
+                            self.assertAlmostEqual(abs(u-.5),.4995,places=4)
+                            self.assertAlmostEqual(abs(v-.5),.4995,places=4)
+                            self.assertAlmostEqual(x,1-u if back<=i<back+4 else u)
+                            self.assertAlmostEqual(2*y-row,v,places=6)
+                        restored[pos:pos+8]=source[pos:pos+8]
+                    if not stairs:
+                        # Both outward-facing triangles must read left to
+                        # right and sample a single, complete banner.
+                        for face in (0,4):
+                            off=start+336+12*face
+                            (a,b),(c,d),(e,f)=[struct.unpack_from("<ff",mapped,off+12*i)
+                                               for i in range(3)]
+                            self.assertLess((c-a)*(f-b)-(e-a)*(d-b),-.49)
+                            self.assertTrue(all(row/2 <= v <= (row+1)/2 for v in (b,d,f)))
+                self.assertTrue(restored==source)
+                for invalid in (source[:128], mapped, source+source):
+                    with self.assertRaises(ValueError):
+                        apply(invalid)
+
+    def test_cliff_mapping_keeps_the_rest_of_the_ravine_intact(self):
+        source=(plus.JUEGO/"Data/Zone2Forest/Z2SUB2TEMPLEGROUNDS.nif").read_bytes()
+        stairs=summit.summit_mapping(source)
+        mapped=summit.summit_mapping(source,cliff=True)
+        restored=bytearray(mapped)
+        marker=b"NiTriShape"+struct.pack("<I",0x05d84150)
+        base=source.index(marker)+len(marker)+3624
+        self.assertEqual(len({i for i,_,_ in summit.CLIFF_UV}),18)
+        for i,u,v in summit.CLIFF_UV:
+            p=base+12*i
+            self.assertEqual(mapped[p:p+8],struct.pack("<ff",u,v))
+            restored[p:p+8]=source[p:p+8]
+        self.assertEqual(restored,stairs)
+        # Both pinched faces need more texture area without reversing them.
+        def area(data,vertices):
+            (x,y),(a,b),(c,d)=[struct.unpack_from("<ff",data,base+12*i) for i in vertices]
+            return (a-x)*(d-y)-(c-x)*(b-y)
+        for face in ((66,67,77),(92,89,93)):
+            self.assertGreater(area(mapped,face),2*area(source,face))
+        invalid=bytearray(source)
+        invalid[base]^=1
+        with self.assertRaises(ValueError):
+            summit.summit_mapping(invalid,cliff=True)
+
+    def test_acre_gap_keeps_the_poster_and_the_jetty_independent(self):
+        forest=self.juego/"Data/Zone2Forest"
+        forest.mkdir()
+        original=plus.JUEGO/"Data/Zone2Forest/Z2LOWERLAND.NIF"
+        shutil.copyfile(original,forest/original.name)
+        original_bytes=original.read_bytes()
+        self.cfg["acre_gap"]=True
+        for lang in plus.LANGUAGES:
+            with self.subTest(lang=lang):
+                data=("Steam "+lang).encode()
+                (self.juego/"Data/Data.sim").write_bytes(data)
+                (self.juego/".steam-edition.json").write_text(json.dumps(
+                    {"language":lang,"data":hashlib.sha256(data).hexdigest()}))
+                self.cfg["contest_poster"]=lang!="en"
+                plus.preparar(self.juego,"1280x720",self.cfg)
+                lower=(forest/"lowerHD.nif").read_bytes()
+                self.assertTrue(plus.texture_bytes("acre/Banner."+lang,1) in lower)
+                self.assertTrue(plus.texture_bytes("acre/Scores."+lang,1) in lower)
+                self.assertEqual(plus.texture_bytes("Contest."+lang,1) in lower,lang!="en")
+                # The NIF contains two identical pieces of wood. The telescope
+                # on the jetty must keep the original even with 096 enabled.
+                marker=b"NiRawImageData"+struct.pack("<I",0x081b4b50)
+                a,b=original_bytes.index(marker),lower.index(marker)
+                size=len(marker)+20+32*64*3
+                self.assertTrue(original_bytes[a:a+size]==lower[b:b+size])
+                self.assertFalse((forest/"groundsHD.nif").exists())
+        self.assertTrue((forest/original.name).read_bytes()==original_bytes)
 
     def test_shop_lettering_changes_only_selected_uvs(self):
         source=(plus.JUEGO/"Data/Zone2Forest/Z2SUB2TEMPLEGROUNDS.nif").read_bytes()
@@ -303,9 +431,10 @@ class Remastered(unittest.TestCase):
                 plus.CHURCH+plus.RAVINE+plus.FLYBY_ARCHES+plus.directions(plus.INTRO_SIGNS,"de")),
                ("Z1Temple/tomb.nif",plus.ALTAR+plus.TEMPLE_WALLS+plus.directions(plus.TEMPLE_INTERIORS,"es")),
                ("Zone2Forest/Z2LOWERLAND.NIF",plus.RAVINE[:4]+
-                plus.directions(plus.FOREST_SIGNS+plus.WELCOME+plus.CONTEST_POSTER,"es")),
+                plus.directions(plus.FOREST_SIGNS+plus.WELCOME+plus.CONTEST_POSTER+acre_gap.ACRE_GAP,"es")),
                ("Zone2Forest/Z2UPPERLAND.NIF",plus.RAVINE),
                ("simon.nif",plus.SIMON_FACES+plus.SIMON_OUTFIT),
+               ("Zone2Forest/Z2SUB2BELLPRIEST.nif",plus.BELL_PRIEST+plus.MALLET),
                ("Zone2Forest/Z2SUB2SOUVENIRPRIEST.nif",plus.SHOPKEEPER),
                ("Zone2Forest/Z2SUB2TEMPLEGROUNDS.nif",
                 plus.TREE_FLOOR+plus.TEMPLE_GROUNDS+plus.TREE_STAIRS+plus.JUDAS_HUT+plus.VILLAGE_HUTS+
@@ -315,10 +444,12 @@ class Remastered(unittest.TestCase):
                 source=(plus.JUEGO/"Data"/path).read_bytes()
                 self.assertEqual(source,plus.model_textures(source,()))
                 repeats={"Z2LOWERLAND.NIF":plus.LOWER_COPIES,"openfly.nif":plus.FLYBY_COPIES,
-                         "Z2SUB2TEMPLEGROUNDS.nif":plus.TRADER_COPIES,
+                         "Z2SUB2BELLPRIEST.nif":plus.BELL_COPIES,
                          "Z2SUB2SOUVENIRPRIEST.nif":plus.SHOPKEEPER_COPIES,
                          "tomb.nif":plus.TEMPLE_COPIES}.get(Path(path).name,{})
-                output=plus.model_textures(source,changes,repeats)
+                ids={"Z2SUB2TEMPLEGROUNDS.nif":plus.GROUND_IMAGES,
+                     "Z2LOWERLAND.NIF":acre_gap.ACRE_IMAGES}.get(Path(path).name,{})
+                output=plus.model_textures(source,changes,repeats,ids)
                 expected={sha:(a,b,name,index) for _,_,sha,name,a,b,index in changes}
                 remaining={sha:repeats.get(sha,plus.FRAME_COPIES.get(sha,1)) for sha in expected}
                 pos=other=0
@@ -330,6 +461,8 @@ class Remastered(unittest.TestCase):
                     sha=hashlib.sha256(source[begin+12:end]).hexdigest()
                     if sha not in expected: continue
                     a,b,name,index=expected[sha]
+                    if (name,index) in ids and struct.unpack_from("<I",source,block.end())[0]!=ids[name,index]:
+                        continue
                     remaining[sha]-=1
                     stop=other+begin-pos
                     self.assertTrue(output[other:stop]==source[pos:begin])
@@ -341,7 +474,7 @@ class Remastered(unittest.TestCase):
                 self.assertFalse(any(remaining.values()))
                 self.assertTrue(output[other:]==source[pos:])
                 with self.assertRaises(ValueError):
-                    plus.model_textures(output,changes,repeats)
+                    plus.model_textures(output,changes,repeats,ids)
 
     def test_mod_012(self):
         data = self.juego / "Data"
@@ -740,6 +873,51 @@ class Standalone(unittest.TestCase):
         cfg["hd_textures"]=True
         self.assertTrue(plus.scene_options(cfg)["contest_poster"])
         self.assertFalse(plus.scene_options(cfg)["way_signs"])
+
+    def test_contest_sheets_match_all_five_enrollment_states(self):
+        boards,answers=set(),set()
+        for lang in plus.LANGUAGES:
+            with self.subTest(lang=lang):
+                maps=plus.directions(acre_gap.ACRE_GAP,lang)
+                self.assertEqual(len(maps),len({t[2] for t in maps}))
+                self.assertEqual(len(maps),55)
+                for sheet in {t[3] for t in maps}:
+                    frames=[t for t in maps if t[3]==sheet]
+                    width,height=frames[0][4:6]
+                    kind=2 if sheet in ("acre/Pickets","acre/Boundary","acre/Bunting","acre/Crate") else 1
+                    pixels=plus.texture_bytes(sheet,kind)
+                    size=width*height*(kind+2)
+                    self.assertEqual(len(pixels),size*plus.SHARED_FRAMES.get(sheet,len(frames)),sheet)
+                    if kind==2:
+                        self.assertTrue({0,255}<=set(pixels[3::4]),sheet)
+                    if sheet=="acre/Banner."+lang:
+                        self.assertTrue(pixels[:size//2]!=pixels[size//2:])
+                        boards.add(hashlib.sha256(pixels).digest())
+                    if sheet=="acre/Standings."+lang:
+                        self.assertEqual([t[-1] for t in frames],list(range(5)))
+                        images=[pixels[i*size:(i+1)*size] for i in range(5)]
+                        self.assertEqual(len(set(images)),5)
+                        self.assertEqual(len({f[:312*width*3]+f[424*width*3:] for f in images}),1)
+                        answers.add(hashlib.sha256(images[1]).digest())
+        self.assertEqual(len(boards),len(plus.LANGUAGES))
+        self.assertEqual(len(answers),len(plus.LANGUAGES))
+        for lang,kind in (("en",2),("xx",1)):
+            with self.assertRaises(ValueError):
+                acre_gap.standings(plus.RECURSOS,lang,kind)
+
+    def test_bell_ringer_animation_and_summit_inscriptions(self):
+        self.assertEqual(len(summit.FLIGHTS),6)
+        self.assertEqual(len(summit.BELL_PRIEST+summit.MALLET),40)
+        data=plus.texture_bytes("summit/RingerFace",1)
+        size=512*256*3
+        faces=[data[pos:pos+size] for pos in range(0,len(data),size)]
+        self.assertEqual(len(set(faces)),11)
+        self.assertEqual(len(faces)+len(summit.BELL_COPIES),16)
+        self.assertEqual(len({f[:60*512*3] for f in faces}),1)
+        for lang in plus.LANGUAGES:
+            name="Sanctum" if lang=="en" else "Sanctum."+lang
+            self.assertIn(name,[t[3] for t in plus.summit_textures(lang)])
+            self.assertEqual(len(plus.texture_bytes(name,1)),1024*1024*3)
 
     def test_tomb_trader_localized_art_and_animation(self):
         self.assertEqual(plus.CLAVES[94],"tomb_trader")

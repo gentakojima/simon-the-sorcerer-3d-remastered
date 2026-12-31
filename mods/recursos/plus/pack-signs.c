@@ -27,67 +27,16 @@ static const Directions directions[]={
      "5-й","ежегодный",{"Турнир","по стрельбе","гномами"},"Место","Только сегодня!","Ценные призы!"}
 };
 
-enum { UNCIAL, BLACKLETTER, CYRILLIC, FONTS };
-static const char *paths[FONTS]={
-    "lettering/uncialantiqua/UncialAntiqua-Regular.ttf",
-    "lettering/unifrakturcook/UnifrakturCook-Bold.ttf",
-    "lettering/triodion/Triodion-Regular.ttf"
-};
-static cairo_font_face_t *fonts[FONTS];
-static FT_UInt uncialG;
-
-/* The open uncial g looks like an s on a foreshortened board. Give it
-   a closed bowl and a curved descender in the same 100-unit pen size. */
-static void lettering(cairo_t *cr,int face,cairo_glyph_t *glyphs,int count) {
-    for (int i=0;i<count;i++) {
-        if (face!=UNCIAL || glyphs[i].index!=uncialG) {
-            cairo_glyph_path(cr,glyphs+i,1);
-            continue;
-        }
-        cairo_save(cr);
-        cairo_translate(cr,glyphs[i].x,glyphs[i].y);
-        cairo_move_to(cr,43,-50);
-        cairo_curve_to(cr,22,-63,2,-45,2,-25);
-        cairo_curve_to(cr,2,-1,25,9,43,-7);
-        cairo_curve_to(cr,43,12,25,19,7,6);
-        cairo_line_to(cr,4,12);
-        cairo_curve_to(cr,22,28,57,20,57,-6);
-        cairo_line_to(cr,57,-43);
-        cairo_curve_to(cr,57,-48,59,-51,61,-54);
-        cairo_line_to(cr,45,-54);
-        cairo_close_path(cr);
-        cairo_move_to(cr,43,-34);
-        cairo_curve_to(cr,44,-21,39,-7,28,-7);
-        cairo_curve_to(cr,12,-7,14,-47,31,-47);
-        cairo_curve_to(cr,39,-47,43,-42,43,-34);
-        cairo_close_path(cr);
-        cairo_restore(cr);
-    }
-}
+#include "lettering/type.h"
 
 enum { WOOD, WELCOME_RED, VILLAGE, UMBER, INK };
 static void inscription(cairo_t *cr,const Directions *d,const char *label,
                         int x,int y,int w,int h,int style) {
     int face=!strcmp(d->id,"ru")?CYRILLIC:style==VILLAGE?BLACKLETTER:UNCIAL;
     cairo_save(cr);
-    cairo_set_font_face(cr,fonts[face]);
-    cairo_set_font_size(cr,100);
-    cairo_font_options_t *opts=cairo_font_options_create();
-    cairo_font_options_set_hint_metrics(opts,CAIRO_HINT_METRICS_OFF);
-    cairo_font_options_set_hint_style(opts,CAIRO_HINT_STYLE_NONE);
-    cairo_set_font_options(cr,opts);
-    cairo_font_options_destroy(opts);
     cairo_glyph_t *glyphs=NULL;
     int count=0;
-    if (cairo_scaled_font_text_to_glyphs(cairo_get_scaled_font(cr),0,0,label,-1,
-            &glyphs,&count,NULL,NULL,NULL)!=CAIRO_STATUS_SUCCESS || !count) exit(1);
-    for (int i=0;i<count;i++) if (!glyphs[i].index) {
-        fprintf(stderr,"Missing character for %s in %s\n",label,paths[face]);
-        exit(1);
-    }
-    cairo_text_extents_t bounds;
-    cairo_glyph_extents(cr,glyphs,count,&bounds);
-    if (!bounds.width || !bounds.height) exit(1);
+    cairo_text_extents_t bounds=measureLine(cr,face,label,&glyphs,&count);
     /* Fit each line within its own area. The mesh widens the letters
        horizontally. Short words such as “im” keep their proportions. */
     double sy=h/bounds.height,sx=w/bounds.width;
@@ -211,19 +160,7 @@ static FILE *openFile(const char *stem,const char *lang) {
     return f;
 }
 int main(void) {
-    FT_Library library;
-    FT_Face faces[FONTS];
-    if (FT_Init_FreeType(&library)) return 1;
-    for (int i=0;i<FONTS;i++) {
-        if (FT_New_Face(library,paths[i],0,&faces[i])) {
-            fprintf(stderr,"Could not load %s\n",paths[i]);
-            return 1;
-        }
-        fonts[i]=cairo_ft_font_face_create_for_ft_face(faces[i],FT_LOAD_NO_HINTING);
-        if (cairo_font_face_status(fonts[i])) return 1;
-    }
-    uncialG=FT_Get_Char_Index(faces[UNCIAL],'g');
-    if (!uncialG) return 1;
+    if (loadLettering()) return 1;
     cairo_surface_t *wood=cairo_image_surface_create_from_png("Wayboard.png");
     cairo_surface_t *paper=cairo_image_surface_create_from_png("Contest.png");
     cairo_surface_t *im=cairo_image_surface_create(CAIRO_FORMAT_RGB24,512,256);
@@ -255,9 +192,6 @@ int main(void) {
     cairo_surface_destroy(wood);
     cairo_surface_destroy(paper);
     cairo_surface_destroy(poster);
-    for (int i=0;i<FONTS;i++) cairo_font_face_destroy(fonts[i]);
-    cairo_debug_reset_static_data();
-    for (int i=0;i<FONTS;i++) FT_Done_Face(faces[i]);
-    FT_Done_FreeType(library);
+    freeLettering();
     return fclose(out)!=0;
 }

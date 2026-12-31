@@ -12,9 +12,11 @@ import re
 import subprocess
 import tempfile
 
+from acre_gap import ACRE_GAP, ACRE_IMAGES, ACRE_LETTERING, banner_lettering, standings
 from localization import LANGUAGES, translator
+from summit import BELL_COPIES, BELL_PRIEST, MALLET, SUMMIT, summit_mapping
 from trader import (SHOPKEEPER, SHOPKEEPER_COPIES, TOMB_TRADER, TRADER_BANDS,
-                    TRADER_COPIES, TRADER_LETTERING, shop_lettering, trader_pixels)
+                    TRADER_LETTERING, shop_lettering, trader_pixels)
 
 MODS = Path(__file__).resolve().parent
 WINDOWS = os.name == "nt"
@@ -1007,7 +1009,28 @@ FLYBY_COPIES = {FLYBY_ARCHES[2][2]:2}
 # The same relief appears on a Wisdom pedestal and a Faith door pillar.
 TEMPLE_COPIES = {sha:2 for _,_,sha,name,_,_,i in TEMPLE_INTERIORS
                  if name=="TempleCorners" and i==0}
-LOCALIZED_TEXTURES = ("Ways","Welcome","Contest","TempleFaith","TempleWisdom","TempleDeath") + TRADER_LETTERING
+# The outdoor model reuses a subset of the opening's panels. Both stair
+# materials can also use the same four treads without duplicating the file.
+SHARED_FRAMES = {"FlybyPillars":2, "FlybyStones":4, "FlybyCaps":4, "TreeStair":1,
+                 "trader/Fabric":6, "trader/Profile":3, "summit/SummitTimber":2}
+OUTDOOR_ARCHES = tuple(t for t in FLYBY_ARCHES if
+                       t[3]=="FlybyLintels" or (t[3],t[6]) in {
+                           ("FlybyPillars",0), ("FlybyStones",3),
+                           ("FlybyCaps",0), ("FlybyCaps",1), ("FlybyCaps",2)})
+# The temple door and the shop's jamb are separate copies of the same pixels.
+GROUND_IMAGES = {("summit/ArcadeDoor",1):0x05f921a0, ("trader/Jamb",0):0x00e60e60}
+
+
+def summit_textures(lang):
+    wall = "Sanctum" if lang=="en" else "Sanctum."+lang
+    return SUMMIT + OUTDOOR_ARCHES + BELL_PRIEST + (
+        PYRAMID[0], (*PYRAMID[1][:3], *TREE_STAIRS[0][3:]),
+        TEMPLE_INTERIORS[0], TEMPLE_WALLS[0],
+        (*TEMPLE_WALLS[1][:3], wall, *TEMPLE_WALLS[1][4:]))
+
+
+LOCALIZED_TEXTURES = (("Ways","Welcome","Contest","TempleFaith","TempleWisdom","TempleDeath")
+                      + TRADER_LETTERING + ACRE_LETTERING)
 MURAL_ROWS = {"TempleFaith":640,"TempleWisdom":456,"TempleDeath":240,"Sanctum":646}
 
 def directions(maps, lang):
@@ -1057,6 +1080,8 @@ LOWER_COPIES = {RAVINE[3][2]:2}
 def texture_bytes(name, kind):
     """Keep the shared artwork separate from localized text where possible."""
     wall, _, lang = name.partition(".")
+    if wall == "acre/Standings":
+        return standings(RECURSOS, lang, kind)
     if wall in TRADER_BANDS and lang:
         return trader_pixels(RECURSOS, wall, lang, kind)
     if wall in MURAL_ROWS and lang and name != "Sanctum.es":
@@ -1071,16 +1096,19 @@ def texture_bytes(name, kind):
     return (RECURSOS / (name + (".rgba" if kind == 2 else ".rgb"))).read_bytes()
 
 
-def model_textures(source, textures, repeats=None):
+def model_textures(source, textures, repeats=None, image_ids=None):
     """Replace only the selected RGB or RGBA arrays. Links, materials, UVs and
     animation keys in this NIF version use object IDs, not byte offsets."""
     if not textures:
         return source
     if not source.startswith(b"NetImmerse File Format, Version 2.3\n"):
         raise ValueError("Unexpected scene model format")
-    wanted={(w,h,sha):(name,a,b,i) for w,h,sha,name,a,b,i in textures}
+    ids=image_ids or {}
+    wanted={(w,h,sha,ids.get((name,i))):(name,a,b,i) for w,h,sha,name,a,b,i in textures}
+    if len(wanted)!=len(textures):
+        raise ValueError("Conflicting model textures")
     copies={**FRAME_COPIES, **(repeats or {})}
-    sizes={(w,h) for w,h,_ in wanted}
+    sizes={(w,h) for w,h,_,_ in wanted}
     files={}
     found={}
     ranges=[]
@@ -1092,7 +1120,10 @@ def model_textures(source, textures, repeats=None):
         if flags or links or kind not in (1,2) or (w,h) not in sizes:
             continue
         end=begin+20+w*h*(kind+2)
-        key=(w,h,hashlib.sha256(source[begin+20:end]).hexdigest())
+        sha=hashlib.sha256(source[begin+20:end]).hexdigest()
+        key=(w,h,sha,None)
+        if ids and key not in wanted:
+            key=(w,h,sha,struct.unpack_from("<I",source,record.end())[0])
         if key in wanted:
             found[key]=found.get(key,0)+1
             if found[key]>copies.get(key[2],1):
@@ -1110,9 +1141,12 @@ def model_textures(source, textures, repeats=None):
         size=w*h*(kind+2)
         if name not in files:
             raw=texture_bytes(name,kind)
-            if len(raw)!=size*sum(item[3]==name for item in textures):
+            frames=SHARED_FRAMES.get(name, sum(item[3]==name for item in textures))
+            if len(raw)!=size*frames:
                 raise ValueError(f"Invalid texture size in {name}")
             files[name]=memoryview(raw)
+        if i<0 or (i+1)*size>len(files[name]):
+            raise ValueError(f"Invalid frame in {name}")
         output.extend((src[last:begin],struct.pack("<3I",w,h,kind),files[name][i*size:(i+1)*size]))
         last=end
     output.append(src[last:])
@@ -1180,7 +1214,8 @@ def journal_script(source):
 SCENE_TEXTURES = ("flyby_door", "gate_garden", "pyramid_stairs", "altar_mask", "temple_walls",
                   "tree_floor", "temple_grounds", "tree_stairs", "judas_hut", "simon_faces", "simon_outfit",
                   "way_signs", "chamber_es", "tower_sky", "village_huts", "church_walls", "ravine_rock",
-                  "contest_poster", "temple_interiors", "flyby_arches", "tomb_trader")
+                  "contest_poster", "temple_interiors", "flyby_arches", "tomb_trader", "temple_summit",
+                  "acre_gap")
 
 
 def scene_options(opciones):
@@ -1222,8 +1257,14 @@ def preparar(juego, medida, opciones):
         temple+=directions(TEMPLE_INTERIORS,lang)
     grounds = (TREE_FLOOR if opciones.get("tree_floor") else ()) + (
         TEMPLE_GROUNDS if opciones.get("temple_grounds") else ())
+    summit = opciones.get("temple_summit")
+    ringer = BELL_PRIEST + MALLET if summit else ()
     if opciones.get("tree_stairs"):
-        grounds += TREE_STAIRS
+        grounds += TREE_STAIRS[:1]
+    if summit or opciones.get("tree_stairs"):
+        grounds += TREE_STAIRS[1:]  # The same torch posts stand on the roof.
+    if summit:
+        grounds += summit_textures(lang)
     if opciones.get("judas_hut"):
         grounds += JUDAS_HUT
     if opciones.get("village_huts"):
@@ -1237,6 +1278,8 @@ def preparar(juego, medida, opciones):
         lower = directions(FOREST_SIGNS+WELCOME,lang)
     if opciones.get("contest_poster"):
         lower += directions(CONTEST_POSTER,lang)
+    if opciones.get("acre_gap"):
+        lower += directions(ACRE_GAP,lang)
     upper = ()
     if ravine:
         upper = RAVINE
@@ -1266,6 +1309,7 @@ def preparar(juego, medida, opciones):
             ("Data/Zone2Forest","Z2LOWERLAND.NIF","lowerHD.nif",lower),
             ("Data/Zone2Forest","Z2UPPERLAND.NIF","upperHD.nif",upper),
             ("Data/Zone2Forest","Z2SUB2SOUVENIRPRIEST.nif","vendorHD.nif",vendor),
+            ("Data/Zone2Forest","Z2SUB2BELLPRIEST.nif","ringerHD.nif",ringer),
             ("Data/Z1Temple","tomb.nif","altarHD.nif",temple),
             ("Data/Zone2Forest","Z2SUB2TEMPLEGROUNDS.nif","groundsHD.nif",grounds)):
         if not textures:
@@ -1274,11 +1318,21 @@ def preparar(juego, medida, opciones):
         if (juego/"Data").is_symlink() or model.parent.is_symlink() or model.is_symlink():
             raise ValueError(f"Unexpected link in {model}")
         repeats = {"lowerHD.nif":LOWER_COPIES, "altarHD.nif":TEMPLE_COPIES,
-                   "groundsHD.nif":TRADER_COPIES, "vendorHD.nif":SHOPKEEPER_COPIES}.get(target)
+                   "vendorHD.nif":SHOPKEEPER_COPIES,
+                   "ringerHD.nif":BELL_COPIES}.get(target)
         data = model.read_bytes()
-        if target == "groundsHD.nif" and vendor:
-            data = shop_lettering(data)
-        recursos[f"{folder}/{target}"] = model_textures(data,textures,repeats)
+        image_ids = None
+        if target == "lowerHD.nif" and opciones.get("acre_gap"):
+            data = banner_lettering(data)
+            image_ids = ACRE_IMAGES
+        if target == "groundsHD.nif":
+            image_ids = GROUND_IMAGES
+            if vendor:
+                data = shop_lettering(data)
+            if summit:
+                data = summit_mapping(data, cliff=ravine)
+                repeats = {**FLYBY_COPIES, **BELL_COPIES}
+        recursos[f"{folder}/{target}"] = model_textures(data,textures,repeats,image_ids)
     if opciones.get("hud_hd"):
         folder = juego / "HUD-HD"
         if folder.is_symlink():
@@ -1388,7 +1442,7 @@ CLAVES = {8: "hd", 9: "completa", 10: "guia", 11: "salir", 12: "partidas",
           83: "analog_movement", 84: "fast_booths", 85: "wall_slide", 86: "contest_poster",
           87: "smooth_routes", 88: "temple_interiors", 89: "flyby_arches",
           90: "mouse_camera", 91: "object_actions", 92: "mouse_look", 93: "eye_light",
-          94: "tomb_trader"}
+          94: "tomb_trader", 95: "temple_summit", 96: "acre_gap"}
 INICIAL = {**dict.fromkeys(CLAVES.values(), False), "resolucion": "1280x720",
            "perfil": "auto", "silencio": False, "mando": True, "fps": False, "fps_limit": 60,
            "subtitle_size": "large", "subtitle_background": "dark", "hd_textures": True}
@@ -1624,7 +1678,7 @@ def lanzar(juego, original, prueba=False):
                   "ravine_rock", "depth_buffer", "travel_map", "sprint", "chakara", "compact_actions",
                   "free_camera", "analog_movement", "fast_booths", "wall_slide", "contest_poster",
                   "smooth_routes", "temple_interiors", "flyby_arches", "mouse_camera", "object_actions",
-                  "mouse_look", "eye_light", "tomb_trader"):
+                  "mouse_look", "eye_light", "tomb_trader", "temple_summit", "acre_gap"):
         os.environ["SIMON_"+clave.upper()] = str(int(active[clave]))
     os.environ["SIMON_CHAMBER_ES"] = str(int(active["chamber_es"] and language(juego)=="es"))
     os.environ["SIMON_LOAD_SILENCE"] = str(int(cfg["load_silence"] and cfg["silencio"]))

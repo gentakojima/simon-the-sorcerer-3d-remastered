@@ -1,9 +1,8 @@
 """Tomb Trader materials in the outdoor Temple of Life scene, mod 094."""
-import hashlib
-import re
 import struct
 
 from localization import LANGUAGES
+from surfaces import surfaces
 
 # Source dimensions and SHA-256, replacement texture, output dimensions and
 # index in the packed file. One carved relief occurs in two image records.
@@ -86,7 +85,6 @@ TOMB_TRADER = (
     (64, 64, "7039651960b5f55db26ed786117cca02eb24a9a805f3e82d47e18bf4de0c0287", "trader/Register", 256, 256, 20),
     (64, 64, "4063325b51057096699a1bd703bb94485863fe0ce82a7fee56b2985a5be773eb", "trader/Register", 256, 256, 21),
 )
-TRADER_COPIES = {"21492705ab21b204a25f5553aa54b18d729683bc211baaa1fc84c12058e1a911": 2}
 
 # The vendor has a separate model, including the can passed to Simon.
 # His eight speech and blink frames use six distinct image records.
@@ -184,16 +182,7 @@ SHOP_UVS = {
 def shop_lettering(source):
     """Remap just the printed faces. Keep positions, normals and indices intact."""
     data = bytearray(source)
-    remaining = set(SHOP_UVS)
-    for record in re.finditer(rb"\x0a\0\0\0NiTriShape(.{4})", source, re.DOTALL):
-        key = int.from_bytes(record[1], "little")
-        if key not in SHOP_UVS:
-            continue
-        start = record.end()
-        length, offset, count, mapping, digest = SHOP_UVS[key]
-        if key not in remaining or hashlib.sha256(source[start:start+length]).hexdigest() != digest:
-            raise ValueError(f"Unrecognized Tomb Trader surface {key:08x}")
-        remaining.remove(key)
+    for start, (offset, count, mapping) in surfaces(source, SHOP_UVS, "Tomb Trader"):
         for i in range(count):
             # Each texture coordinate occupies three floats in this NIF.
             pos = start + offset + i*12
@@ -206,6 +195,4 @@ def shop_lettering(source):
             else:
                 u = 1 - u
             struct.pack_into("<ff", data, pos, u, v)
-    if remaining:
-        raise ValueError("Missing Tomb Trader surfaces")
     return bytes(data)
