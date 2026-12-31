@@ -593,10 +593,17 @@ keep their timing. The launcher writes the extra samples into the private
 models, so the engine still handles playback, pauses and skips.
 
 The experiment leaves the main menu flyby, gameplay cameras, actors and
-other cutscenes alone. A local test exercises the same calculation in
-memory across the game’s camera tracks. It checks the original keys and
-the bytes outside the camera channels. Each scene still needs a visual
+other cutscenes alone. [The local camera test](test_opening.py) runs the
+same calculation in memory across the game. In each edition it can smooth
+179 moving tracks in 102 models while preserving the original timed poses
+and every byte outside the camera channels. Each shot still needs a visual
 check before enabling it in play.
+
+The engine also glides between views during play. When Simon pulls the
+lever in the first room, the script uses `GlideToPoint` to move closer
+and `GlideToCamera` to return to the room view. The engine calculates
+these moves from the current viewpoint at runtime. Mod 100 leaves their
+timing and player controls unchanged.
 
 ## Files and reproducibility
 
