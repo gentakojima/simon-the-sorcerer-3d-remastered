@@ -90,6 +90,9 @@ NAMES = (
     "Restore Tomb Trader, its souvenirs and signs in the installed game language",
     "Restore the temple arches, pyramid stairways and summit",
     "Redraw the Gnome Firing Contest at Acre Gap and localize its banners and scores",
+    "Restore the animated opening recap, Sordid’s portrait, tower and apprentice",
+    "Restore the temple ceremony, its characters, stairways and bell",
+    "Redraw the animated flames in the flyby, both introductions and shared scenes",
 )
 
 

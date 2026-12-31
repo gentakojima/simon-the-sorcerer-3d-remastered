@@ -26,6 +26,7 @@
 !/mods/recursos/plus/LibroHD.bmp
 !/mods/recursos/plus/**/*.rgb
 !/mods/recursos/plus/**/*.rgba
+!/mods/recursos/plus/prologue/*.a8z
 !/mods/recursos/plus/lettering/*/*.ttf
 !/mods/recursos/plus/SimonPadPlus.exe
 !/mods/recursos/plus/s3dfx.dll

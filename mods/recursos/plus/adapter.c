@@ -107,7 +107,12 @@ static void refreshView(BYTE *cam) {
     }
 }
 static void fitWorldCamera(BYTE *cam) {
-    if (fitCamera((float*)(cam+0x160),ancho,alto) && cameraClip) refreshView(cam);
+    float *fr=(float*)(cam+0x160);
+    int changed=fitCamera(fr,ancho,alto);
+    if (cameraClip && juego && juego==*(BYTE**)0x68f1c4 && FLAG(512)==2 &&
+        cam==sceneNode("open1_introcam1"))
+        changed|=portraitLens(fr,(const float*)(cam+0xcc),ancho,alto);
+    if (changed && cameraClip) refreshView(cam);
 }
 static void WINAPI beforeCamera(BYTE *cam) {
     BYTE *game=*(BYTE**)0x68f1c4;

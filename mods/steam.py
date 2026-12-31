@@ -149,7 +149,9 @@ def ignore(folder, names):
     return [n for n in names if n.lower().startswith("simonsavegame") or
             n.lower() in ("steam_autocloud.vdf","savegames.txt","plus.sim","capitulo.mp3",
                           "openingfolio","altarhd.nif","groundshd.nif","simonhd.nif","lowerhd.nif","upperhd.nif",
-                          "vendorhd.nif","ringerhd.nif","s3dshort.mp3","silence.mp3")]
+                          "vendorhd.nif","ringerhd.nif","s3dshort.mp3","silence.mp3",
+                          "openingstory","candlehd.nif","carnivalhd.nif","firehd.nif",
+                          "cityhd.nif","fadehd.nif","camphd.nif")]
 
 
 def build(source, info, folder):

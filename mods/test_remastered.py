@@ -1,4 +1,4 @@
-"""Isolated round-trip and binary compatibility tests for mods 008–096."""
+"""Isolated round-trip and binary compatibility tests for mods 008–099."""
 from pathlib import Path
 import hashlib
 import json

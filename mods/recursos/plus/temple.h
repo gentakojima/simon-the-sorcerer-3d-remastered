@@ -3,7 +3,7 @@
    The game still sees its normal scene name and serializes that same name. */
 typedef void *(__attribute__((thiscall)) *SceneReader)(void *,const char *,int);
 static SceneReader readModel;
-static int useTomb,useGrounds,useSimon,useLowerForest,useRavine,useTrader,useSummit;
+static int useTomb,useGrounds,useSimon,useLowerForest,useRavine,useTrader,useSummit,useFlames;
 static void *__attribute__((thiscall)) openSceneModel(void *self,const char *path,int mode) {
     const char *replacement=NULL;
     if (path && mode==0x21) {
@@ -21,6 +21,22 @@ static void *__attribute__((thiscall)) openSceneModel(void *self,const char *pat
             replacement="Data\\Zone2Forest\\vendorHD.nif";
         if (useSummit && !_stricmp(path,"data\\Zone2Forest\\Z2SUB2BELLPRIEST.nif"))
             replacement="Data\\Zone2Forest\\ringerHD.nif";
+        if (useFlames) {
+            static const char *const fires[][2]={
+                {"Data\\Z1Temple\\flames.nif","Data\\Z1Temple\\candleHD.nif"},
+                {"Data\\Z3Carnival\\carnival.nif","Data\\Z3Carnival\\carnivalHD.nif"},
+                {"Data\\Z3Carnival\\flames.nif","Data\\Z3Carnival\\fireHD.nif"},
+                {"Data\\Z3City\\city.nif","Data\\Z3City\\cityHD.nif"},
+                {"Data\\Z9Nexus\\fade_city.nif","Data\\Z9Nexus\\fadeHD.nif"},
+                {"Data\\Zone7Fortress\\newcamp.nif","Data\\Zone7Fortress\\campHD.nif"}
+            };
+            for (unsigned i=0;i<sizeof fires/sizeof *fires;i++) {
+                if (!_stricmp(path,fires[i][0])) {
+                    replacement=fires[i][1];
+                    break;
+                }
+            }
+        }
     }
     if (replacement) {
         void *f=readModel(self,replacement,mode);
@@ -43,7 +59,8 @@ static void selectTempleModel(void) {
                opcion("SIMON_TREE_FLOOR") || opcion("SIMON_TEMPLE_GROUNDS") ||
                opcion("SIMON_TREE_STAIRS") || opcion("SIMON_JUDAS_HUT") || opcion("SIMON_VILLAGE_HUTS");
     useSimon=opcion("SIMON_SIMON_FACES") || opcion("SIMON_SIMON_OUTFIT");
-    if (!useTomb && !useGrounds && !useLowerForest && !useSimon) return;
+    useFlames=opcion("SIMON_FLAMES");
+    if (!useTomb && !useGrounds && !useLowerForest && !useSimon && !useFlames) return;
     SceneReader *entry=(SceneReader*)0x5ba1c0;
     if (memcmp((void*)0x4d80b3,"\x8b\xcf\xff\x15\xc0\xa1\x5b\x00",8)) return;
     DWORD old;

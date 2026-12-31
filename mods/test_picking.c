@@ -20,6 +20,28 @@ static void floorFace(NavPicker *p) {
     pickFace(p,(NavPoint){-100,0,0},(NavPoint){100,0,0},(NavPoint){0,600,0},FLOOR_MESH);
 }
 static int closeTo(float a,float b) {return fabsf(a-b)<.0001f;}
+static void portrait(void) {
+    const int sizes[][2]={{1280,720},{2560,1080},{3440,1440}};
+    const float start[]={397.4953f,143.168f,3482.5552f};
+    const float partway[]={406.6362f,163.803f,3493.866f};
+    const float finish[]={-49.8443f,62.8785f,3363.246f};
+    float fr[]={-.5508f,.55f,.4108f,-.41f,10,5000};
+    assert(!portraitLens(fr,start,1024,768) && fr[1]==.55f);
+    for (unsigned i=0;i<sizeof sizes/sizeof *sizes;i++) {
+        int w=sizes[i][0],h=sizes[i][1];
+        fitCamera(fr,w,h);
+        float normal=fr[1]-fr[0];
+        assert(portraitLens(fr,start,w,h));
+        assert(closeTo(fr[1]-fr[0],.94f));
+        assert(closeTo((fr[1]-fr[0])/(fr[2]-fr[3]),(float)w/h));
+        assert(!fitCamera(fr,w,h) && !portraitLens(fr,start,w,h));
+        assert(portraitLens(fr,partway,w,h));
+        assert(fr[1]-fr[0]>.94f && fr[1]-fr[0]<normal);
+        assert(portraitLens(fr,finish,w,h));
+        assert(closeTo(fr[1]-fr[0],normal) && fr[2]==.4108f && fr[3]==-.41f);
+        assert(fr[4]==10 && fr[5]==5000);
+    }
+}
 static void eyeRoom(void) {
     /* The same pixel of the doorway after two deaths, one with an
        upright camera node and one after standing up from CrawlCam. */
@@ -45,6 +67,7 @@ static void eyeRoom(void) {
 }
 int main(void) {
     eyeRoom();
+    portrait();
     /* The menu camera has zoom 1, but a reloaded GlidingCam has zoom 2.
        Unproject the same off-centre click through each view. */
     const float view[12]={[4]=1,[8]=1,[9]=1},lens[]={-2,2,1,-1};

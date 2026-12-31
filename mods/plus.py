@@ -11,6 +11,10 @@ import struct
 import re
 import subprocess
 import tempfile
+from collections import Counter
+
+import model_images
+import prologue
 
 from acre_gap import ACRE_GAP, ACRE_IMAGES, ACRE_LETTERING, banner_lettering, standings
 from localization import LANGUAGES, translator
@@ -1080,6 +1084,8 @@ LOWER_COPIES = {RAVINE[3][2]:2}
 def texture_bytes(name, kind):
     """Keep the shared artwork separate from localized text where possible."""
     wall, _, lang = name.partition(".")
+    if wall == "prologue/Recap":
+        return prologue.recap_pixels(RECURSOS, lang, kind)
     if wall == "acre/Standings":
         return standings(RECURSOS, lang, kind)
     if wall in TRADER_BANDS and lang:
@@ -1101,60 +1107,36 @@ def model_textures(source, textures, repeats=None, image_ids=None):
     animation keys in this NIF version use object IDs, not byte offsets."""
     if not textures:
         return source
-    if not source.startswith(b"NetImmerse File Format, Version 2.3\n"):
-        raise ValueError("Unexpected scene model format")
     ids=image_ids or {}
     wanted={(w,h,sha,ids.get((name,i))):(name,a,b,i) for w,h,sha,name,a,b,i in textures}
     if len(wanted)!=len(textures):
         raise ValueError("Conflicting model textures")
     copies={**FRAME_COPIES, **(repeats or {})}
     sizes={(w,h) for w,h,_,_ in wanted}
-    files={}
+    frames=Counter(item[3] for item in textures)
     found={}
     ranges=[]
-    for record in re.finditer(rb"\x0e\0\0\0NiRawImageData",source):
-        begin=record.end()+4
-        if begin+20>len(source):
-            raise ValueError("Truncated model texture")
-        flags,links,w,h,kind=struct.unpack_from("<5I",source,begin)
-        if flags or links or kind not in (1,2) or (w,h) not in sizes:
+    for image in model_images.images(source):
+        w,h=image.width,image.height
+        if (w,h) not in sizes:
             continue
-        end=begin+20+w*h*(kind+2)
-        sha=hashlib.sha256(source[begin+20:end]).hexdigest()
+        sha=hashlib.sha256(source[image.start+12:image.end]).hexdigest()
         key=(w,h,sha,None)
         if ids and key not in wanted:
-            key=(w,h,sha,struct.unpack_from("<I",source,record.end())[0])
+            key=(w,h,sha,image.address)
         if key in wanted:
             found[key]=found.get(key,0)+1
             if found[key]>copies.get(key[2],1):
                 raise ValueError("Duplicate model texture")
-            ranges.append((begin+8,end,key,kind))
+            name,a,b,i=wanted[key]
+            ranges.append((image,name,a,b,i,SHARED_FRAMES.get(name,frames[name])))
     if any(found.get(key)!=copies.get(key[2],1) for key in wanted):
         raise ValueError("Unrecognized model textures")
-    output=[]
-    src=memoryview(source)
-    last=0
-    for begin,end,key,kind in ranges:
-        if begin<last:
-            raise ValueError("Overlapping model textures")
-        name,w,h,i=wanted[key]
-        size=w*h*(kind+2)
-        if name not in files:
-            raw=texture_bytes(name,kind)
-            frames=SHARED_FRAMES.get(name, sum(item[3]==name for item in textures))
-            if len(raw)!=size*frames:
-                raise ValueError(f"Invalid texture size in {name}")
-            files[name]=memoryview(raw)
-        if i<0 or (i+1)*size>len(files[name]):
-            raise ValueError(f"Invalid frame in {name}")
-        output.extend((src[last:begin],struct.pack("<3I",w,h,kind),files[name][i*size:(i+1)*size]))
-        last=end
-    output.append(src[last:])
-    return b"".join(output)
+    return model_images.replace(source,ranges,texture_bytes)
 
 
 def opening_files(juego, lang, data, authors, quick, door=False, garden=False, pyramid=False,
-                  signs=False, mountains=False, church=False, ravine=False, arches=False):
+                  signs=False, mountains=False, church=False, ravine=False, arches=False, flames=False):
     # Use an alternate opening directory, since ChangeDataDirectory loads
     # the .sim with the same name as its containing folder. Never edit the
     # original flyby, the Steam depot or the start-new-game preference.
@@ -1184,6 +1166,8 @@ def opening_files(juego, lang, data, authors, quick, door=False, garden=False, p
         textures+=RAVINE
     if arches:
         textures+=FLYBY_ARCHES
+    if flames:
+        textures+=prologue.CANDLES
     files={"Data/Openingfolio/Openingfolio.sim":script,
            "Data/Openingfolio/openfly.nif":model_textures(flyby,textures,FLYBY_COPIES)}
     folder.mkdir(exist_ok=True)
@@ -1215,7 +1199,7 @@ SCENE_TEXTURES = ("flyby_door", "gate_garden", "pyramid_stairs", "altar_mask", "
                   "tree_floor", "temple_grounds", "tree_stairs", "judas_hut", "simon_faces", "simon_outfit",
                   "way_signs", "chamber_es", "tower_sky", "village_huts", "church_walls", "ravine_rock",
                   "contest_poster", "temple_interiors", "flyby_arches", "tomb_trader", "temple_summit",
-                  "acre_gap")
+                  "acre_gap", "prologue", "ceremony", "flames")
 
 
 def scene_options(opciones):
@@ -1242,8 +1226,10 @@ def preparar(juego, medida, opciones):
     church = opciones.get("church_walls", False)
     ravine = opciones.get("ravine_rock", False)
     arches = opciones.get("flyby_arches", False)
-    opening_enabled = authors or quick or door or garden or pyramid or signs or mountains or church or ravine or arches
-    custom_data = cargar or journal or opening_enabled
+    flames = opciones.get("flames", False)
+    opening_enabled = any((authors,quick,door,garden,pyramid,signs,mountains,church,ravine,arches,flames))
+    story = any(opciones.get(key) for key in ("prologue","ceremony","flames"))
+    custom_data = cargar or journal or opening_enabled or story
     temple = ALTAR if opciones.get("altar_mask") else ()
     for w,h,sha,src,a,b,i in TEMPLE_WALLS:
         spanish = src=="Sanctum" and lang=="es" and opciones.get("chamber_es")
@@ -1287,7 +1273,7 @@ def preparar(juego, medida, opciones):
         grounds += RAVINE[1:3]
     simon = (SIMON_FACES if opciones.get("simon_faces") else ()) + (
         SIMON_OUTFIT if opciones.get("simon_outfit") else ())
-    if (temple or grounds or lower or simon or opciones.get("camera_controls") or opciones.get("chapter_one")
+    if (temple or grounds or lower or simon or flames or opciones.get("camera_controls") or opciones.get("chapter_one")
             or opciones.get("chapter_cards") or opciones.get("depth_buffer") or opciones.get("travel_map")
             or opciones.get("sprint") or opciones.get("chakara") or opciones.get("compact_actions")
             or opciones.get("slower_boulder") or opciones.get("eye_camera") or opciones.get("eye_light")
@@ -1311,7 +1297,8 @@ def preparar(juego, medida, opciones):
             ("Data/Zone2Forest","Z2SUB2SOUVENIRPRIEST.nif","vendorHD.nif",vendor),
             ("Data/Zone2Forest","Z2SUB2BELLPRIEST.nif","ringerHD.nif",ringer),
             ("Data/Z1Temple","tomb.nif","altarHD.nif",temple),
-            ("Data/Zone2Forest","Z2SUB2TEMPLEGROUNDS.nif","groundsHD.nif",grounds)):
+            ("Data/Zone2Forest","Z2SUB2TEMPLEGROUNDS.nif","groundsHD.nif",grounds),
+            *(prologue.SHARED_FIRES if flames else ())):
         if not textures:
             continue
         model = juego/folder/source
@@ -1367,8 +1354,15 @@ def preparar(juego, medida, opciones):
                 recursos["JournalWide.png"] = (RECURSOS/"JournalWide.png").read_bytes()
         if opening_enabled:
             data, opening = opening_files(juego, lang, data, authors, quick, door, garden, pyramid,
-                                          signs, mountains, church, ravine, arches)
+                                          signs, mountains, church, ravine, arches, flames)
             recursos.update(opening)
+        if story:
+            w,h = map(int, medida.split("x"))
+            sim = runpy.run_path(str(MODS / "005_inicio_directo.py"))["sim"]
+            data, intro = prologue.story_files(juego, data, opciones,
+                                                w/h if opciones.get("camera_clip") else 4/3,
+                                                sim, texture_bytes, model_textures)
+            recursos.update(intro)
         recursos["Data/plus.sim"] = data
     for key, name in (("menu_hd", "Menu"), ("chapter_one", "Chapter1"),
                       ("book_tabs", "Desk"), ("book_tabs", "Folio")):
@@ -1442,7 +1436,8 @@ CLAVES = {8: "hd", 9: "completa", 10: "guia", 11: "salir", 12: "partidas",
           83: "analog_movement", 84: "fast_booths", 85: "wall_slide", 86: "contest_poster",
           87: "smooth_routes", 88: "temple_interiors", 89: "flyby_arches",
           90: "mouse_camera", 91: "object_actions", 92: "mouse_look", 93: "eye_light",
-          94: "tomb_trader", 95: "temple_summit", 96: "acre_gap"}
+          94: "tomb_trader", 95: "temple_summit", 96: "acre_gap",
+          97: "prologue", 98: "ceremony", 99: "flames"}
 INICIAL = {**dict.fromkeys(CLAVES.values(), False), "resolucion": "1280x720",
            "perfil": "auto", "silencio": False, "mando": True, "fps": False, "fps_limit": 60,
            "subtitle_size": "large", "subtitle_background": "dark", "hd_textures": True}
@@ -1678,7 +1673,7 @@ def lanzar(juego, original, prueba=False):
                   "ravine_rock", "depth_buffer", "travel_map", "sprint", "chakara", "compact_actions",
                   "free_camera", "analog_movement", "fast_booths", "wall_slide", "contest_poster",
                   "smooth_routes", "temple_interiors", "flyby_arches", "mouse_camera", "object_actions",
-                  "mouse_look", "eye_light", "tomb_trader", "temple_summit", "acre_gap"):
+                  "mouse_look", "eye_light", "tomb_trader", "temple_summit", "acre_gap", "flames"):
         os.environ["SIMON_"+clave.upper()] = str(int(active[clave]))
     os.environ["SIMON_CHAMBER_ES"] = str(int(active["chamber_es"] and language(juego)=="es"))
     os.environ["SIMON_LOAD_SILENCE"] = str(int(cfg["load_silence"] and cfg["silencio"]))
