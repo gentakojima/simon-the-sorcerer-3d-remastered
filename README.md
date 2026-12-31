@@ -185,10 +185,10 @@ Replacement artwork is being added in groups as development progresses. The [art
 | Simon | Higher-resolution faces cover his expressions and blinks. His clothes, hat, hair and shoes have also been redrawn. |
 | Opening flyby | The entrance gate carries the Remastered logo. The camera passes through restored arches and flies over the warrior's stone circle and the pillars of the rope bridge. Other work covers the hedges, pyramid, church, ravine and mountains. |
 | Temple interiors | The Chamber of Rebirth has a new floor, carved altar and doorway. Restored stonework continues through the corridors, stairs and other chambers, including the floor mosaics and carved wall panels. |
-| Temple grounds | Reworked stonework covers the exterior walls, paving and steps around the Tree of Life. |
-| [Tomb Trader](mods/recursos/plus/Art.md#tomb-trader) | The shopkeeper, carved entrance and souvenir stall have new artwork. You can make out the miniature pyramids, individual postcards and Choker Cola cans up close. Both sides of the sign, the product labels and the till display follow the installed language. |
+| [Temple Grounds](mods/recursos/plus/Art.md#temple-grounds) | Restored stonework covers the walls, paving and steps around the Tree of Life. Carved columns frame the arches below the pyramid. Closely spaced steps lead to the bell ringer and telescope at the summit. At [Tomb Trader](mods/recursos/plus/Art.md#tomb-trader), the shopkeeper, carved entrance, miniature pyramids, postcards and Choker Cola cans have new artwork. The shop sign, labels and till display follow the installed language. |
 | Village and forest | Reworked hut façades include doors, windows and nameplates. The forest has new rock and waterfall textures. |
-| Signs and inscriptions | The wooden arrows, village welcome board, Gnome Firing Contest poster and four temple chamber inscriptions use the installed language. All seven languages are supported. |
+| [Acre Gap](mods/recursos/plus/Art.md#acre-gap) | The Gnome Firing Contest has new fences, bunting, tents, prizes and a redrawn target. The invitation, banners and scoreboard use the installed language. The clerk chalks up the name Simon gives when he enters. |
+| Signs and inscriptions | The wooden arrows, village welcome board and four temple chamber inscriptions support all seven game languages. |
 
 **Planned artwork** will prioritize textures that look blurry in close-ups and surfaces that carry text, directions or clues. The plan is to translate readable in-world text into every language the game supports. Fictional writing that forms part of a puzzle, such as the gnomish sign, will keep its original script.
 
@@ -218,6 +218,10 @@ To use the original 3D textures, set **Settings → HD textures** to **Off** and
 | [Tree of Life](mods/previews/tree.jpg) | [Forest signposts](mods/previews/signs.jpg) | [Gnome Firing Contest](mods/previews/contest-es.jpg) |
 | --- | --- | --- |
 | ![Stonework and steps near the tree](mods/previews/tree.jpg) | ![New lettering on the forest arrows](mods/previews/signs.jpg) | ![The contest notice at Acre Gap](mods/previews/contest-es.jpg) |
+
+| [Temple Grounds](mods/previews/temple-arches.jpg) | [Tomb Trader](mods/previews/trader.jpg) | [Acre Gap](mods/previews/acre-gap.jpg) |
+| --- | --- | --- |
+| ![Steps and carved columns at the foot of the pyramid](mods/previews/temple-arches.jpg) | ![The shopkeeper with his souvenirs](mods/previews/trader.jpg) | ![The judge beside the redrawn scoreboard](mods/previews/acre-scores.jpg) |
 
 ### Chapters Three through Six
 

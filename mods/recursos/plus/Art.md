@@ -72,6 +72,18 @@ The chapter artwork uses the [Remastered wordmark](Remastered.png) and its [orig
 | 089 | Archways and suspension bridge pillars | [FlybyPillars](FlybyPillars.png) ([prompt](FlybyPillars.txt)) · [FlybyCaps](FlybyCaps.png) ([prompt](FlybyCaps.txt)) · [FlybyLintels](FlybyLintels.png) ([prompt](FlybyLintels.txt)) |
 | 089 | The warrior's stone circle | [FlybyCircle](FlybyCircle.png) ([prompt](FlybyCircle.txt)) · [FlybyStones](FlybyStones.png) ([prompt](FlybyStones.txt)) |
 | 094 | Tomb Trader, shopkeeper and merchandise | [Paintings and prompts](trader/Prompts.md) · [Lettering](trader/labels.h) · [Texture packer](trader/pack.c) |
+| 095 | Temple arches, pyramid and bell ringer | [Paintings and prompts](summit/Prompts.md) · [Stair mapping](../../summit.py) · [Texture packer](pack-summit.sh) |
+| 096 | Acre Gap and the Gnome Firing Contest | [Paintings and prompts](acre/Prompts.md) · [Lettering](acre/labels.h) · [Texture packer](pack-acre.sh) |
+
+## Temple Grounds
+
+| Arches and stairways | Summit and telescope | Bell ringer |
+| --- | --- | --- |
+| ![Carved columns and the steps up the pyramid](../../previews/temple-arches.jpg) | ![Stone paving, telescope and skylight on the roof](../../previews/temple-summit.jpg) | ![The bell ringer in front of the carved arch](../../previews/temple-bell.jpg) |
+
+The columns and lintels at the foot of the pyramid share their carvings with the opening flyby. All six flights of stairs use the same narrow treads as the steps by the peach tree. [The installer](../../summit.py) adjusts the spacing to the length of each slope, leaving the walking surfaces intact.
+
+On the roof, restored paving surrounds the telescope and the opening into the Chamber of Rebirth. With the HD ravine enabled, the rock texture wraps around the cliff opposite the telescope to reduce stretching. The bell ringer has eleven expressions across sixteen animation frames. His clothes and face match in the rooftop scene and the close-up with the moving bell. The [Tomb Trader](#tomb-trader) stall at the foot of the temple has its own set of paintings.
 
 ## Tomb Trader
 
@@ -84,6 +96,20 @@ The shopkeeper's drink uses the same Choker Cola label as the cans on the counte
 The two sides of the folding sign share the Tomb Trader logo and a translated caption. Each hand still points towards the shop. The door, postcard rack, posters, bins, souvenir boxes and cash register also use the installed language. The register keeps its original 22 animation frames.
 
 To edit a translation, change [labels.h](trader/labels.h) and run [pack-trader.sh](pack-trader.sh). The packer reads the [saved artwork](trader/Prompts.md) and uses Cairo, FreeType, `pkg-config` and the bold faces of DejaVu Sans, Sans Mono and Serif. Set `DEJAVU_DIR` if the TTF files are outside `/usr/share/fonts/truetype/dejavu`. Players use the included RGB and RGBA files directly.
+
+## Acre Gap
+
+![The two contest banners, bullseye, scoreboard and prize tent at Acre Gap](../../previews/acre-gap.jpg)
+
+| Fences and bunting | Judge and scoreboard | Prize tent |
+| --- | --- | --- |
+| ![Wooden fence and pennants at the entrance](../../previews/acre-fences.jpg) | ![The Spanish score sign and chalked standings](../../previews/acre-scores.jpg) | ![Curtains, canopy, trophy and cauldron](../../previews/acre-trophy.jpg) |
+
+The two contest banners share a single texture in the game. [The new layout](../../acre_gap.py) gives each banner half of a larger image. The lettering curves over the bullseye at the range and runs straight across the tent. Both signs read correctly from either side.
+
+The scoreboard starts with two competitors. When Simon registers, the clerk adds one of four possible names to the third row. The [contest lettering](acre/labels.h) includes the translated joke when Simon declines to give his name. The banners, score sign and third row support all seven languages. The [invitation](#signs-and-lettering) at the entrance uses the same event name.
+
+Run [pack-acre.sh](pack-acre.sh) after editing a translation. It uses the fonts below, ImageMagick 7, a C compiler, Cairo, FreeType and `pkg-config`. Both launchers use the prebuilt textures.
 
 ## Temple walls and opening scenery
 
@@ -114,6 +140,7 @@ The following build assets are included with their SIL Open Font License notices
 | Latin directions and posters | [Uncial Antiqua](https://github.com/google/fonts/tree/main/ofl/uncialantiqua) | [OFL](lettering/uncialantiqua/OFL.txt) |
 | Latin welcome board | [UnifrakturCook](https://github.com/google/fonts/tree/main/ofl/unifrakturcook) | [OFL](lettering/unifrakturcook/OFL.txt) |
 | Cyrillic | [Triodion](https://github.com/google/fonts/tree/main/ofl/triodion) | [OFL](lettering/triodion/OFL.txt) |
+| Contest scoreboard | [Pangolin](https://github.com/google/fonts/tree/main/ofl/pangolin) | [OFL](lettering/pangolin/OFL.txt) |
 
 ## Chapters Two to Six
 
@@ -141,6 +168,8 @@ mods/recursos/plus/pack-temple.sh
 mods/recursos/plus/pack-simon.sh
 mods/recursos/plus/pack-signs.sh
 mods/recursos/plus/pack-trader.sh
+mods/recursos/plus/pack-summit.sh
+mods/recursos/plus/pack-acre.sh
 mods/recursos/plus/pack-chapter.sh
 ```
 
