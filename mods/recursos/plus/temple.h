@@ -4,46 +4,91 @@
 typedef void *(__attribute__((thiscall)) *SceneReader)(void *,const char *,int);
 static SceneReader readModel;
 static int useTomb,useGrounds,useSimon,useLowerForest,useRavine,useTrader,useSummit,useFlames;
-static void *__attribute__((thiscall)) openSceneModel(void *self,const char *path,int mode) {
-    const char *replacement=NULL;
-    if (path && mode==0x21) {
-        if (useSimon && !_stricmp(path,"data\\simon.nif"))
-            replacement="Data\\simonHD.nif";
-        if (useLowerForest && !_stricmp(path,"data\\Zone2Forest\\Z2LOWERLAND.nif"))
-            replacement="Data\\Zone2Forest\\lowerHD.nif";
-        if (useRavine && !_stricmp(path,"data\\Zone2Forest\\Z2UPPERLAND.nif"))
-            replacement="Data\\Zone2Forest\\upperHD.nif";
-        if (useTomb && !_stricmp(path,"data\\Z1Temple\\tomb.nif"))
-            replacement="Data\\Z1Temple\\altarHD.nif";
-        if (useGrounds && !_stricmp(path,"data\\Zone2Forest\\Z2SUB2TEMPLEGROUNDS.nif"))
-            replacement="Data\\Zone2Forest\\groundsHD.nif";
-        if (useTrader && !_stricmp(path,"data\\Zone2Forest\\Z2SUB2SOUVENIRPRIEST.nif"))
-            replacement="Data\\Zone2Forest\\vendorHD.nif";
-        if (useSummit && !_stricmp(path,"data\\Zone2Forest\\Z2SUB2BELLPRIEST.nif"))
-            replacement="Data\\Zone2Forest\\ringerHD.nif";
-        if (useFlames) {
-            static const char *const fires[][2]={
-                {"Data\\Z1Temple\\flames.nif","Data\\Z1Temple\\candleHD.nif"},
-                {"Data\\Z3Carnival\\carnival.nif","Data\\Z3Carnival\\carnivalHD.nif"},
-                {"Data\\Z3Carnival\\flames.nif","Data\\Z3Carnival\\fireHD.nif"},
-                {"Data\\Z3City\\city.nif","Data\\Z3City\\cityHD.nif"},
-                {"Data\\Z9Nexus\\fade_city.nif","Data\\Z9Nexus\\fadeHD.nif"},
-                {"Data\\Zone7Fortress\\newcamp.nif","Data\\Zone7Fortress\\campHD.nif"}
-            };
-            for (unsigned i=0;i<sizeof fires/sizeof *fires;i++) {
-                if (!_stricmp(path,fires[i][0])) {
-                    replacement=fires[i][1];
-                    break;
-                }
-            }
+/* 100. Both the script reader and StreamNif use the same immutable
+   list. A generated path is local to this installation and never taken
+   from the save. Compare the whole relative path, including the zone. */
+static struct { char source[96],copy[32]; } cameraFiles[256];
+static unsigned cameraFileCount;
+
+static void readCameraFiles(void) {
+    FILE *index=fopen("Data\\CameraMoves\\index.txt","r");
+    if (!index) return;
+    char name[100];
+    for (unsigned n=0;n<256 && fgets(name,sizeof name,index);n++) {
+        size_t len=strcspn(name,"\r\n");
+        if (len>=sizeof cameraFiles->source || len<10 || !name[len]) break;
+        name[len]=0;
+        if (_strnicmp(name,"Data\\",5) || _stricmp(name+len-4,".nif")) break;
+        char *copy=cameraFiles[cameraFileCount].copy;
+        snprintf(copy,sizeof cameraFiles->copy,"Data\\CameraMoves\\%03u.nif",n);
+        if (GetFileAttributesA(copy)!=INVALID_FILE_ATTRIBUTES)
+            memcpy(cameraFiles[cameraFileCount++].source,name,len+1);
+    }
+    fclose(index);
+}
+
+static const char *sceneReplacement(const char *original) {
+    if (!original) return NULL;
+    char path[96];
+    size_t len=strlen(original);
+    if (len>=sizeof path || len<4 || _stricmp(original+len-4,".nif")) return NULL;
+    for (size_t i=0;i<=len;i++) path[i]=original[i]=='/'?'\\':original[i];
+    for (unsigned i=0;i<cameraFileCount;i++)
+        if (!_stricmp(path,cameraFiles[i].source)) return cameraFiles[i].copy;
+    if (useSimon && !_stricmp(path,"data\\simon.nif"))
+        return "Data\\simonHD.nif";
+    if (useLowerForest && !_stricmp(path,"data\\Zone2Forest\\Z2LOWERLAND.nif"))
+        return "Data\\Zone2Forest\\lowerHD.nif";
+    if (useRavine && !_stricmp(path,"data\\Zone2Forest\\Z2UPPERLAND.nif"))
+        return "Data\\Zone2Forest\\upperHD.nif";
+    if (useTomb && !_stricmp(path,"data\\Z1Temple\\tomb.nif"))
+        return "Data\\Z1Temple\\altarHD.nif";
+    if (useGrounds && !_stricmp(path,"data\\Zone2Forest\\Z2SUB2TEMPLEGROUNDS.nif"))
+        return "Data\\Zone2Forest\\groundsHD.nif";
+    if (useTrader && !_stricmp(path,"data\\Zone2Forest\\Z2SUB2SOUVENIRPRIEST.nif"))
+        return "Data\\Zone2Forest\\vendorHD.nif";
+    if (useSummit && !_stricmp(path,"data\\Zone2Forest\\Z2SUB2BELLPRIEST.nif"))
+        return "Data\\Zone2Forest\\ringerHD.nif";
+    if (useFlames) {
+        static const char *const fires[][2]={
+            {"Data\\Z1Temple\\flames.nif","Data\\Z1Temple\\candleHD.nif"},
+            {"Data\\Z3Carnival\\carnival.nif","Data\\Z3Carnival\\carnivalHD.nif"},
+            {"Data\\Z3Carnival\\flames.nif","Data\\Z3Carnival\\fireHD.nif"},
+            {"Data\\Z3City\\city.nif","Data\\Z3City\\cityHD.nif"},
+            {"Data\\Z9Nexus\\fade_city.nif","Data\\Z9Nexus\\fadeHD.nif"},
+            {"Data\\Zone7Fortress\\newcamp.nif","Data\\Zone7Fortress\\campHD.nif"}
+        };
+        for (unsigned i=0;i<sizeof fires/sizeof *fires;i++) {
+            if (!_stricmp(path,fires[i][0])) return fires[i][1];
         }
     }
+    return NULL;
+}
+
+static void *__attribute__((thiscall)) openSceneModel(void *self,const char *path,int mode) {
+    const char *replacement=mode==0x21?sceneReplacement(path):NULL;
     if (replacement) {
         void *f=readModel(self,replacement,mode);
         if (f) return f;
     }
     return readModel(self,path,mode);
 }
+
+/* StreamNif sizes the file before opening it. Both calls must see the
+   same model or the streaming buffer can truncate a longer track. */
+typedef int (__cdecl *ModelStat)(const char *,void *);
+typedef void *(__cdecl *ModelStream)(const char *,int);
+static ModelStat originalStat;
+static ModelStream originalStream;
+static int __cdecl sizeSceneModel(const char *path,void *info) {
+    const char *copy=sceneReplacement(path);
+    return originalStat(copy?copy:path,info);
+}
+static void *__cdecl streamSceneModel(const char *path,int mode) {
+    const char *copy=mode==0x21?sceneReplacement(path):NULL;
+    return originalStream(copy?copy:path,mode);
+}
+
 static void selectTempleModel(void) {
     /* This is the game's NetImmerse filebuf::open import. Check the
        specific read site in the supported GOG and Steam executables. */
@@ -60,13 +105,28 @@ static void selectTempleModel(void) {
                opcion("SIMON_TREE_STAIRS") || opcion("SIMON_JUDAS_HUT") || opcion("SIMON_VILLAGE_HUTS");
     useSimon=opcion("SIMON_SIMON_FACES") || opcion("SIMON_SIMON_OUTFIT");
     useFlames=opcion("SIMON_FLAMES");
-    if (!useTomb && !useGrounds && !useLowerForest && !useSimon && !useFlames) return;
+    int cameras=opcion("SIMON_INTRO_CAMERAS");
+    if (!useTomb && !useGrounds && !useLowerForest && !useSimon && !useFlames && !cameras) return;
     SceneReader *entry=(SceneReader*)0x5ba1c0;
     if (memcmp((void*)0x4d80b3,"\x8b\xcf\xff\x15\xc0\xa1\x5b\x00",8)) return;
+    ModelStat *size=(ModelStat*)0x5ba218;
+    ModelStream *stream=(ModelStream*)0x5ba0f8;
+    if (cameras && (!*size || !*stream ||
+        memcmp((void*)0x4d862d,"\xff\x15\x18\xa2\x5b\x00",6) ||
+        memcmp((void*)0x4d86f0,"\x6a\x21\x52\xff\x15\xf8\xa0\x5b\x00",9))) cameras=0;
+    if (cameras) readCameraFiles();
     DWORD old;
-    if (*entry && VirtualProtect(entry,sizeof *entry,PAGE_READWRITE,&old)) {
+    /* All three imports share this page. Install the two streaming
+       callbacks together, before the first scene starts loading. */
+    if (*entry && VirtualProtect((void*)0x5ba000,0x1000,PAGE_READWRITE,&old)) {
         readModel=*entry;
         *entry=openSceneModel;
-        VirtualProtect(entry,sizeof *entry,old,&old);
+        if (cameras) {
+            originalStat=*size;
+            originalStream=*stream;
+            *size=sizeSceneModel;
+            *stream=streamSceneModel;
+        }
+        VirtualProtect((void*)0x5ba000,0x1000,old,&old);
     }
 }

@@ -562,7 +562,7 @@ Use the in-game book for preferences on both platforms.
 | 097 | Restores the [opening crawl and tower](recursos/plus/Art.md#opening-cinematics), including the painted star field, Sordid’s portrait, banners, workshop, armour and Runt. The recap supports all seven languages. |
 | 098 | Restores the [ceremony on the pyramid](recursos/plus/Art.md#opening-cinematics), with closely spaced steps, a redrawn summit, bell, costumes and animated faces. |
 | 099 | Replaces the two animated flame sequences in the introductions, menu flyby and six other models that use them. |
-| 100 | [Smooths camera motion](#intro-cameras) during both opening cinematics. Experimental, enabled by default. |
+| 100 | [Smooths camera motion](#camera-motion) in the flyby, cutscenes and scripted transitions during play. Experimental, enabled by default. |
 
 To prepare without launching, run `./steam.sh --install-only` for Steam or
 `./gog.sh "/path/to/game" --install-only` for GOG. The Windows equivalents
@@ -574,36 +574,35 @@ and 020. The original switches remain stored, so disabling dependent features
 restores the individual choices. Only the original development shortcut
 `Jugar.sh` needs 002 and 007 to launch Remastered.
 
-### Intro cameras
+### Camera motion
 
-Start a new game to see mod 100. Watch the camera pull back from the stars
-and follow the steps up to the temple. To compare the original movements,
-close the game, run `python3 -B mods/remastered.py 100 revert` and start a
-new game again. Use `python3 -B mods/remastered.py 100 apply` to restore the
+Mod 100 is experimental and enabled by default. Watch the camera bank
+through the arches in the title flyby, pull back from the stars in the
+opening scene or move in on the lever in the first room. It builds up
+speed gradually, rounds bends and slows down as the shot comes to rest.
+Hard cuts and still shots keep their timing. You retain direct control
+of the camera when using the mouse or right stick.
+
+To compare, close the game, run `python3 -B mods/remastered.py 100 revert`
+and relaunch. Use `python3 -B mods/remastered.py 100 apply` to restore the
 smoothed paths. Both commands keep the textures and the framing of the recap.
 On Windows, replace `python3` with `py -3`. For GOG, append
 `--game "./Simon the Sorcerer 3D Remastered/versions/gog/Game"`.
 
-[camera_tracks.py](camera_tracks.py) reads the camera switches and animation
-cues in the opening script. It follows each camera back to its animation
-controller and interpolates position and orientation between the original
-timed poses. The same calculation rounds bends and eases the starts and
-stops on eleven moving cameras across the two sequences. Holds and cuts
-keep their timing. The launcher writes the extra samples into the private
-models, so the engine still handles playback, pauses and skips.
+[camera_tracks.py](camera_tracks.py) reads the animation cues for each
+scene. It follows each camera to its controller and interpolates position
+and rotation between the original timed poses. [camera_models.py](camera_models.py)
+adds the new samples to the private models, reusing HD copies where
+available. Both scene loaders consult `Data/CameraMoves/index.txt` for the
+remaining models. The launcher builds these from the installed game.
+Actor animation, dialogue and scene scripts keep their original clocks.
 
-The experiment leaves the main menu flyby, gameplay cameras, actors and
-other cutscenes alone. [The local camera test](test_opening.py) runs the
-same calculation in memory across the game. In each edition it can smooth
-179 moving tracks in 102 models while preserving the original timed poses
-and every byte outside the camera channels. Each shot still needs a visual
-check before enabling it in play.
-
-The engine also glides between views during play. When Simon pulls the
-lever in the first room, the script uses `GlideToPoint` to move closer
-and `GlideToCamera` to return to the room view. The engine calculates
-these moves from the current viewpoint at runtime. Mod 100 leaves their
-timing and player controls unchanged.
+For moves that start from the current view, the engine calculates the
+path during play. [camera_glide.h](recursos/plus/camera_glide.h) adjusts
+how much of the remaining distance the camera travels on each update of
+`GlideToPoint`, `GlideToCamera` and `GlideToDistance`. The arrival time
+stays the same. The option still uses the original `intro_cameras` key
+so existing installations keep their choice.
 
 ## Files and reproducibility
 

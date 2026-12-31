@@ -13,6 +13,7 @@ import subprocess
 import tempfile
 from collections import Counter
 
+import camera_models
 import model_images
 import prologue
 
@@ -421,6 +422,24 @@ def travel_input(exe):
     struct.pack_into("<I",exe,0x278,0xc747a)
 
 
+def camera_glides(exe):
+    """Keep the original thiscall updater as fallback until the adapter is ready."""
+    start, native = 0x1b9fa0, 0xa240
+    sites = (0x6928e, 0x6df7b)
+    code = bytes.fromhex("a1 7c 04 69 00 85 c0 74 02 ff e0 e9")
+    end = start+len(code)+4
+    size = struct.unpack_from("<I",exe,0x278)[0]
+    if (size not in (0xc7460,0xc7461,0xc746c,0xc7470,0xc7474,0xc7478,0xc747a)
+            or any(exe[start:end]) or end>0x1b9fc0
+            or any(exe[i:i+5]!=b"\xe8"+struct.pack("<i",native-i-5) for i in sites)):
+        raise ValueError("Unexpected camera glide layout")
+    exe[start:end] = code+struct.pack("<i",native-end)
+    for i in sites:
+        struct.pack_into("<i",exe,i+1,start-i-5)
+    struct.pack_into("<I",exe,0x278,0xc7480)
+    struct.pack_into("<I",exe,0x228,max(end-0x1000,struct.unpack_from("<I",exe,0x228)[0]))
+
+
 HUD_TEXTURES = ("groatsbox", "lookatbox", "inhandbox", *(f"num{i}" for i in range(10)))
 
 
@@ -493,6 +512,8 @@ def variante(original, medida, opciones, cargar):
         camera_clipping(exe)
     if opciones.get("travel_map") and opciones["adaptador"]:
         travel_input(exe)
+    if opciones.get("intro_cameras") and opciones["adaptador"]:
+        camera_glides(exe)
     if opciones.get("rapido"):
         acelerar(exe)
     if opciones.get("raton"):
@@ -1281,7 +1302,8 @@ def preparar(juego, medida, opciones):
             or opciones.get("slower_boulder") or opciones.get("eye_camera") or opciones.get("eye_light")
             or opciones.get("camera_clip") or opciones.get("camera_peek")
             or opciones.get("free_camera") or opciones.get("mouse_camera") or opciones.get("analog_movement")
-            or opciones.get("fast_booths") or opciones.get("wall_slide") or opciones.get("mouse_look")):
+            or opciones.get("fast_booths") or opciones.get("wall_slide") or opciones.get("mouse_look")
+            or opciones.get("intro_cameras")):
         opciones["adaptador"] = True
     exe = variante(original, medida, opciones, custom_data)
     archivo = juego / "SimonMod.txt"
@@ -1292,6 +1314,7 @@ def preparar(juego, medida, opciones):
         raise ValueError(f"Preserved unrecognized settings in {archivo}")
     ini[1] = medida.replace("x", " * ").encode() + b" * 32\r\n"
     recursos = {"SimonPlus.exe": exe}
+    replacements = {}
     for folder, source, target, textures in (
             ("Data","simon.nif","simonHD.nif",simon),
             ("Data/Zone2Forest","Z2LOWERLAND.NIF","lowerHD.nif",lower),
@@ -1322,6 +1345,7 @@ def preparar(juego, medida, opciones):
                 data = summit_mapping(data, cliff=ravine)
                 repeats = {**FLYBY_COPIES, **BELL_COPIES}
         recursos[f"{folder}/{target}"] = model_textures(data,textures,repeats,image_ids)
+        replacements[f"{folder}/{source}"] = f"{folder}/{target}"
     if opciones.get("hud_hd"):
         folder = juego / "HUD-HD"
         if folder.is_symlink():
@@ -1358,6 +1382,7 @@ def preparar(juego, medida, opciones):
             data, opening = opening_files(juego, lang, data, authors, quick, door, garden, pyramid,
                                           signs, mountains, church, ravine, arches, flames)
             recursos.update(opening)
+            replacements["Data/Openingflyby/openfly.nif"] = "Data/Openingfolio/openfly.nif"
         if story:
             w,h = map(int, medida.split("x"))
             sim = runpy.run_path(str(MODS / "005_inicio_directo.py"))["sim"]
@@ -1366,6 +1391,8 @@ def preparar(juego, medida, opciones):
                                                 sim, texture_bytes, model_textures)
             recursos.update(intro)
         recursos["Data/plus.sim"] = data
+    if opciones.get("intro_cameras"):
+        camera_models.prepare(juego,recursos,replacements)
     for key, name in (("menu_hd", "Menu"), ("chapter_one", "Chapter1"),
                       ("book_tabs", "Desk"), ("book_tabs", "Folio")):
         if opciones.get(key) and (key!="book_tabs" or not journal):
@@ -1675,7 +1702,8 @@ def lanzar(juego, original, prueba=False):
                   "ravine_rock", "depth_buffer", "travel_map", "sprint", "chakara", "compact_actions",
                   "free_camera", "analog_movement", "fast_booths", "wall_slide", "contest_poster",
                   "smooth_routes", "temple_interiors", "flyby_arches", "mouse_camera", "object_actions",
-                  "mouse_look", "eye_light", "tomb_trader", "temple_summit", "acre_gap", "flames"):
+                  "mouse_look", "eye_light", "tomb_trader", "temple_summit", "acre_gap", "flames",
+                  "intro_cameras"):
         os.environ["SIMON_"+clave.upper()] = str(int(active[clave]))
     os.environ["SIMON_CHAMBER_ES"] = str(int(active["chamber_es"] and language(juego)=="es"))
     os.environ["SIMON_LOAD_SILENCE"] = str(int(cfg["load_silence"] and cfg["silencio"]))

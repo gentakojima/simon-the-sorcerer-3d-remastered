@@ -413,6 +413,10 @@ class Remastered(unittest.TestCase):
         intro = data/"OpeningScene"
         story = data/"OpeningStory"
         shutil.copytree(plus.JUEGO/"Data"/intro.name,intro)
+        temple = data/"Z1Temple"
+        temple.mkdir()
+        for name in ("Z1Temple.sim","TombFairy.nif"):
+            shutil.copy(plus.JUEGO/"Data/Z1Temple"/name,temple)
         shutil.copy(plus.JUEGO/"Data/Data.sim",data)
         script = (intro/"OpeningScene.sim").read_bytes()
         cfg = dict(self.cfg,intro_cameras=True,prologue=True,ceremony=True,
@@ -420,7 +424,15 @@ class Remastered(unittest.TestCase):
         plus.preparar(self.juego,"1280x720",cfg)
         exe = (self.juego/"SimonPlus.exe").read_bytes()
         self.assertIn(b"data\\plus.sim",exe)
-        self.assertNotIn(b"s3dfx.dll",exe)
+        self.assertIn(b"s3dfx.dll",exe)
+        self.assertEqual(struct.unpack_from("<I",exe,0x278)[0],0xc7480)
+        index = data/"CameraMoves/index.txt"
+        self.assertEqual(index.read_bytes(),b"Data\\Z1Temple\\TombFairy.nif\n")
+        model = (temple/"TombFairy.nif").read_bytes()
+        updated = (index.parent/"000.nif").read_bytes()
+        self.assertTrue(model!=updated)
+        self.assertTrue(updated==camera_tracks.smooth_all(
+            model,(temple/"Z1Temple.sim").read_bytes(),model="TombFairy.nif"))
         self.assertEqual((story/"OpeningStory.sim").read_bytes(),script)
         self.assertEqual((story/prologue.CRAWL).read_bytes(),(intro/prologue.CRAWL).read_bytes())
         self.assertFalse((data/"Openingfolio").exists())
@@ -431,6 +443,8 @@ class Remastered(unittest.TestCase):
             self.assertEqual(source,(plus.JUEGO/"Data"/intro.name/name).read_bytes())
         cfg["intro_cameras"] = False
         plus.preparar(self.juego,"1280x720",cfg)
+        self.assertEqual((temple/"TombFairy.nif").read_bytes(),model)
+        self.assertNotIn(b"s3dfx.dll",(self.juego/"SimonPlus.exe").read_bytes())
         self.assertNotIn(b"data\\plus.sim",(self.juego/"SimonPlus.exe").read_bytes())
         self.assertEqual((data/"Data.sim").read_bytes(),(plus.JUEGO/"Data/Data.sim").read_bytes())
 
@@ -765,7 +779,9 @@ class Remastered(unittest.TestCase):
                 self.assertEqual(struct.unpack_from(">II",atlas.read_bytes(),16),(1024,1536))
                 exe=plus.variante(self.base,"3440x1440",dict(cfg,lang=lang),True)
                 self.assertEqual(len(exe),len(self.base))
-                self.assertEqual(struct.unpack_from("<I",exe,0x278)[0],0xc747a)
+                self.assertEqual(struct.unpack_from("<I",exe,0x278)[0],0xc7480)
+                for site in (0x6928e,0x6df7b):
+                    self.assertEqual(site+5+struct.unpack_from("<i",exe,site+1)[0],0x1b9fa0)
                 self.assertEqual(0x43add+struct.unpack_from("<i",exe,0x43ad9)[0],0x1b9ff0)
                 self.assertEqual(0x2c7b6+struct.unpack_from("<i",exe,0x2c7b2)[0],0x1b9fc0)
                 self.assertEqual(0x42730+struct.unpack_from("<i",exe,0x4272c)[0],0x1b9ee0)

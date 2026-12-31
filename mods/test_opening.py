@@ -191,7 +191,7 @@ class OpeningModels(unittest.TestCase):
         changed = models = 0
         for path in DATA.rglob("*"):
             if (path.suffix.lower() != ".nif" or path.stem.lower().endswith("hd")
-                    or path.parent.name in ("OpeningStory","Openingfolio")):
+                    or path.parent.name in ("OpeningStory","Openingfolio","CameraMoves")):
                 continue
             source = path.read_bytes()
             if b"NiCamera" not in source:

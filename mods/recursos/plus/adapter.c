@@ -191,6 +191,29 @@ static void componer(void) {
 #include "controles.h"
 #include "performance.h"
 #include "temple.h"
+#include "camera_glide.h"
+
+typedef void (__attribute__((thiscall)) *CameraUpdate)(BYTE *);
+static void __attribute__((thiscall)) updateGlide(BYTE *game) {
+    static CameraGlide glide;
+    CameraUpdate update=(CameraUpdate)0x40a240;
+    /* A glide can continue while Simon is walking. Restrict easing to
+       GlidingCam itself, including transitions back to the shoulder. */
+    if (!game || game!=juego || !game[0x538] || game[0x80] || game[0x2fc] ||
+        game[0x6cb] || game[0x6c8] || skip.fast || libro || loadingFrame() ||
+        !CAMPO(BYTE*,0x294) || CAMPO(BYTE*,0x294)!=CAMPO(BYTE*,0x4e8) ||
+        CAMPO(BYTE*,0x53c)==CAMPO(BYTE*,0x4f0) || CAMPO(BYTE*,0x53c)==CAMPO(BYTE*,0x50c)) {
+        glide=(CameraGlide){0};
+        update(game);
+        return;
+    }
+    float *finish=(float*)(game+0x540),end=*finish;
+    float stepEnd=glideDeadline(&glide,CAMPO(BYTE*,0x53c),CAMPO(float,0x544),
+                                CAMPO(float,0x2cc),end);
+    *finish=stepEnd;
+    update(game);
+    if (*finish==stepEnd) *finish=end;
+}
 
 static HRESULT WINAPI presentar(Surf *s,Surf *alt,DWORD flags) {
     static int started;
@@ -342,6 +365,9 @@ HRESULT WINAPI SimonCreate(GUID *id,IDirectDraw **r,IUnknown *u) {
     HRESULT h=DirectDrawCreate(id,r,u);
     if (SUCCEEDED(h) && (*r)->lpVtbl!=&inicial.v) {
         selectTempleModel();
+        if (opcion("SIMON_INTRO_CAMERAS") &&
+            !memcmp((void*)0x5b9fa0,"\xa1\x7c\x04\x69\x00\x85\xc0\x74\x02\xff\xe0\xe9",12))
+            *(CameraUpdate*)0x69047c=updateGlide;
         deepBuffer=opcion("SIMON_DEPTH_BUFFER");
         eyeLight=opcion("SIMON_EYE_LIGHT");
         if ((eyeLight || opcion("SIMON_CAMERA_CLIP") || opcion("SIMON_CAMERA_PEEK") ||

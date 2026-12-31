@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Simon the Sorcerer 3D Remastered · 100 · Smooth intro cameras."""
+"""Simon the Sorcerer 3D Remastered · 100 · Smooth scripted camera motion."""
 from plus import cli, instalar
 
 

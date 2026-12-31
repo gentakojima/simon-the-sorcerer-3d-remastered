@@ -94,7 +94,7 @@ The cinematic has a separate model of the temple. Mod 098 fits the same narrow s
 
 Mod 099 replaces two eleven-frame fire animations. The same candles appear in the opening flyby, the temple, the carnival, the city, the Nexus and the fortress. The larger flames also appear at the carnival.
 
-[Mod 100](../../README.md#intro-cameras) handles the camera paths independently of these paintings.
+[Mod 100](../../README.md#camera-motion) handles the camera paths independently of these paintings.
 
 ## Temple Grounds
 
