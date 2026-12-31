@@ -92,6 +92,7 @@ static void skipInput(int mouseDown) {
     if (skip.fast && !libro) finishLine(1);
 }
 #include "skip_ring.h"
+#include "skip_frame.h"
 static void skipStatus(void) {
     if (!skip.fast && (!skip.down || ahora-skip.down<(skipRing?RING_DELAY_MS:160u))) return;
     if (libro || menu || !canSkip) return;
@@ -102,12 +103,14 @@ static void skipStatus(void) {
     DDBLTFX fx={0};fx.dwSize=sizeof fx;
     RECT box={ancho-alto/3,alto/22,ancho-alto/22,alto/22+max(4,alto/125)};
     if (skip.fast) {
+        if (reuseSkipFrame(skip.opening,ahora)) return;
         fx.dwFillColor=0x100c19;
-        ss.Blt(back,NULL,NULL,NULL,DDBLT_COLORFILL|DDBLT_WAIT,&fx);
+        HRESULT fill=ss.Blt(back,NULL,NULL,NULL,DDBLT_COLORFILL|DDBLT_WAIT,&fx);
         HDC dc;
         if (SUCCEEDED(IDirectDrawSurface4_GetDC(back,&dc))) {
             rotulo(dc,(RECT){0,0,ancho,alto},"Skipping...",alto/28,RGB(246,207,137));
-            IDirectDrawSurface4_ReleaseDC(back,dc);
+            HRESULT label=IDirectDrawSurface4_ReleaseDC(back,dc);
+            if (skip.opening && SUCCEEDED(fill) && SUCCEEDED(label)) skipFrame=NEW_SKIP_FRAME;
         }
     } else {
         fx.dwFillColor=0x241827;

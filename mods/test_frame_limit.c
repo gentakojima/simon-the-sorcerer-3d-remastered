@@ -35,8 +35,41 @@ static HRESULT windowFrame(Surf *s) {
     return 0;
 }
 #include "recursos/plus/frame_limit.h"
+static DWORD clockMS;
+#define GetTickCount() clockMS
+#include "recursos/plus/skip_frame.h"
+
+static void checkSkipFrames(void) {
+    /* No label on startup, after a failed swap or after a loading frame. */
+    assert(!reuseSkipFrame(1,10));
+    skipFrame=NEW_SKIP_FRAME;
+    clockMS=20;
+    presentedSkipFrame(0);
+    assert(!reuseSkipFrame(1,21));
+    skipFrame=NEW_SKIP_FRAME;
+    clockMS=30;
+    presentedSkipFrame(1);
+    assert(!reuseSkipFrame(0,31)); /* ordinary dialogue */
+    skipFrame=NORMAL_FRAME;
+    presentedSkipFrame(1);
+    assert(!reuseSkipFrame(1,33));
+    /* Repeated frames must not push the refresh deadline into the future,
+       even across the 32-bit GetTickCount rollover. */
+    DWORD start=UINT32_MAX-50;
+    skipFrame=NEW_SKIP_FRAME;
+    clockMS=start;
+    presentedSkipFrame(1);
+    for (DWORD i=1;i<SKIP_REFRESH_MS;i++) {
+        skipFrame=NORMAL_FRAME;
+        assert(reuseSkipFrame(1,start+i) && skipFrame==KEEP_SKIP_FRAME);
+    }
+    skipFrame=NORMAL_FRAME;
+    assert(!reuseSkipFrame(1,start+SKIP_REFRESH_MS));
+    assert(skipFrame==NORMAL_FRAME);
+}
 
 int main(void) {
+    checkSkipFrames();
     const int rates[]={30,45,60,100,230,0};
     frameLimiter=1;
     for (int i=0;i<LIMIT_COUNT;i++) {

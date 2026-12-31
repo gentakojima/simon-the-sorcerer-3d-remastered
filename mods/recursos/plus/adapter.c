@@ -204,6 +204,7 @@ static HRESULT WINAPI presentar(Surf *s,Surf *alt,DWORD flags) {
     if (eyeLit) templeLights(1);
     int loading=loadingFrame();
     beforeFrame(loading);
+    skipFrame=NORMAL_FRAME;
     if (juego && back) {
         if (!libro || ancho!=baseX || alto!=baseY) camara();
         if (libro && (ancho!=baseX || alto!=baseY)) componer();
@@ -211,7 +212,7 @@ static HRESULT WINAPI presentar(Surf *s,Surf *alt,DWORD flags) {
         controles();
         fitHud();
         mouseEye(objectActions && dispositivo==RATON && !libro);
-        if (!loading) drawCounter();
+        if (!loading && skipFrame!=KEEP_SKIP_FRAME) drawCounter();
     }
     if (peekView) restoreView();
     if (restoreHand) {
@@ -219,7 +220,11 @@ static HRESULT WINAPI presentar(Surf *s,Surf *alt,DWORD flags) {
         restoreHand=0;
     }
     libro=paintedDesk=0;
+    /* Only skipStatus can request reuse. Loads, focus changes and the
+       first playable frame must always reach the screen immediately. */
+    if (skipFrame==KEEP_SKIP_FRAME) return DD_OK;
     HRESULT result=flipFrame(s,alt,flags);
+    presentedSkipFrame(SUCCEEDED(result));
     afterFrame(loading,result);
     /* A progress update normally only reaches one buffer. When Proton
        queues the last present, an ultrawide display can keep showing the
@@ -300,6 +305,7 @@ static HRESULT WINAPI crear(IDirectDraw4 *d,DDSURFACEDESC2 *ds,Surf **r,IUnknown
         if (desk) {IDirectDrawSurface4_Release(desk);desk=NULL;}
         if (splash) {IDirectDrawSurface4_Release(splash);splash=NULL;}
         chapterCard=finishChapter=0;
+        skipVisible=0;
         back=NULL;
         if ((*r)->lpVtbl!=&superficie.v) {
             COPIAR(superficie,(*r));
