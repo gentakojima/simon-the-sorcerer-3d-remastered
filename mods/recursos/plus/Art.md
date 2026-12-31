@@ -74,6 +74,27 @@ The chapter artwork uses the [Remastered wordmark](Remastered.png) and its [orig
 | 094 | Tomb Trader, shopkeeper and merchandise | [Paintings and prompts](trader/Prompts.md) · [Lettering](trader/labels.h) · [Texture packer](trader/pack.c) |
 | 095 | Temple arches, pyramid and bell ringer | [Paintings and prompts](summit/Prompts.md) · [Stair mapping](../../summit.py) · [Texture packer](pack-summit.sh) |
 | 096 | Acre Gap and the Gnome Firing Contest | [Paintings and prompts](acre/Prompts.md) · [Lettering](acre/labels.h) · [Texture packer](pack-acre.sh) |
+| 097–099 | Sordid’s tower, the ceremony on the pyramid and animated fire | [Paintings and prompts](prologue/Prompts.md) · [Opening text](prologue/recap.h) · [Texture packer](pack-prologue.sh) |
+
+## Opening cinematics
+
+| The story so far | Sordid’s portrait | Runt |
+| --- | --- | --- |
+| ![New yellow lettering over the stars](../../previews/intro-crawl.jpg) | ![The painting above the candles](../../previews/intro-portrait.jpg) | ![The apprentice at the controls](../../previews/intro-runt.jpg) |
+
+The stars are part of the painting. A detailed patch in its lower corner fills the screen as the opening text scrolls away. On [ultrawide displays](../../previews/intro-wide.jpg), the lens opens out with the camera movement so the picture frame stays hidden during the recap.
+
+Mod 097 typesets four panels in the installed language. It also restores the frame, banners, drapery, cabinet, workshop machinery and Sordid’s armour. Runt has ten poses for his eyes and mouth, with the original timing for speech and blinks.
+
+| Pyramid stairway | The ceremony | The bell and the High Priest |
+| --- | --- | --- |
+| ![The climb to the temple roof](../../previews/intro-stairs.jpg) | ![The cast on the roof of the pyramid](../../previews/intro-ceremony.jpg) | ![The priest in front of the temple bell](../../previews/intro-bell.jpg) |
+
+The cinematic has a separate model of the temple. Mod 098 fits the same narrow stone treads used on the playable pyramid to the four flights in this scene. The summit, bell, pillars, shaft and glowing panel have new textures. Four characters share 28 facial poses across their individual sets. The clothes, headwear, hair and props have been redrawn to match.
+
+Mod 099 replaces two eleven-frame fire animations. The same candles appear in the opening flyby, the temple, the carnival, the city, the Nexus and the fortress. The larger flames also appear at the carnival.
+
+[Mod 100](../../README.md#intro-cameras) handles the camera paths independently of these paintings.
 
 ## Temple Grounds
 
@@ -170,6 +191,7 @@ mods/recursos/plus/pack-signs.sh
 mods/recursos/plus/pack-trader.sh
 mods/recursos/plus/pack-summit.sh
 mods/recursos/plus/pack-acre.sh
+mods/recursos/plus/pack-prologue.sh
 mods/recursos/plus/pack-chapter.sh
 ```
 

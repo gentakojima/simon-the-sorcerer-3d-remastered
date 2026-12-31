@@ -412,7 +412,7 @@ during dialogue or on the title screen.
 | On the next launch (`*`) | Resolution, full screen, HD textures, mouse, controller, on launch and loading audio |
 
 **HD textures** controls the 3D surface replacements in 047, 049, 050,
-054, 057, 063–068, 071–076, 086, 088, 089 and 094–096. Turning it off keeps each individual selection for the next
+054, 057, 063–068, 071–076, 086, 088, 089 and 094–099. Turning it off keeps each individual selection for the next
 time you turn it on. HUD, menus, subtitles and loading illustrations
 keep their own settings.
 
@@ -559,6 +559,10 @@ Use the in-game book for preferences on both platforms.
 | 094 | Redraws [Tomb Trader](recursos/plus/Art.md#tomb-trader), the merchant and his stock. The sign, postcard rack, packaging and animated cash register support all seven languages. |
 | 095 | Restores the [temple exterior](recursos/plus/Art.md#temple-grounds), including the arcades, pyramid steps, rooftop, bell ringer and telescope. |
 | 096 | Redraws the [Gnome Firing Contest at Acre Gap](recursos/plus/Art.md#acre-gap). The banners and scoreboard support all seven languages. The invitation at the entrance remains separate in 086. |
+| 097 | Restores the [opening crawl and tower](recursos/plus/Art.md#opening-cinematics), including the painted star field, Sordid’s portrait, banners, workshop, armour and Runt. The recap supports all seven languages. |
+| 098 | Restores the [ceremony on the pyramid](recursos/plus/Art.md#opening-cinematics), with closely spaced steps, a redrawn summit, bell, costumes and animated faces. |
+| 099 | Replaces the two animated flame sequences in the introductions, menu flyby and six other models that use them. |
+| 100 | [Smooths camera motion](#intro-cameras) during both opening cinematics. Experimental, enabled by default. |
 
 To prepare without launching, run `./steam.sh --install-only` for Steam or
 `./gog.sh "/path/to/game" --install-only` for GOG. The Windows equivalents
@@ -569,6 +573,30 @@ journal uses 026 and 027, and a streamlined book always uses 011, 015, 018, 019
 and 020. The original switches remain stored, so disabling dependent features
 restores the individual choices. Only the original development shortcut
 `Jugar.sh` needs 002 and 007 to launch Remastered.
+
+### Intro cameras
+
+Start a new game to see mod 100. Watch the camera pull back from the stars
+and follow the steps up to the temple. To compare the original movements,
+close the game, run `python3 -B mods/remastered.py 100 revert` and start a
+new game again. Use `python3 -B mods/remastered.py 100 apply` to restore the
+smoothed paths. Both commands keep the textures and the framing of the recap.
+On Windows, replace `python3` with `py -3`. For GOG, append
+`--game "./Simon the Sorcerer 3D Remastered/versions/gog/Game"`.
+
+[camera_tracks.py](camera_tracks.py) reads the camera switches and animation
+cues in the opening script. It follows each camera back to its animation
+controller and interpolates position and orientation between the original
+timed poses. The same calculation rounds bends and eases the starts and
+stops on eleven moving cameras across the two sequences. Holds and cuts
+keep their timing. The launcher writes the extra samples into the private
+models, so the engine still handles playback, pauses and skips.
+
+The experiment leaves the main menu flyby, gameplay cameras, actors and
+other cutscenes alone. A local test exercises the same calculation in
+memory across the game’s camera tracks. It checks the original keys and
+the bytes outside the camera channels. Each scene still needs a visual
+check before enabling it in play.
 
 ## Files and reproducibility
 
@@ -637,6 +665,21 @@ Run [pack-summit.sh](recursos/plus/pack-summit.sh) and
 Both use ImageMagick 7. The contest lettering also needs a C compiler,
 Cairo, FreeType and `pkg-config`. The Windows and Linux launchers use the
 included textures directly.
+
+For 097–099, [prologue.py](prologue.py) checks the structure of the original
+opening models and prepares `Data/OpeningStory` in the private game folder.
+The normal and streaming scene loaders both read this copy. The original
+`OpeningScene` directory stays intact. The widescreen correction in 062
+keeps the edges of the portrait outside the frame until the camera pulls
+back. This also works with the original artwork.
+
+Edit [recap.h](recursos/plus/prologue/recap.h) to update the yellow text.
+[pack-prologue.sh](recursos/plus/pack-prologue.sh) rebuilds the seven
+sets of lettering, animated faces and textures from the
+[saved artwork](recursos/plus/prologue/Prompts.md). It requires ImageMagick 7,
+a C compiler, `pkg-config`, Cairo, FreeType, zlib and DejaVu Sans Condensed
+Bold. Set `CRAWL_FONT` if the font is installed in a different location.
+The launchers use the included files directly.
 
 To rebuild the 13 SGI textures from the supplied atlas with ImageMagick 7,
 run `mods/recursos/plus/pack-hud.sh`. The atlas is the reproducible input for
