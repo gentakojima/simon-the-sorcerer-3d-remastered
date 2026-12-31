@@ -4,6 +4,7 @@ import math
 import struct
 import zlib
 
+import camera_tracks
 import model_images
 from localization import LANGUAGES
 from surfaces import surfaces
@@ -237,7 +238,7 @@ def fit_crawl(source, aspect):
     return bytes(data)
 
 
-def scene(source, model, groups, pixels, aspect=4/3):
+def scene(source, model, groups, pixels, aspect=4/3, clips=None):
     frames = list(model_images.images(source))
     signature = hashlib.sha256()
     data = memoryview(source)
@@ -254,6 +255,10 @@ def scene(source, model, groups, pixels, aspect=4/3):
         source = fit_crawl(source, aspect)
     elif groups and model == TEMPLE:
         source = temple_steps(source)
+    if clips and model != CRAWL:
+        source = camera_tracks.smooth(source, clips)
+        # Track length changes. Image ordinals and object IDs stay fixed.
+        frames = list(model_images.images(source))
     ranges = {}
     for name,w,h,strip in groups:
         for i,records in enumerate(strip):
@@ -287,14 +292,19 @@ def story_files(game, data, config, aspect, sim, pixels, textures):
         wall = "Sanctum" if config["lang"] == "en" else "Sanctum."+config["lang"]
         groups[TEMPLE] = CEREMONY + ((wall, 1024, 1024, (278,)),)
     files = {}
+    clips = None
     for name in ("OpeningScene.sim", CRAWL, PICTURE, TOWER, AWAKENING, TEMPLE,
                  "opening_sparks.nif"):
         path = folder/name
         if path.is_symlink():
             raise ValueError(f"Unexpected link at {path}")
         model = path.read_bytes()
-        if name in groups:
-            model = scene(model, name, groups[name], pixels, aspect)
+        if name == "OpeningScene.sim" and config.get("intro_cameras"):
+            clips = camera_tracks.shots(model)
+            if not clips:
+                raise ValueError("No opening camera cues")
+        if name in groups or (clips and name in (PICTURE,TOWER,AWAKENING,TEMPLE)):
+            model = scene(model, name, groups.get(name,()), pixels, aspect, clips)
         if flames and name in (TOWER,TEMPLE):
             model = textures(model, CANDLES+FIRE if name == TOWER else CANDLES)
         dest = "OpeningStory.sim" if name.endswith(".sim") else name

@@ -93,6 +93,7 @@ NAMES = (
     "Restore the animated opening recap, Sordid’s portrait, tower and apprentice",
     "Restore the temple ceremony, its characters, stairways and bell",
     "Redraw the animated flames in the flyby, both introductions and shared scenes",
+    "Ease camera movement and turns in both introductions (experimental)",
 )
 
 

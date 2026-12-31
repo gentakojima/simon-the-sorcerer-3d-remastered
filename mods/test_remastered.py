@@ -1,4 +1,4 @@
-"""Isolated round-trip and binary compatibility tests for mods 008–099."""
+"""Isolated round-trip and binary compatibility tests for mods 008–100."""
 from pathlib import Path
 import hashlib
 import json
@@ -12,8 +12,10 @@ import unittest
 from unittest.mock import patch
 
 import acre_gap
+import camera_tracks
 import configurar
 import plus
+import prologue
 import remastered
 import summit
 import trader
@@ -405,6 +407,32 @@ class Remastered(unittest.TestCase):
                                                     plus.FLYBY_ARCHES,plus.FLYBY_COPIES))
         self.assertFalse((data/"Z1Temple/altarHD.nif").exists())
         self.assertTrue((fly/"openfly.nif").read_bytes()==(plus.JUEGO/"Data/Openingflyby/openfly.nif").read_bytes())
+
+    def test_camera_only_install_with_art_disabled_and_reverted(self):
+        data = self.juego/"Data"
+        intro = data/"OpeningScene"
+        story = data/"OpeningStory"
+        shutil.copytree(plus.JUEGO/"Data"/intro.name,intro)
+        shutil.copy(plus.JUEGO/"Data/Data.sim",data)
+        script = (intro/"OpeningScene.sim").read_bytes()
+        cfg = dict(self.cfg,intro_cameras=True,prologue=True,ceremony=True,
+                   flames=True,hd_textures=False)
+        plus.preparar(self.juego,"1280x720",cfg)
+        exe = (self.juego/"SimonPlus.exe").read_bytes()
+        self.assertIn(b"data\\plus.sim",exe)
+        self.assertNotIn(b"s3dfx.dll",exe)
+        self.assertEqual((story/"OpeningStory.sim").read_bytes(),script)
+        self.assertEqual((story/prologue.CRAWL).read_bytes(),(intro/prologue.CRAWL).read_bytes())
+        self.assertFalse((data/"Openingfolio").exists())
+        for name in (prologue.PICTURE,prologue.TOWER,prologue.AWAKENING,prologue.TEMPLE):
+            source = (intro/name).read_bytes()
+            self.assertEqual((story/name).read_bytes(),
+                             camera_tracks.smooth(source,camera_tracks.shots(script)))
+            self.assertEqual(source,(plus.JUEGO/"Data"/intro.name/name).read_bytes())
+        cfg["intro_cameras"] = False
+        plus.preparar(self.juego,"1280x720",cfg)
+        self.assertNotIn(b"data\\plus.sim",(self.juego/"SimonPlus.exe").read_bytes())
+        self.assertEqual((data/"Data.sim").read_bytes(),(plus.JUEGO/"Data/Data.sim").read_bytes())
 
     def test_temple_letters_fit_their_shared_wall_in_every_language(self):
         for wall,row in plus.MURAL_ROWS.items():

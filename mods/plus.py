@@ -1228,7 +1228,7 @@ def preparar(juego, medida, opciones):
     arches = opciones.get("flyby_arches", False)
     flames = opciones.get("flames", False)
     opening_enabled = any((authors,quick,door,garden,pyramid,signs,mountains,church,ravine,arches,flames))
-    story = any(opciones.get(key) for key in ("prologue","ceremony","flames"))
+    story = any(opciones.get(key) for key in ("prologue","ceremony","flames","intro_cameras"))
     custom_data = cargar or journal or opening_enabled or story
     temple = ALTAR if opciones.get("altar_mask") else ()
     for w,h,sha,src,a,b,i in TEMPLE_WALLS:
@@ -1437,7 +1437,7 @@ CLAVES = {8: "hd", 9: "completa", 10: "guia", 11: "salir", 12: "partidas",
           87: "smooth_routes", 88: "temple_interiors", 89: "flyby_arches",
           90: "mouse_camera", 91: "object_actions", 92: "mouse_look", 93: "eye_light",
           94: "tomb_trader", 95: "temple_summit", 96: "acre_gap",
-          97: "prologue", 98: "ceremony", 99: "flames"}
+          97: "prologue", 98: "ceremony", 99: "flames", 100: "intro_cameras"}
 INICIAL = {**dict.fromkeys(CLAVES.values(), False), "resolucion": "1280x720",
            "perfil": "auto", "silencio": False, "mando": True, "fps": False, "fps_limit": 60,
            "subtitle_size": "large", "subtitle_background": "dark", "hd_textures": True}
