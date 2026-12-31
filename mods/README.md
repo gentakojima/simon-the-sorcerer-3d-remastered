@@ -519,7 +519,7 @@ Use the in-game book for preferences on both platforms.
 | 054 | Replaces six textures on the walls, mural and doorway of the first room. |
 | 055 | Extends routes through the opening room's door past the camera change. |
 | 056 | Enables camera-relative movement in third person with a keyboard or controller. Crouching always uses tank controls. |
-| 057 | Adds high-resolution stone rails and steps below Simon on the pyramid. |
+| 057 | Matches the [pyramid steps](previews/pyramid.jpg) in the title flyby to the six flights at the Temple Grounds. |
 | 058 | Loads the localized panoramic Chapter One page with a working glass indicator. |
 | 059 | Moves the Adventure Soft emblem lower on the main loading image. Uses 029. |
 | 060 | Slows the rolling boulder in the temple by 20% after the fall. |
@@ -655,12 +655,14 @@ door, the two faces use separate lettering so the words read correctly
 from either side. See the [artwork notes](recursos/plus/Art.md#tomb-trader)
 to change a translation or rebuild the textures.
 
-For 095, [summit.py](summit.py) fits the treads from the peach tree stairs
-to the six sloping surfaces on the pyramid. It changes texture coordinates
-and leaves the walking surfaces and collision geometry intact.
+For 057 and 095, [summit.py](summit.py) fits the treads from the peach tree
+stairs to the six sloping surfaces on each version of the pyramid. The
+title flyby and playable temple use separate models with matching tread
+spacing and rail positions. The walking surfaces and collision geometry
+stay intact.
 With 076 enabled, it also adjusts the texture around the bend in the
 cliff that faces the telescope.
-The launcher builds `groundsHD.nif` and `ringerHD.nif` from the installed
+For 095 the launcher builds `groundsHD.nif` and `ringerHD.nif` from the installed
 models. The vendor and the bell ringer share part of their wardrobes.
 Both mods can be enabled independently.
 

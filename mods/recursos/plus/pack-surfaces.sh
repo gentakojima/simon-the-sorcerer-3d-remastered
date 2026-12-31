@@ -19,7 +19,6 @@ pack Lintel 1024x512 1572864
 pack JambTrim 512x1024 1572864
 pack Sandstone 512x1024 1572864
 pack PyramidRail 1024x256 786432
-pack PyramidStair 1024x512 1572864
 pack TreeFloor 1024x1024 3145728
 pack TreeCoping 1024x512 1572864
 pack TreePanel 1024x512 1572864

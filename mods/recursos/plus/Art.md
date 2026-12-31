@@ -18,7 +18,7 @@ These files were made with the built-in image generator using local game artwork
 | 054 | Carved trim | [JambTrim.png](JambTrim.png) | [JambTrim.txt](JambTrim.txt) |
 | 054 | Sandstone blocks | [Sandstone.png](Sandstone.png) | [Sandstone.txt](Sandstone.txt) |
 | 057 | Pyramid balustrades | [PyramidRail.png](PyramidRail.png) | [PyramidRail.txt](PyramidRail.txt) |
-| 057 | Pyramid steps | [PyramidStair.png](PyramidStair.png) | [PyramidStair.txt](PyramidStair.txt) |
+| 057 | [Pyramid steps in the flyby](../../previews/pyramid.jpg) | [TreeStair.png](TreeStair.png) | [TreeStair.txt](TreeStair.txt) |
 | 058 | Chapter One, central illustration | [ChapterMaster.png](ChapterMaster.png) | [ChapterMaster.txt](ChapterMaster.txt) |
 | 058 | Chapter One, extended landscape | [ChapterWide.png](ChapterWide.png) | [ChapterWide.txt](ChapterWide.txt) |
 | 059 | Background behind the publisher | [EmblemSky.png](EmblemSky.png) | [EmblemSky.txt](EmblemSky.txt) |

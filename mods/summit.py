@@ -1,4 +1,4 @@
-"""Temple arcades, pyramid and roof furnishings in the outdoor scene, mod 095."""
+"""Temple arcades, pyramid and roof furnishings in the outdoor scene and flyby."""
 import struct
 
 from surfaces import surfaces
@@ -99,6 +99,18 @@ FLIGHTS = {
 }
 
 
+# The flyby uses the same six slopes in a separate model. The entries
+# correspond to FLIGHTS above, but each mesh omits the 13-byte name.
+FLYBY_FLIGHTS = {
+    0x011e0d50: (327, 26, "4314b7ec4535e3d560647323998365ff79b5745a4abb2427e9f1d106feb1bb36"),
+    0x00ea70e8: (327, 26, "eca112e8c3ceab797998a26913874ee51406ba294d2a25a7ac816721f175740b"),
+    0x01432188: (327, 23, "f8467e476dab24f1b569b974bed35fa55314d82c406c8bcd57758d4bdc17467a"),
+    0x01012230: (327, 15, "747d64c47aab53c2dfde634496b4feb85b62aaa2f1693ce50fd79f62218d9d6c"),
+    0x00f43400: (327, 38, "349770e65f8660eb1daf27d9c129f1e8dfe81c8887052b0b03cc0a2e1b229022"),
+    0x00e8d910: (327, 23, "95ce4fc5980cd3caadf8ae0baad32ce8222c38d2d75b9194f0ba5511ebecbb24"),
+}
+
+
 # The cliff facing the telescope turns twice in a very narrow strip.
 # The original projection flattens two triangles nearly to a line. Spread
 # the rock over those corners along the arc seen from the bell platform.
@@ -116,20 +128,30 @@ CLIFF_UV = (
 )
 
 
-def summit_mapping(source, *, cliff=False):
-    """Map the pyramid steps and optional HD cliff without moving geometry."""
+def _map_steps(source, flights, offset, label):
     data = bytearray(source)
-    # Bytes 240..287 contain U, V and an unused float per vertex. On every
+    # Each vertex has U, V and a third float that must survive the edit. On every
     # flight the vertices with negative V form the high end of the ramp.
-    for start, (count,) in surfaces(source, FLIGHTS, "temple stair"):
+    for start, (count,) in surfaces(source, flights, label):
         for i in range(4):
-            pos = start + 240 + 12*i
+            pos = start + offset + 12*i
             u, v = struct.unpack_from("<ff", source, pos)
             # The pyramid already has separate rails. Sample only the
             # treads between the two curbs painted on TreeStair.
             u = 0.075 if u < 0.5 else 0.925
             v = 0.0 if v < 0.0 else count / 4.0
             struct.pack_into("<ff", data, pos, u, v)
+    return data
+
+
+def flyby_steps(source):
+    """Fit the playable temple's treads between the flyby's existing rails."""
+    return bytes(_map_steps(source, FLYBY_FLIGHTS, 227, "flyby stair"))
+
+
+def summit_mapping(source, *, cliff=False):
+    """Map the pyramid steps and optional HD cliff without moving geometry."""
+    data = _map_steps(source, FLIGHTS, 240, "temple stair")
     if cliff:
         for start, (offset,) in surfaces(source, CLIFF, "temple cliff"):
             for i, u, v in CLIFF_UV:

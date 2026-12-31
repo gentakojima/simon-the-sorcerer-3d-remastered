@@ -185,7 +185,7 @@ Replacement artwork is being added in groups as development progresses. The [art
 | Interface | The main menu lettering, four-tab book, wizard-hat pointer and HUD frames and digits have been redrawn for higher resolutions. |
 | Maps | New illustrations cover the forest and city telephone networks. |
 | Simon | Higher-resolution faces cover his expressions and blinks. His clothes, hat, hair and shoes have also been redrawn. |
-| Opening flyby | The entrance gate carries the Remastered logo. The camera passes through restored arches and flies over the warrior's stone circle and the pillars of the rope bridge. Other work covers the hedges, pyramid, church, ravine and mountains. |
+| Opening flyby | The entrance gate carries the Remastered logo. The [pyramid steps](mods/previews/pyramid.jpg) match those at the Temple Grounds. The camera passes through restored arches and flies over the warrior's stone circle and the pillars of the rope bridge. Other work covers the hedges, church, ravine and mountains. |
 | [Sordid’s tower](mods/recursos/plus/Art.md#opening-cinematics) | The portrait, banners, candles, machinery and Sordid’s armour have new artwork. Runt has a redrawn costume and ten facial expressions. |
 | [Temple ceremony](mods/recursos/plus/Art.md#opening-cinematics) | The opening scene uses the restored pyramid steps, rooftop and bell. New faces, costumes and props bring out the characters’ expressions in close-ups. |
 | Animated fire | Redrawn candle flames and fire retain their original animation timing in the opening, the menu flyby and other locations that use the same flames. |

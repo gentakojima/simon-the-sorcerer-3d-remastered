@@ -18,7 +18,7 @@ import prologue
 
 from acre_gap import ACRE_GAP, ACRE_IMAGES, ACRE_LETTERING, banner_lettering, standings
 from localization import LANGUAGES, translator
-from summit import BELL_COPIES, BELL_PRIEST, MALLET, SUMMIT, summit_mapping
+from summit import BELL_COPIES, BELL_PRIEST, MALLET, SUMMIT, flyby_steps, summit_mapping
 from trader import (SHOPKEEPER, SHOPKEEPER_COPIES, TOMB_TRADER, TRADER_BANDS,
                     TRADER_LETTERING, shop_lettering, trader_pixels)
 
@@ -618,7 +618,7 @@ PYRAMID = (
     (64,16,"019ccd0525736e66b74149b1854339beeb62c91593fd2a5020fa7abc3e9084c7",
      "PyramidRail",1024,256,0),
     (64,32,"b8f05f86ee74c603113e5891af52b375865046f295217397a8e92c605ef8baec",
-     "PyramidStair",1024,512,0),
+     "TreeStair",1024,512,0),
 )
 ALTAR = (
     (64,64,"2b0242f4d71671d67a9b098e73168e7ad110b8c402529f0ec368127ba2fcf064",
@@ -1028,7 +1028,7 @@ GROUND_IMAGES = {("summit/ArcadeDoor",1):0x05f921a0, ("trader/Jamb",0):0x00e60e6
 def summit_textures(lang):
     wall = "Sanctum" if lang=="en" else "Sanctum."+lang
     return SUMMIT + OUTDOOR_ARCHES + BELL_PRIEST + (
-        PYRAMID[0], (*PYRAMID[1][:3], *TREE_STAIRS[0][3:]),
+        *PYRAMID,
         TEMPLE_INTERIORS[0], TEMPLE_WALLS[0],
         (*TEMPLE_WALLS[1][:3], wall, *TEMPLE_WALLS[1][4:]))
 
@@ -1155,6 +1155,8 @@ def opening_files(juego, lang, data, authors, quick, door=False, garden=False, p
     if authors:
         script=credit_script(script,lang)
     flyby=(source/"openfly.nif").read_bytes()
+    if pyramid:
+        flyby=flyby_steps(flyby)
     textures=(GATE if door else ())+(GARDEN if garden else ())+(PYRAMID if pyramid else ())
     if signs:
         textures+=directions(INTRO_SIGNS,lang)
