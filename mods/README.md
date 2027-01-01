@@ -18,6 +18,8 @@ Runtime. A working Steam installation of Simon 3D is required for this path.
 | Try a 100 FPS limit for one session | `./steam.sh --fps --fps-limit 100` |
 | Measure uncapped performance | `./steam.sh --benchmark --fps-limit unlimited` |
 | Try a 1920 × 1080 window for this session | `./steam.sh preview` |
+| Use the saved window size for one session | `./steam.sh --windowed` |
+| Try a 16∶10 window for one session | `./steam.sh --windowed 1920x1200` |
 | Show the selected language, runtime, renderer and location | `./steam.sh --status` |
 | Prepare the current language without playing | `python3 -B mods/steam.py install` |
 | Compare renderers on the same save | `./steam.sh --proton --builtin --benchmark` and `./steam.sh --proton --d7vk --benchmark` |
@@ -30,8 +32,16 @@ copy, then use `./gog.sh`. The private folder is `versions/gog/Game` under
 1080p session with this copy. Open **Settings** on the main menu or press
 **F2** to change options in either edition.
 
-Full screen uses the primary monitor's current resolution. Selecting a size
-in the book switches to a movable window. The first HD preset is 1280 × 720.
+Full screen follows the primary monitor at launch, including 3840 × 2400
+laptop panels. If detection fails or the resolution is outside the supported
+range, the launcher explains the problem and starts in a window at the saved
+size. It tries full screen again next time. Use `--status` to check the
+effective mode before launching. On Windows, `.\steam.cmd --windowed 1920x1200`
+also overrides full screen for a single session.
+
+Selecting a size in the book saves it and switches to a movable window on
+restart. The first HD preset is 1280 × 720. The 16∶10 presets are 1280 × 800,
+1440 × 900, 1680 × 1050, 1920 × 1200, 2560 × 1600 and 3840 × 2400.
 The game renders at the selected resolution. If the window would exceed the
 available desktop, the picture scales down to fit while keeping its proportions.
 On Linux, the Remastered adapter uses the game's own window in both modes.

@@ -63,6 +63,7 @@ An English offline GOG installer can also be extracted into an empty directory w
 | Check the Steam language, renderer and runtime | `./steam.sh --status` |
 | Prepare Steam without launching | `./steam.sh --install-only` |
 | Try 1080p once | `./steam.sh preview` |
+| Play in a 1920 × 1200 window for one session | `./steam.sh --windowed 1920x1200` |
 | Show FPS and limit this session to 60 | `./steam.sh --fps --fps-limit 60` |
 | Try Vulkan through D7VK with a 32-bit Vulkan driver | `./steam.sh --d7vk` |
 | Use Wine's built-in renderer for GOG | `./gog.sh --builtin` |
@@ -75,9 +76,9 @@ The gameplay clips were recorded at 1280 × 720 (16∶9). Each pair starts from 
 
 ### Widescreen and rendering
 
-- **Widescreen support** expands the 3D view to 16∶9 and 21∶9. The menus, book, HUD, subtitles, credits and loading screens adapt to the selected aspect ratio.
-- **Resolution presets** range from 1280 × 720 to 5120 × 2160.
-- **Full screen** uses your desktop resolution.
+- **Widescreen support** expands the 3D view to 16∶10, 16∶9 and 21∶9. The menus, book, HUD, subtitles, credits and loading screens adapt to the selected aspect ratio.
+- **Resolution presets** include 1280 × 720, 3840 × 2400 on 16∶10 laptops and 5120 × 2160 on ultrawide displays.
+- **Full screen** follows the primary monitor. If the launcher cannot detect or support its resolution, it opens a window for that session and keeps your full-screen preference for the next launch.
 - **Windowed play** lets you choose a rendering resolution and scales the picture to fit your desktop.
 - **Proton support** lets the Linux Steam launcher start the game with the installed Steam runtime. It selects the active language automatically.
 - **Optional Vulkan rendering** is available through D7VK on Linux. Use `--d7vk` to try it for one session.

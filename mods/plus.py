@@ -120,19 +120,23 @@ def monitor():
         screen.SetProcessDPIAware()
         return f"{screen.GetSystemMetrics(0)}x{screen.GetSystemMetrics(1)}"
     try:
-        datos = subprocess.check_output(["xrandr", "--current"], text=True, timeout=3)
+        datos = subprocess.check_output(["xrandr", "--current"], text=True, timeout=3,
+                                        stderr=subprocess.DEVNULL)
         medidas = re.findall(r" connected (primary )?(\d+x\d+)[+-]", datos)
-        return max(medidas)[1] if medidas else "1920x1080"
+        return next((size for primary,size in medidas if primary),
+                    medidas[0][1] if medidas else None)
     except (OSError, subprocess.SubprocessError):
-        return "1920x1080"
+        return None
 
 
 def validar(medida):
     if re.fullmatch(r"[1-9]\d{2,3}x[1-9]\d{2,3}", medida):
         x, y = map(int, medida.split("x"))
-        if 640 <= x <= 5120 and 480 <= y <= 2160 and 1.32 <= x/y <= 2.45:
+        # Include 16:10 panels within the existing largest surface budget.
+        if (640 <= x <= 5120 and 480 <= y <= 2400 and x*y <= 5120*2160
+                and 1.32 <= x/y <= 2.45):
             return medida
-    raise ValueError(f"Unsupported resolution · {medida}")
+    raise ValueError(f"Unsupported resolution · {medida}. Try 1280x720 or 1920x1080.")
 
 
 def acelerar(exe):
@@ -1438,9 +1442,11 @@ def preparar(juego, medida, opciones):
 
 TITULO = "Simon the Sorcerer 3D Remastered"
 ARCHIVO = "Remastered.json"
+# Append presets so existing book settings retain their original indices.
 RESOLUCIONES = ("1280x720", "1366x768", "1600x900",
                 "1920x1080", "2560x1080", "2560x1440", "3440x1440", "3840x1600",
-                "3840x2160", "5120x2160")
+                "3840x2160", "5120x2160", "1280x800", "1440x900", "1680x1050",
+                "1920x1200", "2560x1600", "3840x2400")
 PERFILES = ("auto", "xbox", "playstation", "nintendo", "generico")
 FPS_LIMITS = (30, 45, 60, 100, 230, 0)
 FPS_CHOICES = {str(fps) if fps else "unlimited": fps for fps in FPS_LIMITS}
@@ -1578,7 +1584,8 @@ def codificar_libro(juego, cfg):
             resultado.append(LISTAS[k].index(datos[k]) if datos[k] in LISTAS[k] else 0)
         else:
             resultado.append(int(datos[k]))
-    return "".join(map(str, resultado))
+    # One hex digit per option keeps all older offsets and values intact.
+    return "".join(format(v,"X") for v in resultado)
 
 
 def importar_libro(juego):
@@ -1589,7 +1596,8 @@ def importar_libro(juego):
     if ruta.is_symlink():
         raise ValueError(f"Preserved symbolic link {ruta}")
     texto = ruta.read_text(encoding="ascii").strip()
-    if len(texto) not in (14, 18, 19, 20, 21, len(PAGINAS)) or not re.fullmatch(r"[0-9-]+", texto):
+    if (len(texto) not in (14, 18, 19, 20, 21, len(PAGINAS))
+            or not re.fullmatch(r"[0-9A-F-][0-9-]+", texto)):
         raise ValueError("Invalid book settings")
     cfg, escena, carga = detectar(juego)
     extras = {"intro": escena, "carga": carga}
@@ -1597,12 +1605,13 @@ def importar_libro(juego):
         if v == "-":
             continue
         valores = LISTAS.get(k, (False, True))
-        if int(v) >= len(valores):
+        index = int(v,16)
+        if index >= len(valores):
             raise ValueError(f"Invalid book value for {k}")
         if k in extras:
-            extras[k] = valores[int(v)]
+            extras[k] = valores[index]
         else:
-            cfg[k] = valores[int(v)]
+            cfg[k] = valores[index]
             if k == "resolucion":
                 cfg["hd"] = True
     guardar(juego, cfg, extras["intro"], extras["carga"])
@@ -1651,6 +1660,11 @@ def virtual_mode(resolution):
 def session_config(juego):
     """Keep command-line overrides out of the saved settings."""
     cfg = leer(juego)
+    if "SIMON_WINDOW_OVERRIDE" in os.environ:
+        size = os.environ["SIMON_WINDOW_OVERRIDE"]
+        if size == "saved":
+            size = cfg["resolucion"]
+        cfg.update(hd=True, completa=False, resolucion=validar(size))
     if "SIMON_LIMIT_OVERRIDE" in os.environ:
         value = os.environ["SIMON_LIMIT_OVERRIDE"]
         if value not in FPS_CHOICES:
@@ -1661,14 +1675,38 @@ def session_config(juego):
     return cfg
 
 
+def display_mode(cfg, original, preview=False):
+    """Resolve the same display mode for launch and --status without saving it."""
+    if preview:
+        return "1920x1080", False, None
+    if not cfg["completa"]:
+        return cfg["resolucion"] if cfg["hd"] else original, False, None
+    native = monitor()
+    if native:
+        try:
+            return validar(native), True, None
+        except ValueError:
+            reason = f"Full screen is unavailable at {native}."
+    else:
+        reason = "The desktop resolution could not be detected."
+    # The window adapter scales to the work area, even on a smaller display.
+    size = cfg["resolucion"]
+    notice = f"{reason} Using a {size} window for this session."
+    if cfg["libro"] or cfg["journal"]:
+        notice += " Press F2 to change display settings."
+    return size, False, notice
+
+
 def lanzar(juego, original, prueba=False):
     importar_libro(juego)
     cfg = session_config(juego)
-    if prueba:
-        if not (juego / ARCHIVO).exists():
-            cfg.update(dict.fromkeys(CLAVES.values(), True))
-        cfg.update(hd=True, completa=False, resolucion="1920x1080")
-    medida = monitor() if cfg["completa"] else cfg["resolucion"] if cfg["hd"] else original
+    if prueba and not (juego / ARCHIVO).exists():
+        cfg.update(dict.fromkeys(CLAVES.values(), True))
+    medida, fullscreen, notice = display_mode(cfg, original, prueba)
+    if prueba or notice:
+        cfg.update(hd=True, completa=fullscreen, resolucion=medida)
+    if notice:
+        print(notice, file=sys.stderr, flush=True)
     # Runtime defaults leave the stored preferences and mod switches reversible.
     if cfg["journal"]:
         cfg.update(book_tabs=True, shortcuts=True)

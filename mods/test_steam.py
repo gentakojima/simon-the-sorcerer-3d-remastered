@@ -316,6 +316,31 @@ class SteamTests(unittest.TestCase):
             self.assertEqual((result["resolution"],result["fullscreen"]),(size,full))
         self.assertEqual((self.game/plus.ARCHIVO).read_bytes(),before)
 
+    def test_display_recovery_and_overrides_are_visible_in_status(self):
+        import io
+        self.tools()
+        plus.opciones(self.game,dict(plus.INICIAL,completa=True,resolucion="1600x900",
+                                   hd=True,libro=True))
+        before=(self.game/plus.ARCHIVO).read_bytes()
+        for desktop,args,size,full,notice in (
+                ("3840x2400",[],"3840x2400",True,False),
+                ("3840x2400",["--windowed"],"1600x900",False,False),
+                ("3840x2400",["--windowed","1920x1200"],"1920x1200",False,False),
+                ("5120x1440",[],"1600x900",False,True),
+                (None,[],"1600x900",False,True)):
+            buf=io.StringIO()
+            with self.subTest(desktop=desktop,args=args),patch.dict(os.environ), \
+                 patch("sys.argv",["steam.py","--status",*args]),patch("sys.stdout",buf), \
+                 patch.object(plus,"monitor",return_value=desktop):
+                self.assertEqual(steam.main(),0)
+                result=json.loads(buf.getvalue())
+                self.assertEqual((result["resolution"],result["fullscreen"]),(size,full))
+                self.assertEqual("display_notice" in result,notice)
+                if notice:
+                    self.assertIn("F2",result["display_notice"])
+                    self.assertIn(size,result["display_notice"])
+                self.assertEqual((self.game/plus.ARCHIVO).read_bytes(),before)
+
     def test_explicit_and_unavailable_runtimes(self):
         args=["wine","SimonPlus.exe"]
         os.environ["SIMON_RUNTIME"]="proton"

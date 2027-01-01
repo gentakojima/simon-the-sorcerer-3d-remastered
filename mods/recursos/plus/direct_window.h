@@ -12,7 +12,7 @@ static int requestedWindow(void) {
     DWORD len=GetEnvironmentVariableA("SIMON_WINDOW_SIZE",size,sizeof size);
     int w,h;
     if (!len || len>=sizeof size || sscanf(size,"%4dx%4d",&w,&h)!=2 ||
-        w<640 || w>5120 || h<480 || h>2160) return 0;
+        w<640 || w>5120 || h<480 || h>2400 || w*h>5120*2160) return 0;
     renderSize=(WindowSize){w,h};
     return 1;
 }

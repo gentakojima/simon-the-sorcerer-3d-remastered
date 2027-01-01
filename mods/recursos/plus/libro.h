@@ -19,12 +19,21 @@ static void optionName(int k,char *text,size_t n) {
     snprintf(text,n,"%s%s",translated(nombres[k]),restart?" *":"");
 }
 static const char *res[]={"1280 × 720","1366 × 768","1600 × 900","1920 × 1080",
-    "2560 × 1080","2560 × 1440","3440 × 1440","3840 × 1600","3840 × 2160","5120 × 2160"};
+    "2560 × 1080","2560 × 1440","3440 × 1440","3840 × 1600","3840 × 2160","5120 × 2160",
+    "1280 × 800","1440 × 900","1680 × 1050","1920 × 1200","2560 × 1600","3840 × 2400"};
 static const char *perfiles[]={"Auto","Xbox","PlayStation","Nintendo","Generic"};
 static const char *arranques[]={"Main menu","Saved games"};
 static const char *sonidos[]={"Chapter start","Silent","Original","Glass only","Short"};
-static const int maximos[NOPC]={10,2,2,2,2,2,5,2,3,5,2,2,2,2,3,4,2,2,LIMIT_COUNT,2,2,2};
+enum { RES_COUNT=sizeof res/sizeof res[0] };
+static const char optionDigits[]="0123456789ABCDEF";
+_Static_assert(RES_COUNT<=sizeof optionDigits-1,"Book settings use one hex digit per option");
+static const int maximos[NOPC]={RES_COUNT,2,2,2,2,2,5,2,3,5,2,2,2,2,3,4,2,2,LIMIT_COUNT,2,2,2};
 static int libroX,libroY,libroW,libroH;
+
+static int optionValue(char code) {
+    const char *digit=strchr(optionDigits,code);
+    return digit?(int)(digit-optionDigits):-1;
+}
 
 static int readSettings(void) {
     if (listoLibro) return 1;
@@ -34,8 +43,10 @@ static int readSettings(void) {
     if (count<=RUN_ON_CLICK) originales[RUN_ON_CLICK]='0'+runOnClick;
     if (count<=CAMERA_CONTROLS) originales[CAMERA_CONTROLS]='0'+cameraControls;
     if (count<=HD_TEXTURES) originales[HD_TEXTURES]='1';
-    for (int i=0;i<NOPC;i++)
-        if (originales[i]<'0' || originales[i]>='0'+maximos[i]) return 0;
+    for (int i=0;i<NOPC;i++) {
+        int value=optionValue(originales[i]);
+        if (value<0 || value>=maximos[i]) return 0;
+    }
     memcpy(valores,originales,sizeof valores);
     listoLibro=1;
     return 1;
@@ -43,8 +54,10 @@ static int readSettings(void) {
 static void changeOption(int pos,int delta) {
     if (pos<0 || pos>=optionCount()) return;
     int k=optionKey(pos),n=maximos[k];
-    valores[k]='0'+(valores[k]-'0'+delta+n)%n;
-    if (k==0 && valores[1]=='1') {valores[1]='0';tocado[1]=1;}
+    valores[k]=optionDigits[(optionValue(valores[k])+delta+n)%n];
+    /* A temporary window can have a saved full-screen preference. Choosing
+       a specific size in the book must also persist windowed mode. */
+    if (k==0) {valores[1]='0';tocado[1]=1;}
     if (k==FPS_COUNTER) showFPS=valores[k]=='1';
     if (k==FPS_LIMIT) setFrameIndex(valores[k]-'0');
     if (k==RUN_ON_CLICK) runOnClick=valores[k]=='1';
@@ -54,7 +67,7 @@ static void changeOption(int pos,int delta) {
 static const char *etiquetaOpcion(int i) {
     const char *sizes[]={"Medium","Large","Extra large"};
     const char *shades[]={"Off","Light","Dark","Solid"};
-    int v=valores[i]-'0';
+    int v=optionValue(valores[i]);
     switch(i) {
         case 0: return valores[1]=='1'?"Native":res[v];
         case 6: return perfiles[v];

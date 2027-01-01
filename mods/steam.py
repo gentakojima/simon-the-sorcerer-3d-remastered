@@ -420,6 +420,9 @@ def main():
     renderer.add_argument("--builtin","--classic",dest="render",action="store_const",const="builtin")
     renderer.add_argument("--d7vk",dest="render",action="store_const",const="d7vk")
     parser.add_argument("--fps",action="store_true",help="Show a small FPS counter")
+    parser.add_argument("--windowed",nargs="?",const="saved",metavar="WIDTHxHEIGHT",
+                        choices=("saved",*plus.RESOLUCIONES),
+                        help="Play in a window for one session at the saved size or a preset such as 1920x1200")
     parser.add_argument("--fps-limit",choices=tuple(plus.FPS_CHOICES),help="Override the frame rate limit for this session")
     parser.add_argument("--benchmark",action="store_true",
                         help="Print frame timings after exiting play or preview")
@@ -433,6 +436,10 @@ def main():
         parser.error("Proton selection is available for Steam only")
     if args.benchmark and (args.status or args.command not in ("play","preview")):
         parser.error("--benchmark requires play or preview")
+    if args.windowed:
+        if args.command not in ("play","status"):
+            parser.error("--windowed requires play or status")
+        os.environ["SIMON_WINDOW_OVERRIDE"]=args.windowed
     if args.runtime:
         os.environ["SIMON_RUNTIME"]=args.runtime
     if args.render:
@@ -450,14 +457,9 @@ def main():
         result={**info,"path":str(game),"installed":installed}
         if installed:
             cfg=plus.session_config(game)
-            preview=args.command=="preview"
-            fullscreen=cfg["completa"] and not preview
-            if preview:
-                resolution="1920x1080"
-            elif fullscreen:
-                resolution=plus.monitor()
-            else:
-                resolution=cfg["resolucion"] if cfg["hd"] else original_mode(game)
+            resolution,fullscreen,notice=plus.display_mode(cfg,original_mode(game),args.command=="preview")
+            if notice:
+                result["display_notice"]=notice
             if WINDOWS:
                 result.update(runtime="Windows",renderer="DirectDraw (native)")
             elif args.gog is not None:

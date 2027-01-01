@@ -622,6 +622,21 @@ class Remastered(unittest.TestCase):
                 self.assertNotIn("explorer", args)
                 self.assertEqual((self.juego/"SimonMod.txt").read_bytes().splitlines()[1], b"3440 * 1440 * 32")
 
+    def test_monitor_change_uses_a_temporary_window_only_when_needed(self):
+        plus.opciones(self.juego,dict(plus.INICIAL,completa=True,resolucion="1600x900",hd=True))
+        saved = (self.juego/plus.ARCHIVO).read_bytes()
+        for desktop,window in (("3440x1440",""), ("3840x2400",""), ("5120x1440","1600x900"),
+                               (None,"1600x900"), ("3440x1440","")):
+            with self.subTest(desktop=desktop), patch.dict(os.environ,clear=True), \
+                 patch.object(plus,"monitor",return_value=desktop), patch("os.chdir"), \
+                 patch("os.execvp"), patch("sys.stderr") as err:
+                plus.lanzar(self.juego,"1024x768")
+                self.assertEqual(os.environ["SIMON_WINDOW_SIZE"],window)
+                self.assertEqual(err.write.called,bool(window))
+                line = (window or desktop).replace("x"," * ")+" * 32"
+                self.assertEqual((self.juego/"SimonMod.txt").read_text().splitlines()[1],line)
+                self.assertEqual((self.juego/plus.ARCHIVO).read_bytes(),saved)
+
     def test_book_changes_survive_restart(self):
         for item in (3, 5):
             folder = next((plus.MODS.parent / "originales").glob(f"{item:03}_*"))
@@ -1045,11 +1060,34 @@ class Standalone(unittest.TestCase):
     def test_dimensiones(self):
         for modo in plus.RESOLUCIONES:
             self.assertEqual(plus.validar(modo), modo)
-        for modo in ("1920x0", "8000x4000", "800x600 -otro", "X", "600x900"):
+        for modo in ("1920x0", "8000x4000", "800x600 -otro", "X", "600x900", "5120x2400"):
             with self.assertRaises(ValueError):
                 plus.validar(modo)
         with patch("subprocess.check_output", return_value="DP-1 connected primary 3440x1440+0+0"):
             self.assertEqual(plus.monitor(), "3440x1440")
+        with patch("subprocess.check_output", side_effect=FileNotFoundError):
+            self.assertIsNone(plus.monitor())
+
+    def test_book_display_codes_match_the_adapter_and_round_trip(self):
+        header = (plus.RECURSOS/"libro.h").read_text(encoding="utf-8")
+        modes = re.findall(r'"(\d+) × (\d+)"',header)
+        self.assertEqual(tuple("x".join(m) for m in modes),plus.RESOLUCIONES)
+        pending = self.juego/plus.PENDIENTES
+        cfg = plus.INICIAL.copy()
+        with patch("configurar.detectar",return_value=(cfg,"original","corto")), \
+             patch("configurar.guardar") as save:
+            for index,size in enumerate(plus.RESOLUCIONES):
+                settings = plus.codificar_libro(self.juego,dict(cfg,resolucion=size))
+                self.assertEqual(len(settings),len(plus.PAGINAS))
+                self.assertEqual(settings[0],format(index,"X"))
+                pending.write_text(settings[0]+"0"+"-"*(len(settings)-2))
+                plus.importar_libro(self.juego)
+                self.assertEqual(save.call_args.args[1]["resolucion"],size)
+                self.assertFalse(pending.exists())
+            for text in ("G0","0A"):
+                pending.write_text(text+"-"*20)
+                with self.assertRaises(ValueError):
+                    plus.importar_libro(self.juego)
 
     def test_fps_session_override(self):
         plus.opciones(self.juego,dict(plus.INICIAL,frame_limiter=True,fps_limit=45))
