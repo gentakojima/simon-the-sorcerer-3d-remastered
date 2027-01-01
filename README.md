@@ -164,7 +164,7 @@ Watch the original automatic camera swing around when Simon changes direction. T
 ### Dialogue and cutscenes
 
 - **Opening recap** retells the first two adventures in sharper yellow lettering in the installed language. On wide screens, the camera stays close to the stars until it pulls back to reveal the painting.
-- **Smoother camera motion · Experimental** gives scripted shots gentler starts, turns and stops, from the title flyby to the ending. The same easing applies when the camera glides between views during play. You can [restore the original motion](mods/README.md#camera-motion) independently of the artwork.
+- **[Smoother camera motion](mods/README.md#camera-motion)** gives scripted shots gentler starts, turns and stops, from the title flyby to the ending. The same easing applies when the camera glides between views during play.
 - **Subtitles** use larger text on a full-width translucent background. You can change the size and background or turn subtitles off.
 - **Dialogue choices** use your subtitle size and background settings. Click a reply to select it.
 - **Dialogue history** keeps the last 200 lines from the current session, including lines you skipped. Open History in the book or press H.

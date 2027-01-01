@@ -572,7 +572,7 @@ Use the in-game book for preferences on both platforms.
 | 097 | Restores the [opening crawl and tower](recursos/plus/Art.md#opening-cinematics), including the painted star field, Sordid’s portrait, banners, workshop, armour and Runt. The recap supports all seven languages. |
 | 098 | Restores the [ceremony on the pyramid](recursos/plus/Art.md#opening-cinematics), with closely spaced steps, a redrawn summit, bell, costumes and animated faces. |
 | 099 | Replaces the two animated flame sequences in the introductions, menu flyby and six other models that use them. |
-| 100 | [Smooths camera motion](#camera-motion) in the flyby, cutscenes and scripted transitions during play. Experimental, enabled by default. |
+| 100 | [Smooths camera motion](#camera-motion) in the flyby, cutscenes and scripted transitions during play. |
 | 101 | Restores the [grass and worn paths at Acre Gap](recursos/plus/Art.md#acre-gap) and aligns the ground textures from the telephone box to the firing range. |
 
 To prepare without launching, run `./steam.sh --install-only` for Steam or
@@ -587,22 +587,16 @@ restores the individual choices. Only the original development shortcut
 
 ### Camera motion
 
-Mod 100 is experimental and enabled by default. Watch the camera bank
-through the arches in the title flyby, pull back from the stars in the
-opening scene or move in on the lever in the first room. It builds up
-speed gradually, rounds bends and slows down as the shot comes to rest.
+Mod 100 lets the camera build up speed gradually, round bends and slow
+down as each shot comes to rest. You can see it bank through the arches
+in the title flyby, pull back from the stars in the opening scene and
+move in on the lever in the first room.
 Hard cuts and still shots keep their timing. You retain direct control
 of the camera when using the mouse or right stick.
 
 On widescreen displays, the opening camera takes a wider turn as it
 pulls back from the portrait. It passes beside the nearest candle and
 eases into the tilt towards Runt. The shot ends on the original cue.
-
-To compare, close the game, run `python3 -B mods/remastered.py 100 revert`
-and relaunch. Use `python3 -B mods/remastered.py 100 apply` to restore the
-smoothed paths. Both commands keep the textures and the framing of the recap.
-On Windows, replace `python3` with `py -3`. For GOG, append
-`--game "./Simon the Sorcerer 3D Remastered/versions/gog/Game"`.
 
 [camera_tracks.py](camera_tracks.py) reads the animation cues for each
 scene. It follows each camera to its controller and interpolates position
@@ -616,8 +610,7 @@ For moves that start from the current view, the engine calculates the
 path during play. [camera_glide.h](recursos/plus/camera_glide.h) adjusts
 how much of the remaining distance the camera travels on each update of
 `GlideToPoint`, `GlideToCamera` and `GlideToDistance`. The arrival time
-stays the same. The option still uses the original `intro_cameras` key
-so existing installations keep their choice.
+stays the same.
 
 ## Files and reproducibility
 
