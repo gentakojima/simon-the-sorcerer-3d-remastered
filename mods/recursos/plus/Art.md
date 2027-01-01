@@ -75,6 +75,7 @@ The chapter artwork uses the [Remastered wordmark](Remastered.png) and its [orig
 | 095 | Temple arches, pyramid and bell ringer | [Paintings and prompts](summit/Prompts.md) · [Stair mapping](../../summit.py) · [Texture packer](pack-summit.sh) |
 | 096 | Acre Gap and the Gnome Firing Contest | [Paintings and prompts](acre/Prompts.md) · [Lettering](acre/labels.h) · [Texture packer](pack-acre.sh) |
 | 097–099 | Sordid’s tower, the ceremony on the pyramid and animated fire | [Paintings and prompts](prologue/Prompts.md) · [Opening text](prologue/recap.h) · [Texture packer](pack-prologue.sh) |
+| 101 | Acre Gap meadow and firing range | [Paintings and prompts](meadow/Prompts.md) · [Ground mapping](meadow/mesh.py) · [Texture packer](pack-meadow.sh) |
 
 ## Opening cinematics
 
@@ -131,6 +132,10 @@ The two contest banners share a single texture in the game. [The new layout](../
 The scoreboard starts with two competitors. When Simon registers, the clerk adds one of four possible names to the third row. The [contest lettering](acre/labels.h) includes the translated joke when Simon declines to give his name. The banners, score sign and third row support all seven languages. The [invitation](#signs-and-lettering) at the entrance uses the same event name.
 
 Run [pack-acre.sh](pack-acre.sh) after editing a translation. It uses the fonts below, ImageMagick 7, a C compiler, Cairo, FreeType and `pkg-config`. Both launchers use the prebuilt textures.
+
+The ground from the telephone box to the contest uses a [new grass and earth texture](meadow/Prompts.md). The 2048 × 2048 meadow follows the worn areas of the 128 × 128 original. The short grass on the range uses one continuous 1024 × 2048 painting in place of a repeating 32 × 32 tile. The stripes fade into the surrounding grass at the edge of the field.
+
+The [ground mapping](meadow/mesh.py) lines up the grass across the entrance and matches the texture coordinates of the adjoining forest. The rest of the forest keeps its original materials. See [how to rebuild the ground](../../README.md#rebuilding-the-acre-gap-ground).
 
 ## Temple walls and opening scenery
 

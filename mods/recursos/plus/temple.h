@@ -97,7 +97,8 @@ static void selectTempleModel(void) {
             opcion("SIMON_CHAMBER_ES") || opcion("SIMON_TEMPLE_INTERIORS");
     int signs=opcion("SIMON_WAY_SIGNS");
     useRavine=opcion("SIMON_RAVINE_ROCK");
-    useLowerForest=signs || useRavine || opcion("SIMON_CONTEST_POSTER") || opcion("SIMON_ACRE_GAP");
+    useLowerForest=signs || useRavine || opcion("SIMON_CONTEST_POSTER") ||
+                   opcion("SIMON_ACRE_GAP") || opcion("SIMON_ACRE_FLOOR");
     useTrader=opcion("SIMON_TOMB_TRADER");
     useSummit=opcion("SIMON_TEMPLE_SUMMIT");
     useGrounds=signs || useRavine || useTrader || useSummit ||

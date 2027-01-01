@@ -94,6 +94,7 @@ NAMES = (
     "Restore the temple ceremony, its characters, stairways and bell",
     "Redraw the animated flames in the flyby, both introductions and shared scenes",
     "Smooth scripted camera moves and turns throughout the game (experimental)",
+    "Restore Acre Gap's grass, worn earth and contest lawn and align the entrance terrain",
 )
 
 

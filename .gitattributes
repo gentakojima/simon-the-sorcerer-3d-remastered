@@ -13,6 +13,7 @@
 *.rgb binary
 *.rgba binary
 *.a8z binary
+*.uv binary
 *.dll binary
 *.exe binary
 *.zip binary

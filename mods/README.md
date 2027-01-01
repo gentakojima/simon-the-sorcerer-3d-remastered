@@ -422,7 +422,7 @@ during dialogue or on the title screen.
 | On the next launch (`*`) | Resolution, full screen, HD textures, mouse, controller, on launch and loading audio |
 
 **HD textures** controls the 3D surface replacements in 047, 049, 050,
-054, 057, 063–068, 071–076, 086, 088, 089 and 094–099. Turning it off keeps each individual selection for the next
+054, 057, 063–068, 071–076, 086, 088, 089, 094–099 and 101. Turning it off keeps each individual selection for the next
 time you turn it on. HUD, menus, subtitles and loading illustrations
 keep their own settings.
 
@@ -573,6 +573,7 @@ Use the in-game book for preferences on both platforms.
 | 098 | Restores the [ceremony on the pyramid](recursos/plus/Art.md#opening-cinematics), with closely spaced steps, a redrawn summit, bell, costumes and animated faces. |
 | 099 | Replaces the two animated flame sequences in the introductions, menu flyby and six other models that use them. |
 | 100 | [Smooths camera motion](#camera-motion) in the flyby, cutscenes and scripted transitions during play. Experimental, enabled by default. |
+| 101 | Restores the [grass and worn paths at Acre Gap](recursos/plus/Art.md#acre-gap) and aligns the ground textures from the telephone box to the firing range. |
 
 To prepare without launching, run `./steam.sh --install-only` for Steam or
 `./gog.sh "/path/to/game" --install-only` for GOG. The Windows equivalents
@@ -721,6 +722,26 @@ builds the matching controller helper.
 python3 -B -m unittest discover -s mods -b
 mods/recursos/plus/compilar.sh
 ```
+
+### Rebuilding the Acre Gap ground
+
+Mod 101 works independently of the contest signs and scenery in 096.
+[acre_floor.py](acre_floor.py) gives the meadow and the firing range their
+own materials in `lowerHD.nif`. The Windows and Linux launchers use the
+included textures and coordinates directly.
+
+To rebuild them from the [two paintings](recursos/plus/meadow/Prompts.md),
+run this command from the repository root with the original GOG or Steam
+model. The build uses Python 3 with NumPy, ImageMagick 7 and a C11 compiler.
+
+```sh
+sh mods/recursos/plus/pack-meadow.sh "/path/to/Game/Data/Zone2Forest/Z2LOWERLAND.NIF"
+```
+
+[mesh.py](recursos/plus/meadow/mesh.py) aligns the texture coordinates
+along shared edges. [bake.c](recursos/plus/meadow/bake.c) uses the old
+ground texture to locate the worn areas, then blends the mown stripes into
+the meadow around the edge of the range.
 
 ## Compatibility notes for the original seven mods
 

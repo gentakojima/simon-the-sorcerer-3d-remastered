@@ -13,6 +13,7 @@ import subprocess
 import tempfile
 from collections import Counter
 
+import acre_floor
 import camera_models
 import model_images
 import prologue
@@ -1226,7 +1227,7 @@ SCENE_TEXTURES = ("flyby_door", "gate_garden", "pyramid_stairs", "altar_mask", "
                   "tree_floor", "temple_grounds", "tree_stairs", "judas_hut", "simon_faces", "simon_outfit",
                   "way_signs", "chamber_es", "tower_sky", "village_huts", "church_walls", "ravine_rock",
                   "contest_poster", "temple_interiors", "flyby_arches", "tomb_trader", "temple_summit",
-                  "acre_gap", "prologue", "ceremony", "flames")
+                  "acre_gap", "prologue", "ceremony", "flames", "acre_floor")
 
 
 def scene_options(opciones):
@@ -1285,6 +1286,7 @@ def preparar(juego, medida, opciones):
     vendor = SHOPKEEPER if opciones.get("tomb_trader") else ()
     if vendor:
         grounds += directions(TOMB_TRADER,lang)
+    meadow = opciones.get("acre_floor")
     lower = ()
     if signs:
         grounds += directions(FOREST_SIGNS,lang)
@@ -1300,7 +1302,7 @@ def preparar(juego, medida, opciones):
         grounds += RAVINE[1:3]
     simon = (SIMON_FACES if opciones.get("simon_faces") else ()) + (
         SIMON_OUTFIT if opciones.get("simon_outfit") else ())
-    if (temple or grounds or lower or simon or flames or opciones.get("camera_controls") or opciones.get("chapter_one")
+    if (temple or grounds or lower or meadow or simon or flames or opciones.get("camera_controls") or opciones.get("chapter_one")
             or opciones.get("chapter_cards") or opciones.get("depth_buffer") or opciones.get("travel_map")
             or opciones.get("sprint") or opciones.get("chakara") or opciones.get("compact_actions")
             or opciones.get("slower_boulder") or opciones.get("eye_camera") or opciones.get("eye_light")
@@ -1328,7 +1330,7 @@ def preparar(juego, medida, opciones):
             ("Data/Z1Temple","tomb.nif","altarHD.nif",temple),
             ("Data/Zone2Forest","Z2SUB2TEMPLEGROUNDS.nif","groundsHD.nif",grounds),
             *(prologue.SHARED_FIRES if flames else ())):
-        if not textures:
+        if not textures and not (target == "lowerHD.nif" and meadow):
             continue
         model = juego/folder/source
         if (juego/"Data").is_symlink() or model.parent.is_symlink() or model.is_symlink():
@@ -1338,9 +1340,12 @@ def preparar(juego, medida, opciones):
                    "ringerHD.nif":BELL_COPIES}.get(target)
         data = model.read_bytes()
         image_ids = None
-        if target == "lowerHD.nif" and opciones.get("acre_gap"):
-            data = banner_lettering(data)
-            image_ids = ACRE_IMAGES
+        if target == "lowerHD.nif":
+            if meadow:
+                data = acre_floor.apply(data,RECURSOS)
+            if opciones.get("acre_gap"):
+                data = banner_lettering(data)
+                image_ids = ACRE_IMAGES
         if target == "groundsHD.nif":
             image_ids = GROUND_IMAGES
             if vendor:
@@ -1472,7 +1477,8 @@ CLAVES = {8: "hd", 9: "completa", 10: "guia", 11: "salir", 12: "partidas",
           87: "smooth_routes", 88: "temple_interiors", 89: "flyby_arches",
           90: "mouse_camera", 91: "object_actions", 92: "mouse_look", 93: "eye_light",
           94: "tomb_trader", 95: "temple_summit", 96: "acre_gap",
-          97: "prologue", 98: "ceremony", 99: "flames", 100: "intro_cameras"}
+          97: "prologue", 98: "ceremony", 99: "flames", 100: "intro_cameras",
+          101: "acre_floor"}
 INICIAL = {**dict.fromkeys(CLAVES.values(), False), "resolucion": "1280x720",
            "perfil": "auto", "silencio": False, "mando": True, "fps": False, "fps_limit": 60,
            "subtitle_size": "large", "subtitle_background": "dark", "hd_textures": True}
@@ -1740,7 +1746,7 @@ def lanzar(juego, original, prueba=False):
                   "ravine_rock", "depth_buffer", "travel_map", "sprint", "chakara", "compact_actions",
                   "free_camera", "analog_movement", "fast_booths", "wall_slide", "contest_poster",
                   "smooth_routes", "temple_interiors", "flyby_arches", "mouse_camera", "object_actions",
-                  "mouse_look", "eye_light", "tomb_trader", "temple_summit", "acre_gap", "flames",
+                  "mouse_look", "eye_light", "tomb_trader", "temple_summit", "acre_gap", "acre_floor", "flames",
                   "intro_cameras"):
         os.environ["SIMON_"+clave.upper()] = str(int(active[clave]))
     os.environ["SIMON_CHAMBER_ES"] = str(int(active["chamber_es"] and language(juego)=="es"))
