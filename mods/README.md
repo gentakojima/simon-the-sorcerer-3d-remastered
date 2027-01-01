@@ -209,6 +209,7 @@ Press Esc or Start / Options to hide it. Select **Settings** to open the book.
 | Inventory | Space | Click the hand frame | Top face button |
 | Saved games | Esc | Open Inventory and select Saves | Start or Options |
 | Dialogue history | H | Hold the middle button during play or tap it during dialogue | View / Share |
+| Call the Fairy Godmother | G | Hold the left button and choose Call the Fairy Godmother | Hold RT and tap View / Back, R2 + Create / Share or ZR + Minus |
 | Settings | F2 | Options tab | Use the book tabs |
 
 The original keyboard mapping appears on page 7 of the GOG manual.
@@ -368,7 +369,10 @@ Walls, doors and interactive objects keep their usual behavior.
 ### Forest guide
 
 In either outdoor half of the forest, hold the left mouse button and
-choose **Call the Fairy Godmother**, or press **G**. The fairy appears
+choose **Call the Fairy Godmother**, or press **G**. On a controller,
+hold the right trigger and tap **View** (Xbox), **Create** or **Share**
+(PlayStation), **Minus** (Nintendo) or **Back** (generic). Release both
+before choosing a destination. The fairy appears
 with her original Chapter One animation. Ask for a guide to start a trip.
 Choose a reply with the mouse or use the arrows and Enter.
 You can also use the D-pad and the action button. Choose **Back** to

@@ -78,7 +78,7 @@ static const char *hintKey(const Hint *hint) {
     }
     return hint->key;
 }
-static int buildGuide(int code,int limit) {
+static int buildGuide(int code,int limit,int fairy) {
     int mouse=dispositivo==RATON,keyboard=dispositivo==TECLADO;
     const char *eyeKey=mouseCamera?"Hold left":"Right click";
     Hint viewHelp[]={{"Click","Examine",0},{eyeKey,"Look / crouch",0},{"Wheel","Switch target",0}};
@@ -112,15 +112,21 @@ static int buildGuide(int code,int limit) {
         count=items==aimPad?2:3;
     }
     int h=max(22,alto*38/1000),d=h*78/100,space=max(3,h/5);
-    int w=0,keyWidth[11],wordWidth[11];
+    Hint summon={keyboard?"G":dispositivo==XBOX?"RT+View":dispositivo==SONY?"R2+Create":
+                 dispositivo==NINTENDO?"ZR+−":"RT+Back","Fairy",0};
+    enum { MAX_HINTS=sizeof keysHelp/sizeof *keysHelp+1 };
+    const Hint *tips[MAX_HINTS];
+    for (int i=0;i<count;i++) tips[i]=items+i;
+    if (fairy && (items==padHelp || items==keysHelp)) tips[count++]=&summon;
+    int w=0,keyWidth[MAX_HINTS],wordWidth[MAX_HINTS];
     HDC dc=CreateCompatibleDC(NULL);
     if (!dc) return 0;
     HFONT font=NULL;
     HGDIOBJ oldFont=NULL;
-    WCHAR keys[11][64],words[11][64];
+    WCHAR keys[MAX_HINTS][64],words[MAX_HINTS][64];
     for (int i=0;i<count;i++) {
-        localized(keys[i],64,hintKey(items+i));
-        localized(words[i],64,items[i].action);
+        localized(keys[i],64,hintKey(tips[i]));
+        localized(words[i],64,tips[i]->action);
     }
     int fs=h*54/100;
     for (;;) {
@@ -133,7 +139,7 @@ static int buildGuide(int code,int limit) {
             SIZE m;
             const WCHAR *key=keys[i],*action=words[i];
             GetTextExtentPoint32W(dc,key,lstrlenW(key),&m);
-            keyWidth[i]=items[i].face?d:max(d,m.cx+space*2);
+            keyWidth[i]=tips[i]->face?d:max(d,m.cx+space*2);
             GetTextExtentPoint32W(dc,action,lstrlenW(action),&m);
             wordWidth[i]=m.cx;
             w+=keyWidth[i]+space+wordWidth[i]+space*2;
@@ -157,11 +163,11 @@ static int buildGuide(int code,int limit) {
         for (int i=0,x=space;i<count;i++) {
             int k=keyWidth[i],y=(h-d)/2;
             RECT r={x,y,x+k,y+d};
-            if (items[i].face) faceKey(dc,r,items[i].face-1);
+            if (tips[i]->face) faceKey(dc,r,tips[i]->face-1);
             else {
-                int running=(&items[i]==padHelp+9 && sprint.pad) ||
-                    (&items[i]==mouseHelp+3 && sprintEnabled && andando && corriendo==2) ||
-                    (&items[i]==keysHelp+10 && (GetKeyState(VK_CAPITAL)&1));
+                int running=(tips[i]==padHelp+9 && sprint.pad) ||
+                    (tips[i]==mouseHelp+3 && sprintEnabled && andando && corriendo==2) ||
+                    (tips[i]==keysHelp+10 && (GetKeyState(VK_CAPITAL)&1));
                 shape(dc,r,max(3,d/3),running?RGB(18,107,61):RGB(61,50,62),RGB(183,153,100));
                 SetTextColor(dc,RGB(255,232,175));
                 DrawTextW(dc,keys[i],-1,&r,DT_CENTER|DT_VCENTER|DT_SINGLELINE|DT_NOPREFIX);
@@ -208,6 +214,8 @@ static void drawGuide(void) {
     if (compactActions && hudHover) code+=4096*usableItem()+8192*!!CAMPO(BYTE,0x2fc);
     if (sprintEnabled) code+=1024*(dispositivo==TECLADO?(GetKeyState(VK_CAPITAL)&1):
                                   dispositivo==RATON?(andando && corriendo==2):sprint.pad);
-    if ((!guide.pixels || code!=guide.code) && !buildGuide(code,ancho-2*margin)) return;
+    int fairy=dispositivo!=RATON && canCallFairy();
+    if (fairy) code|=524288;
+    if ((!guide.pixels || code!=guide.code) && !buildGuide(code,ancho-2*margin,fairy)) return;
     blendHint(&guide,ancho-margin-guide.w,alto-margin-guide.h);
 }

@@ -245,9 +245,10 @@ static void guideAdvance(NavPoint feet) {
     }
 }
 static int guideFrame(SHORT left,SHORT right,int escape) {
-    static int held;
+    static int held,padHeld;
     if (!guiding) guideNotice();
     int summoned=teclaPulsada('G',&held);
+    if (pad && teclaPulsada(VK_F8,&padHeld)) summoned=1;
     if (!guiding && !callFairy && (!summoned || panel)) return 0;
     int request=callFairy || (!guiding && summoned);
     callFairy=0;

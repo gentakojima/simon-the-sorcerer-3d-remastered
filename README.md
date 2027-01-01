@@ -142,7 +142,7 @@ Watch the original automatic camera swing around when Simon changes direction. T
 
 ### The Fairy Godmother
 
-Press **G** or hold the left mouse button and choose **Call the Fairy Godmother**. Her new guidance and puzzle hints currently cover **Chapter Two**.
+Press **G**, hold **RT** and tap **View** on a controller (**R2 + Create/Share** on PlayStation), or hold the left mouse button and choose **Call the Fairy Godmother**. Her new guidance and puzzle hints currently cover **Chapter Two**.
 
 - **[Guided journeys](mods/README.md#forest-guide)** let you follow the fairy through both halves of the forest. She flies ahead and Simon runs after her. The destinations change as you explore and solve puzzles. You can always ask for the nearest reachable telephone box in your part of the forest. Click, press a key or move a stick to take over.
 

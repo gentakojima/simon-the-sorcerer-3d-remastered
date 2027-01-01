@@ -3,10 +3,18 @@
 #include <windows.h>
 #include <xinput.h>
 #include <string.h>
+#ifdef REMASTERED
+#include "shortcuts.h"
+static BOOL fairyEnabled;
+#endif
 
 /* El orden deja los modificadores antes de las teclas que modifican. */
 enum tecla { CORRER, MIRAR, USAR, ARRIBA, ABAJO, IZQ, DER, ACCION, EXAMINAR,
-             AGACHAR, OBJETO, LIBRO, SALIR, OMITIR, SI, NO, TOTAL };
+             AGACHAR, OBJETO, LIBRO, SALIR, OMITIR, SI, NO,
+#ifdef REMASTERED
+             HADA,
+#endif
+             TOTAL };
 #ifdef REMASTERED
 static BYTE teclas[TOTAL] = {
 #else
@@ -14,17 +22,22 @@ static const BYTE teclas[TOTAL] = {
 #endif
     VK_LSHIFT, VK_TAB, VK_LMENU, VK_UP, VK_DOWN, VK_LEFT, VK_RIGHT, VK_RETURN,
     'X', 'Z', 'C', VK_SPACE, VK_ESCAPE, VK_BACK, 'Y', 'N'
+#ifdef REMASTERED
+    , VK_F8 /* A non-printing shortcut won't type G into a save name. */
+#endif
 };
 #define BIT(n) (1u << (n))
 #define BOTON(n) (p->wButtons & XINPUT_GAMEPAD_##n)
 
 typedef struct {
     int lx, ly, rx, ry;
-    BOOL atras, confirmar;
 #ifdef REMASTERED
-    BOOL keyboardLook;
-#endif
+    BOOL confirmar,keyboardLook;
+    PadShortcut shortcut;
+#else
+    BOOL atras, confirmar;
     DWORD ultimo, fin;
+#endif
 } Mando;
 
 /* Histéresis para evitar repeticiones cerca de la zona muerta. */
@@ -42,12 +55,20 @@ static unsigned traducir(Mando *m, const XINPUT_GAMEPAD *p, DWORD ahora) {
     m->ry = eje(p->sThumbRY, m->ry);
 
     /* El ReadMe del juego advierte de cuelgues al repetir Retroceso. */
+#ifdef REMASTERED
+    int fairy = fairyEnabled && p->bRightTrigger > 80 && p->bLeftTrigger <= 80 &&
+                p->wButtons == XINPUT_GAMEPAD_BACK;
+    int shortcut = padShortcut(&m->shortcut, !!BOTON(BACK), fairy, ahora);
+    if (shortcut == PAD_FAIRY) return BIT(HADA);
+    if (shortcut == PAD_HISTORY) k |= BIT(OMITIR);
+#else
     if (BOTON(BACK) && !m->atras && (!m->ultimo || ahora - m->ultimo >= 500)) {
         m->ultimo = ahora;
         m->fin = ahora + 100;
     }
     m->atras = !!BOTON(BACK);
     if (m->ultimo && (LONG)(m->fin - ahora) > 0) k |= BIT(OMITIR);
+#endif
     if (BOTON(START) && (BOTON(A) || BOTON(B))) {
         m->confirmar = TRUE;
         return BOTON(A) ? BIT(SI) : BIT(NO);
@@ -156,9 +177,11 @@ int WINAPI WinMain(HINSTANCE instancia, HINSTANCE anterior, LPSTR argumentos, in
     (void)instancia; (void)anterior; (void)mostrar;
 #ifdef REMASTERED
     /* View / Share opens dialogue history without sending Backspace. */
-    WCHAR history[4];
-    if (GetEnvironmentVariableW(L"SIMON_HISTORY",history,4)==1 && history[0]==L'1')
+    WCHAR option[4];
+    if (GetEnvironmentVariableW(L"SIMON_HISTORY",option,4)==1 && option[0]==L'1')
         teclas[OMITIR]='H';
+    fairyEnabled = (GetEnvironmentVariableW(L"SIMON_FAIRY_GUIDE",option,4)==1 && option[0]==L'1') ||
+                   (GetEnvironmentVariableW(L"SIMON_FAIRY_HINTS",option,4)==1 && option[0]==L'1');
 #endif
     STARTUPINFOW inicio = {0};
     PROCESS_INFORMATION juego;
