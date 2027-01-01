@@ -583,6 +583,10 @@ speed gradually, rounds bends and slows down as the shot comes to rest.
 Hard cuts and still shots keep their timing. You retain direct control
 of the camera when using the mouse or right stick.
 
+On widescreen displays, the opening camera takes a wider turn as it
+pulls back from the portrait. It passes beside the nearest candle and
+eases into the tilt towards Runt. The shot ends on the original cue.
+
 To compare, close the game, run `python3 -B mods/remastered.py 100 revert`
 and relaunch. Use `python3 -B mods/remastered.py 100 apply` to restore the
 smoothed paths. Both commands keep the textures and the framing of the recap.

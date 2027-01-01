@@ -238,6 +238,44 @@ def fit_crawl(source, aspect):
     return bytes(data)
 
 
+def portrait_motion(track, pos, rot):
+    """Steer around the tall left candle during the portrait pullback.
+
+    Only used with the checked opening model. Its 30 Hz scene clock starts
+    430 frames after the text begins. The wick is near (302, 184, 3486).
+    Moving towards the altar's centre leaves room for the brass tray too.
+    """
+    if track.name != b"introcam1":
+        return pos,rot
+
+    def ease(t):
+        t = min(1.,max(0.,t))
+        return t*t*t*(10 + t*(6*t-15))
+
+    # Ease in and out with zero velocity and acceleration at both joins.
+    # Keep the full offset while the lens passes the rim of the candle.
+    path = []
+    for t,p in pos:
+        frame = t*30
+        slide = ease((frame-1180)/96)*ease((1390-frame)/99)
+        path.append((t,tuple(x+slide*d for x,d in zip(p,(-10.,-26.,-6.)))))
+
+    # The camera reverses its tilt over just 37 frames. Blend nearby
+    # orientations through that turn, fading back to the unmodified
+    # shot before the final view. sample() has aligned quaternion signs.
+    turns = []
+    for t,q in rot:
+        frame = t*30
+        amount = ease((frame-1170)/50)*ease((1390-frame)/50)
+        if not amount:
+            turns.append((t,q))
+            continue
+        nearby = [(math.exp(-.5*((s-t)/.4)**2),v) for s,v in rot if abs(s-t)<=1.2]
+        avg = camera_tracks.unit(tuple(sum(w*v[i] for w,v in nearby) for i in range(4)))
+        turns.append((t,camera_tracks.slerp(q,avg,amount)))
+    return path,turns
+
+
 def scene(source, model, groups, pixels, aspect=4/3, clips=None):
     frames = list(model_images.images(source))
     signature = hashlib.sha256()
@@ -256,7 +294,8 @@ def scene(source, model, groups, pixels, aspect=4/3, clips=None):
     elif groups and model == TEMPLE:
         source = temple_steps(source)
     if clips and model != CRAWL:
-        source = camera_tracks.smooth(source, clips)
+        refine = portrait_motion if model == PICTURE and aspect > 4/3 else None
+        source = camera_tracks.smooth(source, clips, refine=refine)
         # Track length changes. Image ordinals and object IDs stay fixed.
         frames = list(model_images.images(source))
     ranges = {}

@@ -441,6 +441,11 @@ class Remastered(unittest.TestCase):
             self.assertEqual((story/name).read_bytes(),
                              camera_tracks.smooth(source,camera_tracks.shots(script)))
             self.assertEqual(source,(plus.JUEGO/"Data"/intro.name/name).read_bytes())
+        plus.preparar(self.juego,"2560x1080",dict(cfg,camera_clip=True))
+        picture = (intro/prologue.PICTURE).read_bytes()
+        self.assertEqual((story/prologue.PICTURE).read_bytes(),
+                         prologue.scene(picture,prologue.PICTURE,(),None,64/27,
+                                        camera_tracks.shots(script)))
         cfg["intro_cameras"] = False
         plus.preparar(self.juego,"1280x720",cfg)
         self.assertEqual((temple/"TombFairy.nif").read_bytes(),model)

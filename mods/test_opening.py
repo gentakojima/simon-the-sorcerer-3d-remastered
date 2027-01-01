@@ -185,6 +185,38 @@ class OpeningModels(unittest.TestCase):
             updated = story.scene(source,model,(),None,clips=cuts)
             self.assertEqual(self.assert_camera_keys_preserved(source,updated),count)
 
+    def test_wide_pullback_clears_the_candle_and_eases_the_turn(self):
+        source = (INTRO/story.PICTURE).read_bytes()
+        cuts = tracks.shots((INTRO/"OpeningScene.sim").read_bytes())
+        normal = story.scene(source,story.PICTURE,(),None,4/3,cuts)
+        wide = story.scene(source,story.PICTURE,(),None,21/9,cuts)
+        self.assertEqual(normal,tracks.smooth(source,cuts))
+        self.assertEqual(wide,story.scene(source,story.PICTURE,(),None,16/9,cuts))
+        self.assertEqual(source,story.scene(source,story.PICTURE,(),None,21/9))
+
+        def camera(data):
+            return next(t for t in tracks.cameras(data) if t.name == b"introcam1")
+
+        def clearance(data):
+            # World bounds of the wax in the separately loaded workshop.
+            low,high = (295.49,176.69,3456.32),(310.69,192.67,3486.24)
+            track = camera(data)
+            handles = tracks.bezier_handles(data,track)
+            path,_ = tracks.clip_anchors(data,track,range(1180,1390),handles,False)
+            return min(math.sqrt(sum(max(l-x,x-h,0)**2 for x,l,h in zip(p,low,high)))
+                       for _,p in path)
+
+        self.assertEqual(clearance(normal),0)
+        self.assertGreater(clearance(wide),15)
+        old,new = camera(normal),camera(wide)
+        for a,b in ((old.positions,new.positions),(old.rotations,new.rotations)):
+            self.assertEqual([t for t,_ in a],[t for t,_ in b])
+            self.assertEqual(a[:2]+a[-2:],b[:2]+b[-2:])
+        for (t,p),(s,q) in zip(new.rotations,new.rotations[1:]):
+            cosine = abs(tracks.dot(tracks.unit(p),tracks.unit(q)))
+            angle = 2*math.degrees(math.acos(min(1.,cosine)))
+            self.assertLess(angle/(s-t),24)
+
     def test_camera_interpolation_across_the_game_in_memory(self):
         # Exercise all supported key formats on the local game. This test
         # bypasses script selection and never installs the resulting files.

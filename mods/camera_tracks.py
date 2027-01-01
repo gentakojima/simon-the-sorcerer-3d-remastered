@@ -409,9 +409,9 @@ def keep_cuts(source, track, positions, packed):
             packed[offset+80:offset+92] = line
 
 
-def smooth(source, clips):
+def smooth(source, clips, *, refine=None):
     """Rewrite only changing channels of cameras actually used by the intro."""
-    return compile_tracks(source,cameras(source),clips)
+    return compile_tracks(source,cameras(source),clips,refine=refine)
 
 
 def smooth_all(source, script=None, *, model=None):
@@ -430,7 +430,7 @@ def smooth_all(source, script=None, *, model=None):
     return compile_tracks(source,tracks,clips,direct)
 
 
-def compile_tracks(source, tracks, clips, direct=None):
+def compile_tracks(source, tracks, clips, direct=None, *, refine=None):
     last = 0
     result = []
     for track in tracks:
@@ -446,6 +446,8 @@ def compile_tracks(source, tracks, clips, direct=None):
         pos = sample(positions,clips[track.name],handles=handles)
         if rot is rotations and pos is positions:
             continue
+        if refine is not None:
+            pos,rot = refine(track,pos,rot)
         mid = track.position_start
         result.append(memoryview(source)[last:track.start])
         result.append(rotation_keys(rot) if rot is not rotations else source[track.start:mid])
