@@ -374,11 +374,20 @@ Choose a reply with the mouse or use the arrows and Enter.
 You can also use the D-pad and the action button. Choose **Back** to
 return to the first question.
 
-Simon runs after her to **Acre Gap**, **Poliganis** or the nearest
-reachable **telephone box** in the current half of the forest. The
-route can pass through the tunnel or along the cliff walkway. When the
-bridge to Poliganis is broken, she stops there so you can solve the
-puzzle. At a telephone box, Simon faces the door and waits for you to act.
+In Chapter Two the list of destinations follows the puzzles Simon has
+discovered and still needs to solve. **More places** cycles through the
+list. The nearest reachable **telephone box** in your half of the
+forest is available on every page. On later visits the fairy can still
+take you to Acre Gap, Poliganis or a telephone box.
+
+Ask **Where could I go now?** for a direction to explore. **Any other
+ideas?** cycles through suggestions without giving away what you'll
+find. Choose **Take me there** to start a trip.
+
+Simon runs after the fairy, following the terrain through the tunnel
+or along the cliff walkway when you need to cross the forest. If you're
+already there, she'll let you know. Simon faces the destination on
+arrival and waits for you to act.
 
 Click, press a key or move a stick to take control again. The fairy
 says goodbye and you can call her back. Her new lines are text only.
@@ -387,14 +396,16 @@ The **History** tab records her lines and Simon's chosen replies.
 ### Objectives and puzzle hints
 
 In Chapter Two, press **G** or hold the left mouse button and choose
-**Call the Fairy Godmother**. Ask **What should I do now?** This also
-works inside buildings and while crouching. Stand up outdoors in the
-forest to ask for a walking route instead.
+**Call the Fairy Godmother**. Once Simon has discovered a subject,
+ask **What should I do now?** This also works inside buildings and
+while crouching. Stand up outdoors in the forest to follow the fairy.
 
 Pick an unfinished objective for a clue. **Tell me exactly what to do**
 reveals the next step for that puzzle. **Back** returns to the same
 page of objectives. **More objectives** cycles through the other pages.
-You can reread hints in the book's **History** tab.
+When the next step involves a journey, you can choose **Take me there**
+directly from the clue or the detailed answer. You can reread hints in
+the book's **History** tab.
 
 The fairy checks the current chapter, story events, money and inventory
 each time you ask. Her advice covers the road to Poliganis, earning the
@@ -615,8 +626,8 @@ Use the in-game book for preferences on both platforms.
 | 099 | Replaces the two animated flame sequences in the introductions, menu flyby and six other models that use them. |
 | 100 | [Smooths camera motion](#camera-motion) in the flyby, cutscenes and scripted transitions during play. |
 | 101 | Restores the [grass and worn paths at Acre Gap](recursos/plus/Art.md#acre-gap) and aligns the ground textures from the telephone box to the firing range. |
-| 102 | Adds the [Fairy Godmother as a forest guide](#forest-guide). She follows a route through the terrain using her original model and animations from the installed game. |
-| 103 | Adds [current objectives and two levels of hints](#objectives-and-puzzle-hints) for Chapter Two in all seven languages. |
+| 102 | Adds the [Fairy Godmother as a forest guide](#forest-guide). She leads Simon to destinations that change with his progress in Chapter Two. |
+| 103 | Adds [questions about discoveries and two levels of hints](#objectives-and-puzzle-hints) for Chapter Two in all seven languages. |
 
 To prepare without launching, run `./steam.sh --install-only` for Steam or
 `./gog.sh "/path/to/game" --install-only` for GOG. The Windows equivalents

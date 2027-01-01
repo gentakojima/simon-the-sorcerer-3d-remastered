@@ -140,6 +140,19 @@ Watch the original automatic camera swing around when Simon changes direction. T
 - **First-person look** uses the left trigger. Move the right stick to look around while holding it.
 - **Stick buttons** put the sprint toggle on the left stick and crouch or stand on the right.
 
+### The Fairy Godmother
+
+Press **G** or hold the left mouse button and choose **Call the Fairy Godmother**. Her new guidance and puzzle hints currently cover **Chapter Two**.
+
+- **[Guided journeys](mods/README.md#forest-guide)** let you follow the fairy through both halves of the forest. She flies ahead and Simon runs after her. The destinations change as you explore and solve puzzles. You can always ask for the nearest reachable telephone box in your part of the forest. Click, press a key or move a stick to take over.
+
+![The player chooses the nearest telephone box. Simon follows the fairy out of Acre Gap and stops facing the booth.](mods/previews/fairy-guide.gif)
+
+- **Exploration tips** give you a direction without naming what you’ll find there. Ask **Where could I go now?** for a suggestion, then choose **Take me there** to follow her.
+- **[Puzzle hints](mods/README.md#objectives-and-puzzle-hints)** start with what Simon has already discovered. Ask **What should I do now?** and pick a subject for a clue. You can ask for the exact next step or have the fairy lead you there. She checks your inventory and progress, even when you tackle puzzles out of order.
+
+![The fairy gives Simon a clue about entering the contest at Acre Gap. He can ask for the next step or follow her there.](mods/previews/fairy-hint.jpg)
+
 ### Fast travel
 
 - **Redrawn travel maps** make it easier to find and select destinations in the forest and city with a mouse, keyboard or controller.
@@ -218,8 +231,6 @@ To use the original 3D textures, set **Settings → HD textures** to **Off** and
 
 ### Chapter Two
 
-- **[Objectives and puzzle hints](mods/README.md#objectives-and-puzzle-hints)** are available from the Fairy Godmother. Ask **What should I do now?** to see unfinished tasks for your current save. Pick one for a clue, then ask for the exact next step if you still need help. The fairy takes account of items you have already used and puzzles you solved out of order.
-- **[The Fairy Godmother](mods/README.md#forest-guide)** can guide Simon through both halves of the forest. Hold the left mouse button and choose **Call the Fairy Godmother**. Ask her to take you to Poliganis, Acre Gap or the nearest telephone box. Simon runs after her until you take control again or reach your destination.
 - Entering **Judas's hut** no longer leaves the sides of the room black or flickering on widescreen displays.
 - At the **waterfall**, higher depth precision reduces flicker where the water meets the rocks.
 
