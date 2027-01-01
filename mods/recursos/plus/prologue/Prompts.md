@@ -1,6 +1,6 @@
 # Opening cinematics
 
-Mods 097–099 use these 35 paintings made with the built-in image generator and the artwork from the [temple summit](../summit/Prompts.md), [Tomb Trader](../trader/Prompts.md) and the [Tree of Life](../Art.md#temple-grounds). The launcher reads the textures built by [pack-prologue.sh](../pack-prologue.sh). The saved PNGs are the inputs for a reproducible build. The prompts document the painting process.
+Mods 097–099 use these 36 paintings made with the built-in image generator and the artwork from the [temple summit](../summit/Prompts.md), [Tomb Trader](../trader/Prompts.md) and the [Tree of Life](../Art.md#temple-grounds). The launcher reads the textures built by [pack-prologue.sh](../pack-prologue.sh). The saved PNGs are the inputs for a reproducible build. The prompts document the painting process.
 
 The numbers below refer to embedded image records, counted from zero in each installed model. [prologue.py](../../../prologue.py) lists the full mapping, including repeated frames and the eleven frames of each flame. References under `refs/` identify temporary crops, contact sheets and in-game views from the original installation. Those source images stay local.
 
@@ -24,9 +24,15 @@ References in order · `refs/StarOrig.png` · `refs/StarFrags.png`
 
 > Use case: restore the small star pattern that is painted in one bottom corner of an in-game picture. Output a single square texture of ONLY a totally black sky with a very sparse scattering of tiny stars, edge to edge, no edges or other elements. The references illustrate the spacing, blackness and pale aqua stars desired, but do NOT include ANY of the gold or blue forms that intrude from the top left or right corners. ONLY the small dots of starlight. About 55 separated, irregularly scattered tiny cyan-white stars in front of pure inky black. A few faint cold turquoise and pale blue dots, some crisp bright pinpoints, a couple with tiny soft halo, with slight variations of scale and luminosity. Only ONE brighter star with a tiny soft glow at x60% y61%. Similar spacing to the first image, visible stars all over the whole square, no structured arrangement or grid. All stars absolutely tiny and ROUND ranging from pinprick to one half of one percent wide, no cross-shaped flares. Empty black between dots, NO clouds, no haze, no dust, no color washes, no milky way, no illustrations, no planets, no lens effects, no text or lettering or border. This tiny piece of a backdrop is greatly enlarged for a film's opening shot.
 
-### [Gilt.png](art/Gilt.png)
+### [Frame.png](art/Frame.png)
 
 `openpart1part1b.nif` · `0`
+
+The frame now uses its own wood grain. The top right tile of the older Gilt sheet is unused. The colour references were the installed 16 × 16 texture and a close-up of the frame during the pullback.
+
+> Create a single square, seamless tileable albedo texture for a restored hand-painted fantasy adventure game. The entire image is a swatch of plain warm golden-ochre, honey amber glazed wood, solid wood with a very thin layer of muted antique gilding. The first supplied image is a tiny old 16x16 diffuse game texture enlarged for COLOR REFERENCE ONLY. Match its mean colour, approximately sRGB #C5831C. The second image shows the original in-game lighting for context only. Ignore all dark shapes on both references. Repaint only the plain surface. Aim for a satiny honey wood finish, very subtle natural longitudinal grain from left to right with a few fine irregular, slightly undulating strands of lighter and deeper amber. Soft brushwork and tiny understated flecks. Subtle and quiet, low contrast, homogenous, lit evenly edge to edge, suitable for many repeats. Orthographic, flat, opaque and perfectly square. Absolute constraints: no actual picture frame or border, no scene, no lettering, no icons, no lozenges, no diamonds, no ornament, no decorative carving, no distinct marks, no relief, no knots, no cracks, no seams, no planks, no strong streaks, no shadows or gradients. One uninterrupted material right to the edges.
+
+### [Gilt.png](art/Gilt.png)
 
 `openpart1part2.nif` · `0`, `12`, `25`, `28`, `75`
 

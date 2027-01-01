@@ -28,7 +28,7 @@ magick art/Portrait.png -resize 2048x2048! \
        -draw 'polygon 0,1680 128,1588 590,1562 662,1732 667,2047 0,2047' -blur 0x24 \) \
     -compose over -composite -depth 8 "rgb:$work/Portrait.rgb"
 test "$(wc -c < "$work/Portrait.rgb")" -eq 12582912
-pack Frame 256 256 1 art/Gilt.png -crop 3x2@ +repage -delete 0,1,3-5 -shave 5x5
+pack Frame 256 256 1 art/Frame.png
 pack Gilt 512 512 5 art/Gilt.png -crop 3x2@ +repage -delete 2 -shave 2x2
 pack Drapery 1024 1024 1 art/Drapery.png
 magick art/Pennant.png -filter Lanczos -resize 512x1024! -channel A -level 15%,85% \
