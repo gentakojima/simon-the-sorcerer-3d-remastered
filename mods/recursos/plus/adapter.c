@@ -323,6 +323,7 @@ static HRESULT WINAPI crear(IDirectDraw4 *d,DDSURFACEDESC2 *ds,Surf **r,IUnknown
         releaseBuffer(&hintBuffer);
         releaseBuffer(&speechBuffer);
         releaseBuffer(&menuBuffer);
+        releaseBuffer(&fairyBuffer);
         driver=d;
         if (copia) { IDirectDrawSurface4_Release(copia); copia=NULL; }
         if (desk) {IDirectDrawSurface4_Release(desk);desk=NULL;}

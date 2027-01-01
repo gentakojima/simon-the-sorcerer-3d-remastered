@@ -320,9 +320,9 @@ For example, clicking the carved altar examines it. Clicking the lever by
 the gate pulls it. Hold the left button for 350 ms to choose a verb first.
 **Use** appears with the held item's icon when available. Click a row or
 drag to it and release. Right-click, click outside or use Esc to dismiss
-the list. Holding the button over empty ground opens actions only if
-Simon is looking at a nearby target. With no target, holding and releasing
-the button also leaves Simon in place.
+the list. Holding over empty ground shows actions if Simon is looking at
+a nearby target. In the forest you can also [call the Fairy Godmother](#forest-guide)
+without a target.
 
 Simon walks into range, turns and checks the target before acting. He can
 only act on the object you chose, even if he passes another on the way.
@@ -364,6 +364,24 @@ the ramps. When the camera sits over a bend, Simon follows the turn if
 there is only one clear way out. Repeating the click as the camera turns
 keeps that route. Click nearer the center for precise positioning.
 Walls, doors and interactive objects keep their usual behavior.
+
+### Forest guide
+
+In either outdoor half of the forest, hold the left mouse button and
+choose **Call the Fairy Godmother**, or press **G**. She asks if you need
+a guide. Choose a reply with the mouse or use the arrows and Enter.
+You can also use the D-pad and the action button. Choose **Back** to
+return to the first question.
+
+Simon runs after her to **Acre Gap**, **Poliganis** or the nearest
+reachable **telephone box** in the current half of the forest. The
+route can pass through the tunnel or along the cliff walkway. When the
+bridge to Poliganis is broken, she stops there so you can solve the
+puzzle. At a telephone box, Simon faces the door and waits for you to act.
+
+Click, press a key or move a stick to take control again. The fairy
+says goodbye and you can call her back. Her new lines are text only.
+The **History** tab records her lines and Simon's chosen replies.
 
 ### Telephone boxes and the Chakara
 
@@ -574,6 +592,7 @@ Use the in-game book for preferences on both platforms.
 | 099 | Replaces the two animated flame sequences in the introductions, menu flyby and six other models that use them. |
 | 100 | [Smooths camera motion](#camera-motion) in the flyby, cutscenes and scripted transitions during play. |
 | 101 | Restores the [grass and worn paths at Acre Gap](recursos/plus/Art.md#acre-gap) and aligns the ground textures from the telephone box to the firing range. |
+| 102 | Adds the [Fairy Godmother as a forest guide](#forest-guide). She follows a route through the terrain using her original model and animations from the installed game. |
 
 To prepare without launching, run `./steam.sh --install-only` for Steam or
 `./gog.sh "/path/to/game" --install-only` for GOG. The Windows equivalents

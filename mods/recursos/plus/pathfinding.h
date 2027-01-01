@@ -38,6 +38,17 @@ static struct {
     DWORD changed;
 } route;
 static int usePaths,faceTargets,doorways,longRoutes,smoothRoutes;
+/* 102. UPLOWERWALKFLOOR02 overlaps the embankment on the switchback.
+   At the eastern bridge the tree walkway also passes over solid ground.
+   The guide follows the upper deck in both cases. Ordinary click routes
+   keep using the floor nearest Simon's current height. */
+static int guidingWalkway;
+static int navFloor(float x,float y,float z,float old,float startZ,int guide) {
+    if (guide && ((x>-15000 && x<-13500 && y>-2000 && y<100) ||
+                  (x>20300 && x<21550 && y>-19100 && y<-17550)))
+        return !isfinite(old) || z>old;
+    return fabsf(z-startZ)<fabsf(old-startZ);
+}
 /* 055. A cut to the reverse camera can be much further from the door
    than its collision mesh. Use the script's trigger pair in world space.
    Never keep pointers to nodes across a load or change of zone. */
@@ -182,7 +193,7 @@ static void rasterTriangle(NavPoint a,NavPoint b,NavPoint c,int wall) {
             cell->clearance=navMin(d,cell->clearance);
         } else if (insideTriangle(x,y,a,b,c,det)) {
             float z=a.z+zx*(x-a.x)+zy*(y-a.y);
-            if (fabsf(z-nav->start.z)<fabsf(cell->z-nav->start.z)) cell->z=z;
+            if (navFloor(x,y,z,cell->z,nav->start.z,guidingWalkway)) cell->z=z;
         }
     }
 }

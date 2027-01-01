@@ -100,7 +100,8 @@ static int composeSpeech(void) {
         int depth=alpha[s->shade], edge=max(1,fontsize/18);
         for (int y=0;y<s->height;y++) {
             int active=s->isList && y>=s->start[s->selected] && y<s->start[s->selected+1];
-            DWORD ink=active?0xffdb82:0xfffdf7;
+            int prompt=s->isList==2 && y<s->start[1];
+            DWORD ink=active?0xffdb82:prompt?0x9fe5dc:0xfffdf7;
             DWORD dark=tint(active?0x412739:0x0c0a13,active?max(depth,207):depth);
             for (int x=0;x<ancho;x++) {
                 int k=y*ancho+x, coverage=mask[k]&255;

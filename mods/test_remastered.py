@@ -1,4 +1,4 @@
-"""Isolated round-trip and binary compatibility tests for mods 008–101."""
+"""Isolated round-trip and binary compatibility tests for mods 008–102."""
 from pathlib import Path
 import hashlib
 import json
@@ -64,6 +64,17 @@ class Remastered(unittest.TestCase):
             self.assertTrue(plus.leer(self.juego)[key])
             mod["ejecutar"](self.juego,"revertir")
             self.assertEqual(plus.leer(self.juego),plus.INICIAL)
+
+    def test_fairy_guide_can_drive_simon_without_other_control_mods(self):
+        site=0x2c7b1
+        plus.preparar(self.juego,"1280x720",dict(self.cfg,fairy_guide=True))
+        exe=(self.juego/"SimonPlus.exe").read_bytes()
+        self.assertIn(b"s3dfx.dll",exe)
+        self.assertEqual(exe[site:site+6],b"\xe8"+struct.pack("<i",0x1b9fc0-site-5)+b"\x90")
+        self.assertFalse((self.juego/"Data/fairy.nif").exists())
+        plus.preparar(self.juego,"1280x720",self.cfg)
+        exe=(self.juego/"SimonPlus.exe").read_bytes()
+        self.assertEqual(exe[site:site+6],self.base[site:site+6])
 
     def test_hud_assets_and_original_icons(self):
         self.assertEqual(len(plus.HUD_TEXTURES),13)
@@ -1193,12 +1204,16 @@ class Standalone(unittest.TestCase):
     def test_geometry_picking_navigation_and_hud(self):
         for test in ("test_picking","test_navigation","test_hud","test_camera_motion","test_boulder",
                      "test_depth","test_travel","test_chakara","test_actions","test_orbit","test_wall_slide",
-                     "test_window","test_eye_light"):
+                     "test_window","test_eye_light","test_guide_actor","test_guide_places","test_guide_path"):
             with self.subTest(test=test):
                 binary=self.juego/test
                 subprocess.run(["cc","-std=c11","-O2","-Wall","-Wextra","-Werror",
                                 plus.MODS/(test+".c"),"-lm","-o",binary],check=True)
-                subprocess.run([binary],check=True)
+                args=[binary]
+                fairy=plus.JUEGO/"Data/fairy.nif"
+                if test=="test_guide_actor" and fairy.is_file():
+                    args.append(fairy)
+                subprocess.run(args,check=True)
 
 
 if __name__ == "__main__":

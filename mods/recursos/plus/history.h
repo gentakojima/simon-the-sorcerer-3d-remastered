@@ -27,6 +27,15 @@ static const char *actorLabel(const char *actor) {
     if (!stricmp(actor,"OPEN_calhed01")) return "Calypso";
     return "";
 }
+static void rememberLine(const char *speaker,const WCHAR *line,int skipped) {
+    if (history.count==KEEP_LINES) history.head=(history.head+1)%KEEP_LINES;
+    else history.count++;
+    HistoryLine *entry=historyAt(history.count-1);
+    entry->sequence=++history.total;
+    entry->skipped=skipped;
+    entry->speaker=speaker;
+    lstrcpynW(entry->text,line,LINE_LEN);
+}
 static void WINAPI recordDialogue(const char *text,const char *actor,BYTE *task) {
     messageOwner=task;
     transcriptLine=0;
@@ -43,14 +52,8 @@ static void WINAPI recordDialogue(const char *text,const char *actor,BYTE *task)
     }
     line[used]=0;
     if (!used || !lstrcmpiW(line,L"NULL") || !lstrcmpW(line,L"-")) return;
-    if (history.count==KEEP_LINES) history.head=(history.head+1)%KEEP_LINES;
-    else history.count++;
-    HistoryLine *entry=historyAt(history.count-1);
-    entry->sequence=++history.total;
-    transcriptLine=entry->sequence;
-    entry->skipped=skip.fast;
-    entry->speaker=actorLabel(actor);
-    memcpy(entry->text,line,(used+1)*sizeof(WCHAR));
+    rememberLine(actorLabel(actor),line,skip.fast);
+    transcriptLine=history.total;
 }
 static void markSkipped(void) {
     if (historyEnabled && transcriptLine && transcriptLine==history.total) historyAt(history.count-1)->skipped=1;

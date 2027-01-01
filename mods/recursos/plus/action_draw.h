@@ -10,7 +10,17 @@ static void actionSymbol(HDC dc,int action,int x,int y,int r) {
     SetDCPenColor(dc,RGB(246,202,119));
     SetDCBrushColor(dc,RGB(230,150,60));
     int q=r/2;
-    if (action==ACT_EXAMINE || action==ACT_LOOK) {
+    if (action==ACT_FAIRY) {
+        for (int d=-1;d<=1;d+=2) {
+            POINT wing[]={{x,y},{x+d*q,y-r},{x+d*r,y-r},{x+d*r,y-q},
+                          {x+d*q,y},{x+d*r,y+q},{x+d*q,y+q+1}};
+            SetDCBrushColor(dc,RGB(165,218,206));
+            Polygon(dc,wing,7);
+        }
+        SetDCBrushColor(dc,RGB(255,230,130));
+        Ellipse(dc,x-q/2,y-r+1,x+q/2+1,y-q+2);
+        Ellipse(dc,x-q/2,y-q+2,x+q/2+1,y+r);
+    } else if (action==ACT_EXAMINE || action==ACT_LOOK) {
         POINT eye[]={{x-r,y},{x-q,y-q},{x,y-q-1},{x+q,y-q},{x+r,y},
                      {x+q,y+q},{x,y+q+1},{x-q,y+q}};
         SetDCBrushColor(dc,RGB(255,235,174));
@@ -36,7 +46,7 @@ static void actionSymbol(HDC dc,int action,int x,int y,int r) {
     SelectObject(dc,brush);SelectObject(dc,pen);
 }
 static int paintActions(HintCache *cache,int hot) {
-    static const char *names[]={"Action","Examine","Use","Look","Crouch"};
+    static const char *names[]={"Action","Examine","Use","Look","Crouch","Call the Fairy Godmother"};
     int w=popup.w,h=popup.h,u=popup.row,p=popup.pad;
     BITMAPINFO b={0};b.bmiHeader.biSize=sizeof b.bmiHeader;
     b.bmiHeader.biWidth=w;b.bmiHeader.biHeight=-h;
@@ -51,7 +61,7 @@ static int paintActions(HintCache *cache,int hot) {
     SetBkMode(dc,TRANSPARENT);
     shape(dc,(RECT){0,0,w,h},p*4,RGB(79,45,34),RGB(42,22,18));
     shape(dc,(RECT){1,1,w-1,h-1},p*4,RGB(34,23,34),RGB(228,179,93));
-    WCHAR label[3][64];
+    WCHAR label[ACT_COUNT][64];
     for (int i=0;i<popup.count;i++) {
         int id=actionAt(&popup,i);
         localized(label[i],64,id==ACT_CROUCH && CAMPO(BYTE,0x2fc)?"Stand up":names[id]);

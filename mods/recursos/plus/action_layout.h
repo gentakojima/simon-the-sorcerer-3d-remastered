@@ -1,7 +1,8 @@
 /* 081. Keep the pointer just outside the first row when opening. A
    simple click leaves the menu open. A drag can pick a row on release. */
-enum { ACT_INTERACT, ACT_EXAMINE, ACT_USE, ACT_LOOK, ACT_CROUCH };
-enum { VERB_ACTION=1<<ACT_INTERACT, VERB_EXAMINE=1<<ACT_EXAMINE, VERB_USE=1<<ACT_USE };
+enum { ACT_INTERACT, ACT_EXAMINE, ACT_USE, ACT_LOOK, ACT_CROUCH, ACT_FAIRY, ACT_COUNT };
+enum { VERB_ACTION=1<<ACT_INTERACT, VERB_EXAMINE=1<<ACT_EXAMINE, VERB_USE=1<<ACT_USE,
+       VERB_FAIRY=1<<ACT_FAIRY };
 static int canOfferActions(int targeting,int verbs,int nearby) {
     return !targeting || verbs || nearby;
 }
@@ -14,7 +15,11 @@ static ActionLayout verbLayout(int w,int h,int x,int y,int verbs) {
     if (row>w/12) row=w/12;
     int pad=(row+6)/8,offset=row/4;
     int width=row*9/2,rows=0,first=-1;
-    for (int id=ACT_INTERACT;id<=ACT_CROUCH;id++) if (verbs&(1<<id)) {
+    if (verbs&VERB_FAIRY) {
+        width=row*7;
+        if (width>w/2-offset-pad) width=w/2-offset-pad;
+    }
+    for (int id=ACT_INTERACT;id<ACT_COUNT;id++) if (verbs&(1<<id)) {
         if (first<0) first=id;
         rows++;
     }
@@ -32,7 +37,7 @@ static ActionLayout actionLayout(int w,int h,int x,int y,int view,int item) {
 }
 static int actionAt(const ActionLayout *a,int row) {
     if (row<0 || row>=a->count) return -1;
-    for (int id=a->first;id<=ACT_CROUCH;id++)
+    for (int id=a->first;id<ACT_COUNT;id++)
         if ((a->verbs&(1<<id)) && !row--) return id;
     return -1;
 }

@@ -36,6 +36,9 @@ static LRESULT CALLBACK viewChildProc(HWND w,UINT msg,WPARAM key,LPARAM pos,
 static LRESULT CALLBACK focusWindowProc(HWND w,UINT msg,WPARAM key,LPARAM pos,
                                         UINT_PTR id,DWORD_PTR data) {
     (void)data;
+    if (guiding && (msg==WM_KEYDOWN || msg==WM_SYSKEYDOWN ||
+        msg==WM_LBUTTONDOWN || msg==WM_RBUTTONDOWN || msg==WM_MBUTTONDOWN ||
+        msg==WM_XBUTTONDOWN || msg==WM_MOUSEWHEEL)) guideInterrupted=1;
     if (msg==WM_NCDESTROY) {
         RemoveWindowSubclass(w,focusWindowProc,id);
         wheelWindow=NULL;

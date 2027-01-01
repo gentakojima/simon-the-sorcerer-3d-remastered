@@ -4,6 +4,7 @@ static int perfil, dispositivo, raton, ayuda, pad, panel, unidad, palX, palY;
 static DWORD ahora, ultimoPad, alPulsar;
 static int px, py, menu, abierto, mundo, pulsado, anterior, dere, derAnterior;
 static int andando, corriendo, mantener, apuntando, runOnClick;
+static int fairyGuide,callFairy,guiding,guideForward,guideInterrupted;
 #include "sprint.h"
 static SprintInput sprint;
 static int sprintEnabled,mouseStride,sprintClick;
@@ -114,6 +115,7 @@ static void detectar(int escapeDown) {
                 abs(p->sThumbRX)>14500 || abs(p->sThumbRY)>14500 ||
                 (freeCamera && relative && orbitInput(rightX,rightY))) {
                 ultimoPad=ahora;
+                if (guiding) guideInterrupted=1;
                 dispositivo=tipo;
                 andando=panel=mantener=apuntando=0;
                 return;
@@ -129,6 +131,7 @@ static void detectar(int escapeDown) {
            detector so a late press cannot close it and then open Saves. */
         if (!enviadas[k] && (k==VK_ESCAPE?escapeDown:(GetAsyncKeyState(k)&0x8000))) {
             dispositivo=TECLADO;
+            if (guiding) guideInterrupted=1;
             andando=panel=mantener=apuntando=0;
             break;
         }
@@ -138,6 +141,8 @@ static void detectar(int escapeDown) {
 /* Use the rendered view to resolve the visible surface before
    considering a flat-plane fallback. */
 #include "pathfinding.h"
+#include "guide_places.h"
+#include "guide_path.h"
 static DWORD inicio, progreso,turnTick;
 static int fastTurn;
 /* Mod 032. Only the mouse's autopilot controls yaw here. Use the same
@@ -258,8 +263,8 @@ static void avanzar(void) {
             return;
         }
     }
-    if (fastTurn && dispositivo==RATON && !CAMPO(BYTE,0x6c9) && !CAMPO(BYTE,0x2b08)) {
-        int following=route.curved && enviadas[VK_UP];
+    if ((guiding || (fastTurn && dispositivo==RATON)) && !CAMPO(BYTE,0x6c9) && !CAMPO(BYTE,0x2b08)) {
+        int following=route.curved && (guiding?guideForward:enviadas[VK_UP]);
         if (following)
             angulo=bendSteer(feet,-m[1],-m[4],angulo,ahora-turnTick,CAMPO(BYTE,0x2e8),
                             analogMovement && corriendo && !CAMPO(BYTE,0x2fc));
@@ -401,9 +406,11 @@ enum { CERRAR=256, MIRAR, ANTERIOR, CORRER };
 #include "action_layout.h"
 static int compactActions,actionDrag,actionDirty,menuPress,menuChoice;
 static int objectActions;
+static int hudInventory,hudExamine,hudHover,focusCount;
 static ActionLayout popup;
 static int pointerVerb;
 static int boundVerbs(void);
+static int canCallFairy(void);
 static void requestAction(int action,int speed);
 static int actionMenu(void) {return compactActions && (panel==1 || panel==3);}
 static void dismissActions(void) {
@@ -428,8 +435,12 @@ static void abrir(int n) {
     andando=mantener=apuntando=0;
     if (actionMenu()) {
         int verbs=n==1?boundVerbs():0;
-        popup=verbs?verbLayout(ancho,alto,px,py,verbs|(usableItem()?VERB_USE:0)):
-                    actionLayout(ancho,alto,px,py,n==3,usableItem());
+        if (n==1 && canCallFairy()) {
+            if (!verbs && canOfferActions(objectActions,0,focusCount)) verbs=VERB_ACTION|VERB_EXAMINE;
+            if (verbs && usableItem()) verbs|=VERB_USE;
+            popup=verbLayout(ancho,alto,px,py,verbs|VERB_FAIRY);
+        } else popup=verbs?verbLayout(ancho,alto,px,py,verbs|(usableItem()?VERB_USE:0)):
+                           actionLayout(ancho,alto,px,py,n==3,usableItem());
         menuPress=0;
         actionDrag=dere?2:pulsado?1:0;
         actionDirty=1;
@@ -472,7 +483,8 @@ static void elegir(int i) {
     if (actionMenu()) {
         int targeted=panel==1 && boundVerbs();
         dismissActions();
-        if (targeted) requestAction(i,runOnClick);
+        if (i==ACT_FAIRY) callFairy=canCallFairy();
+        else if (targeted) requestAction(i,runOnClick);
         else if (i==ACT_INTERACT) pulsar(VK_RETURN);
         else if (i==ACT_EXAMINE) pulsar('X');
         else if (i==ACT_USE && usableItem()) pulsar(VK_LMENU);
@@ -501,7 +513,6 @@ static BYTE *messageOwner;
 static void markSkipped(void);
 static void showHistory(void);
 static int historyDown(void);
-static int hudInventory,hudExamine,hudHover,focusCount;
 #include "hints.h"
 #include "skip.h"
 #include "credits.h"
@@ -576,7 +587,7 @@ static int outdoorScene(BYTE *game,BYTE *cam) {
     return driver && *(WORD*)(driver+0x34)==1;
 }
 static int outdoorCamera(BYTE *game,BYTE *cam) {
-    return (drag.manual || (freeCamera && cameraControls && pad && !lookHeld &&
+    return (guiding || drag.manual || (freeCamera && cameraControls && pad && !lookHeld &&
             !panel && !andando)) && outdoorScene(game,cam);
 }
 static int outdoorCollisions(OrbitFan *fan) {
@@ -703,6 +714,24 @@ static void WINAPI controllerMovement(BYTE *keys,BYTE *game,BYTE *walk) {
        D-pad. Preserve those and the keyboard's original scan codes.
        Recheck here because the pose may have changed since detectar. */
     if (game && game==juego && firstPersonInput()) return;
+    /* A guide step lives only in this frame's input buffer. Physical
+       presses, including Up, remain distinguishable from the autopilot. */
+    if (guiding && game && game==juego && mundo && playableScene() &&
+        !libro && GetForegroundWindow()==*(HWND*)0x68f1c8) {
+        const DWORD *mainKeys=(const DWORD*)(game+0x724),*alt=(const DWORD*)(game+0x758);
+        for (int i=0;i<4;i++) {
+            if (!mainKeys[i] || mainKeys[i]>=256 || (keys[mainKeys[i]]&128) ||
+                (alt[i] && alt[i]<256 && (keys[alt[i]]&128))) guideInterrupted=1;
+        }
+        if (!guideInterrupted && guideForward && FLAG(512)==route.zone) {
+            keys[mainKeys[0]]=128;
+            if (walk) *walk=0;
+            CAMPO(BYTE,0x2f7)=(BYTE)(mouseStride && !CAMPO(BYTE,0x301) && !CAMPO(BYTE,0xec));
+            playerStride(last,walk,0,1);
+        }
+        motion.device=0;
+        return;
+    }
     /* The game has already queried the Caps Lock toggle for this frame.
        Supply the same one-frame request, with its three native exclusions.
        Preserve keyboard input and never change the OS lock state. */
@@ -873,7 +902,10 @@ static void manejar(POINT pt,SHORT left,SHORT right,TitleInput title) {
     if ((px!=xViejo || py!=yViejo || (pulsado && !anterior) || (dere && !derAnterior) || sprintClick) &&
         pt.x>=0 && pt.y>=0 &&
         pt.x<ancho && pt.y<alto && xViejo>=0) dispositivo=RATON;
-    if (!pulsado) *(BYTE*)0x67c4ed=0;
+    if (!pulsado) {
+        *(BYTE*)0x67c4ed=0;
+        if (!anterior) seleccion=0;
+    }
     if (mouseLook && viewMouse(pt)) {
         doble=alPulsar=andando=panel=mantener=seleccion=focusWheel=eyePress=0;
         return;
@@ -1061,7 +1093,7 @@ static void manejar(POINT pt,SHORT left,SHORT right,TitleInput title) {
         }
         if (alPulsar && pulsado && ahora-alPulsar>=350) {
             andando=0;
-            if (canOfferActions(objectActions,pressedObject.verbs,focusCount)) abrir(1);
+            if (canOfferActions(objectActions,pressedObject.verbs,focusCount) || canCallFairy()) abrir(1);
             alPulsar=doble=0;
         }
         if (finIzq && alPulsar && !seleccion) {
@@ -1103,6 +1135,8 @@ static int teclaPulsada(int vk, int *previo) {
 #include "object_draw.h"
 #include "travel_map.h"
 #include "booths.h"
+#include "guide_fairy.h"
+#include "guide.h"
 
 static void controles(void) {
     /* Disarm before any modal loop or early return, including the book,
@@ -1115,6 +1149,7 @@ static void controles(void) {
         menuHD=opcion("SIMON_MENU_HD");
         compactHints=opcion("SIMON_COMPACT_HINTS");
         compactActions=opcion("SIMON_COMPACT_ACTIONS");
+        fairyGuide=opcion("SIMON_FAIRY_GUIDE");
         contextOnly=opcion("SIMON_CONTEXT");
         canSkip=opcion("SIMON_SKIP");
         fastBooths=opcion("SIMON_FAST_BOOTHS");
@@ -1187,6 +1222,7 @@ static void controles(void) {
     if (!mundo || libro || loadingFrame()) gait=(PlayerGait){0};
     mouseStride=0;mouseRoom=0;
     if (loadingFrame()) {
+        guideSuspend(1);
         if (travelActive) endTravel();
         clearObjects();
         releaseMouseView();
@@ -1203,8 +1239,9 @@ static void controles(void) {
     templeBoulder();
     DWORD pid=0;
     GetWindowThreadProcessId(GetForegroundWindow(),&pid);
-    if (travelFrame(pid==GetCurrentProcessId())) {clearObjects();releaseMouseView();orbit.active=0;return;}
+    if (travelFrame(pid==GetCurrentProcessId())) {guideSuspend(0);clearObjects();releaseMouseView();orbit.active=0;return;}
     if (pid!=GetCurrentProcessId()) {
+        guideSuspend(0);
         gait=(PlayerGait){0};
         clearObjects();
         releaseMouseView();
@@ -1235,6 +1272,7 @@ static void controles(void) {
     static int previo;
     int escape=teclaPulsada(VK_ESCAPE,&previo);
     if (escape && actionMenu()) {dismissActions();escape=0;}
+    if (guiding && (escape || libro || inBooth || menu)) guideSuspend(0);
     if (menu && CAMPO(BYTE,0x6bd)) {
         /* OnKey Any reopens the menu. End the last card as soon as the
            menu is active instead of leaving it over the new selection. */
@@ -1258,6 +1296,7 @@ static void controles(void) {
         return;
     }
     if (historyRequest()) {
+        guideSuspend(0);
         clearObjects();
         if (journalOn) requestJournal(HISTORY);
         else showHistory();
@@ -1281,6 +1320,10 @@ static void controles(void) {
     prepareSpeech();
     if (choosing) alPulsar=andando=mantener=apuntando=panel=0;
     detectar(previo);
+    if (fairyGuide && guideFrame(left,right,escape)) {
+        emitir();
+        return;
+    }
     if (!mundo || choosing || dispositivo!=RATON || escape || skip.fast) clearObjects();
     BYTE *cam=CAMPO(BYTE*,0x294);
     int controller=dispositivo>=XBOX && dispositivo<=GENERICO;
@@ -1359,6 +1402,7 @@ static void controles(void) {
     drawCredits();
     titleMouse.screen=titleScreen();
     if (!skip.fast) drawSpeech();
+    if (fairyGuide) guideFarewell();
     skipStatus();
     drawPointedObject();
     if (ayuda && compactHints && mundo && !choosing && !panel) drawGuide();

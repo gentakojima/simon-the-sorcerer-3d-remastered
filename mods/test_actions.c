@@ -47,6 +47,15 @@ int main(void) {
                             {3440,1440},{3840,2160},{5120,1440},{1280,1024}};
     for (size_t s=0;s<sizeof screens/sizeof screens[0];s++) {
         int w=screens[s][0],h=screens[s][1];
+        for (int mask=0;mask<8;mask++) {
+            for (int x=0;x<=w;x+=w/8) {
+                ActionLayout a=verbLayout(w,h,x,h-1,mask|VERB_FAIRY);
+                assert(a.count>=1 && a.count<=4 && actionAt(&a,a.count-1)==ACT_FAIRY);
+                assert(a.left>=0 && a.left+a.w<=w && a.top>=0 && a.top+a.h<=h);
+                assert(actionHit(&a,x,h-1)==-1);
+                assert(actionHit(&a,a.left+a.w/2,a.top+a.h-a.pad-1)==ACT_FAIRY);
+            }
+        }
         for (int mask=1;mask<8;mask++) {
             ActionLayout a=verbLayout(w,h,w-1,h-1,mask);
             int row=0;
