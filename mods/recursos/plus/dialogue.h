@@ -48,6 +48,7 @@ static int composeSpeech(void) {
     if (!dc) return 0;
     const int scales[]={34,43,53};
     int fontsize=max(14,(alto*scales[s->size]+500)/1000);
+    int fairy=s->isList==2;
     int pad=0, margin=ancho/26;
     HFONT font=NULL;
     HGDIOBJ oldFont=NULL;
@@ -72,7 +73,7 @@ static int composeSpeech(void) {
             s->start[i+1]=y;
         }
         s->height=y+(s->isList?pad:0);
-        if (fits && s->height<=alto*4/5) break;
+        if (fits && s->height<=(fairy?alto*46/100:alto*4/5)) break;
         SelectObject(dc,oldFont);DeleteObject(font);font=NULL;
         if (--fontsize<9) goto done;
     }
@@ -91,7 +92,9 @@ static int composeSpeech(void) {
     memset(mask,0,bytes);
     SetBkMode(dc,TRANSPARENT);
     SetTextColor(dc,RGB(255,255,255));
-    for (int i=0;i<n;i++) DrawTextW(dc,s->lines[i],-1,&rects[i],style);
+    /* Under Wine a long line can extend a few pixels beyond its measured
+       rectangle. The full-width bitmap has room for that overhang. */
+    for (int i=0;i<n;i++) DrawTextW(dc,s->lines[i],-1,&rects[i],style|(fairy?DT_NOCLIP:0));
     GdiFlush();
     DWORD *newPixels=realloc(s->pixels,bytes);
     if (newPixels) {

@@ -321,7 +321,7 @@ the gate pulls it. Hold the left button for 350 ms to choose a verb first.
 **Use** appears with the held item's icon when available. Click a row or
 drag to it and release. Right-click, click outside or use Esc to dismiss
 the list. Holding over empty ground shows actions if Simon is looking at
-a nearby target. In the forest you can also [call the Fairy Godmother](#forest-guide)
+a nearby target. From Chapter Two you can also [call the Fairy Godmother](#objectives-and-puzzle-hints)
 without a target.
 
 Simon walks into range, turns and checks the target before acting. He can
@@ -368,8 +368,9 @@ Walls, doors and interactive objects keep their usual behavior.
 ### Forest guide
 
 In either outdoor half of the forest, hold the left mouse button and
-choose **Call the Fairy Godmother**, or press **G**. She asks if you need
-a guide. Choose a reply with the mouse or use the arrows and Enter.
+choose **Call the Fairy Godmother**, or press **G**. The fairy appears
+with her original Chapter One animation. Ask for a guide to start a trip.
+Choose a reply with the mouse or use the arrows and Enter.
 You can also use the D-pad and the action button. Choose **Back** to
 return to the first question.
 
@@ -382,6 +383,28 @@ puzzle. At a telephone box, Simon faces the door and waits for you to act.
 Click, press a key or move a stick to take control again. The fairy
 says goodbye and you can call her back. Her new lines are text only.
 The **History** tab records her lines and Simon's chosen replies.
+
+### Objectives and puzzle hints
+
+In Chapter Two, press **G** or hold the left mouse button and choose
+**Call the Fairy Godmother**. Ask **What should I do now?** This also
+works inside buildings and while crouching. Stand up outdoors in the
+forest to ask for a walking route instead.
+
+Pick an unfinished objective for a clue. **Tell me exactly what to do**
+reveals the next step for that puzzle. **Back** returns to the same
+page of objectives. **More objectives** cycles through the other pages.
+You can reread hints in the book's **History** tab.
+
+The fairy checks the current chapter, story events, money and inventory
+each time you ask. Her advice covers the road to Poliganis, earning the
+entry fee, the witch's cottage, the dwarf prince, catching a gnome,
+the contest at Acre Gap and crossing the gorge. If you have already
+used an ingredient or spent the specimen jar, she accounts for that
+when suggesting what to do next.
+
+Chapter One keeps its original tutorial. In Chapters Three through Six
+the fairy explains that hints for those chapters are still unavailable.
 
 ### Telephone boxes and the Chakara
 
@@ -593,6 +616,7 @@ Use the in-game book for preferences on both platforms.
 | 100 | [Smooths camera motion](#camera-motion) in the flyby, cutscenes and scripted transitions during play. |
 | 101 | Restores the [grass and worn paths at Acre Gap](recursos/plus/Art.md#acre-gap) and aligns the ground textures from the telephone box to the firing range. |
 | 102 | Adds the [Fairy Godmother as a forest guide](#forest-guide). She follows a route through the terrain using her original model and animations from the installed game. |
+| 103 | Adds [current objectives and two levels of hints](#objectives-and-puzzle-hints) for Chapter Two in all seven languages. |
 
 To prepare without launching, run `./steam.sh --install-only` for Steam or
 `./gog.sh "/path/to/game" --install-only` for GOG. The Windows equivalents

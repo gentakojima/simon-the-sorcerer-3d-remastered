@@ -1,12 +1,5 @@
 /* 102. Share the reply strip, input layout and transcript with conversations.
    The dialogue owns no quest flag, inventory item or saved scene object. */
-static const char *const guideLines[]={
-    "Lost, Simon? Shall I show you the way?",
-    "Yes, I could use a guide.",
-    "No, thanks. I’m fine.",
-    "Where shall I take you?",
-    "Poliganis", "Acre Gap", "The nearest telephone box", "Back"
-};
 static const char guideFollow[]="Follow me, Simon!";
 static const char guideBye[]="See you, Simon! Call me again if you need me.";
 static const char guideBlocked[]="I can’t get you there from here. Call me again if you need me.";
@@ -19,15 +12,22 @@ static void guideRemember(const char *speaker,const char *text) {
     localized(line,LINE_LEN,text);
     rememberLine(speaker,line,0);
 }
-static int guideText(const char *line,int page,int selected) {
+#include "guide_topics.h"
+
+static int guideText(const char *line,const FairyTalk *talk) {
     Speech *s=&speech;
-    int first=page?3:0,count=line?1:page?5:3;
+    int count=talk?talk->count:1,selected=talk?talk->selected:0;
     int shade=max(2,shadeIndex),list=line?0:2;
     int dirty=s->count!=count || s->selected!=selected || s->isList!=list ||
               s->size!=sizeIndex || s->shade!=shade || s->width!=ancho || s->height<=0;
     for (int i=0;i<count;i++) {
         WCHAR text[LINE_LEN];
-        localized(text,LINE_LEN,line?line:guideLines[first+i]);
+        localized(text,LINE_LEN,talk?talk->row[i]:line);
+        if (!i && talk && talk->pages>1) {
+            WCHAR suffix[32];
+            wsprintfW(suffix,L"  (%d/%d)",talk->number,talk->pages);
+            if (lstrlenW(text)+lstrlenW(suffix)<LINE_LEN) lstrcatW(text,suffix);
+        }
         if (lstrcmpW(s->lines[i],text)) {lstrcpyW(s->lines[i],text);dirty=1;}
     }
     if (dirty) {
@@ -42,8 +42,21 @@ static NavPoint guideBeside(NavPoint feet) {
     BYTE *cam=CAMPO(BYTE*,0x294);
     float adjusted[12];
     const float *c=viewBasis(juego,cam,adjusted);
-    /* Offset into the open space next to Simon, even after orbiting. */
-    return (NavPoint){feet.x+69*c[9]+28*c[3],feet.y+69*c[10]+28*c[4],feet.z};
+    NavPoint beside={feet.x+69*c[9]+28*c[3],feet.y+69*c[10]+28*c[4],feet.z};
+    FairyProjection p;
+    NavPoint center=beside;
+    center.z+=135;
+    if (!firstPersonInput() && fairyProjection(center,&p) && p.x>.12f*ancho &&
+        p.x<.88f*ancho && p.y>.15f*alto && p.y<.41f*alto) return beside;
+    /* A close-up, a fixed camera or crawling inside the tree can put
+       the normal shoulder position outside the shot or under replies.
+       Unproject a spot in the visible upper third for this conversation. */
+    const float *fr=(const float*)(cam+0x160);
+    if (!(fr[1]>fr[0] && fr[2]>fr[3])) return beside;
+    float ray[3],zoom=*(float*)(cam+0xc0);
+    screenRay(ray,c,fr,zoom,.68f,.33f);
+    float depth=360.f/((fr[2]-fr[3])*pickScale(zoom));
+    return offsetPoint((NavPoint){c[0],c[1],c[2]-135},(NavPoint){ray[0],ray[1],ray[2]},depth);
 }
 static int guideReplyHit(POINT pt) {
     if (pt.x<0 || pt.x>=ancho) return 0;
@@ -55,18 +68,21 @@ static int guideReplyHit(POINT pt) {
 
 /* Keep the shot still, as in the journal. Pump the window queue during
    the fairy's hover animation. No key used for a reply reaches Simon. */
-static int guideDialogue(NavPoint fairy) {
+static int guideDialogue(NavPoint fairy,int travel,int advice) {
     Surf *scene=lienzo(ancho,alto);
     if (!scene) return -1;
     int result=-1;
     if (FAILED(ss.Blt(scene,NULL,back,NULL,DDBLT_WAIT,NULL))) goto close;
-    int page=0,selected=1,previous=journalKeys(),finished=0,mouse=raton && dispositivo==RATON;
-    DWORD start=ahora,released=0;
-    guideRemember("Fairy",guideLines[0]);
-    if (!guideText(NULL,page,selected)) goto close;
+    int previous=journalKeys(),finished=0,mouse=raton && dispositivo==RATON;
+    DWORD released=0;
+    FairyTalk talk={.travel=travel,.advice=advice};
+    talkRows(&talk,FAIRY_OFFER,1);
+    guideRemember("Fairy",talk.row[0]);
+    if (!guideText(NULL,&talk)) goto close;
+    guideEntrance=ahora;
     for (;;) {
         MSG msg;
-        int tap=0;
+        int tap=0,scroll=0;
         POINT click={0};
         while (PeekMessageW(&msg,NULL,0,0,PM_REMOVE)) {
             if (msg.message==WM_QUIT || msg.message==WM_CLOSE ||
@@ -77,6 +93,8 @@ static int guideDialogue(NavPoint fairy) {
                 tap=gameCursor(&click);
             } else if (msg.message==WM_RBUTTONDOWN && raton) {
                 tap=-1;
+            } else if (msg.message==WM_MOUSEWHEEL && raton) {
+                scroll=(short)HIWORD(msg.wParam)>0?-1:1;
             } else if (!(msg.message>=WM_KEYFIRST && msg.message<=WM_KEYLAST) &&
                        !(msg.message>=WM_MOUSEFIRST && msg.message<=WM_MOUSELAST))
                 DispatchMessageW(&msg);
@@ -96,34 +114,31 @@ static int guideDialogue(NavPoint fairy) {
             if (px!=pt.x || py!=pt.y || (pressed&32)) {
                 px=limitar(pt.x,0,ancho-1);py=limitar(pt.y,0,alto-1);
                 int row=guideReplyHit(pt);
-                if (row) selected=row;
+                if (row) talk.selected=row;
                 mouse=1;
             }
         }
-        int last=page?4:2;
-        if (pressed&15) {
-            int dir=(pressed&(1|4))?-1:1;
-            selected=(selected-1+last+dir)%last+1;
+        int last=talk.count-1;
+        if ((pressed&15) || scroll) {
+            int dir=scroll?scroll:(pressed&(1|4))?-1:1;
+            talk.selected=(talk.selected-1+last+dir)%last+1;
             mouse=0;
         }
         int reply=0;
         if (tap<0 || (pressed&(64|1024|131072|262144))) reply=last;
         else if (raton && (tap || (pressed&32))) reply=guideReplyHit(tap?click:pt);
-        else if (pressed&(16|4096)) reply=selected;
+        else if (pressed&(16|4096)) reply=talk.selected;
         if (reply) {
-            if (!page || reply!=last) guideRemember("Simon",guideLines[(page?3:0)+reply]);
-            if ((!page && reply==1) || (page && reply==last)) {
-                page=!page;selected=1;
-                guideRemember("Fairy",guideLines[page?3:0]);
-            } else {
-                result=page?reply-1:-1;
+            int picked=talkReply(&talk,reply);
+            if (picked!=TALK_CONTINUE) {
+                result=picked;
                 finished=1;released=ahora;
                 continue;
             }
         }
-        if (!guideText(NULL,page,selected) ||
+        if (!guideText(NULL,&talk) ||
             FAILED(ss.Blt(back,NULL,scene,NULL,DDBLT_WAIT,NULL))) break;
-        drawGuideFairy(fairy,0,navMin(1,(ahora-start)/240.f));
+        drawGuideFairy(fairy,0,navClamp((ahora-guideEntrance-60.f)/260.f,.01f,1));
         drawSpeech();
         if (mouse) puntero();
         if (FAILED(flipFrame(primaria,NULL,DDFLIP_WAIT))) break;
@@ -138,6 +153,7 @@ static int guideDialogue(NavPoint fairy) {
     *(BYTE*)0x67c4ed=1;
     *(BYTE*)0x66c1b8=0;
 close:
+    guideEntrance=0;
     IDirectDrawSurface4_Release(scene);
     return result;
 }

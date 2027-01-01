@@ -9,11 +9,16 @@ static struct {
     const char *line;
 } escort;
 
+static int fairyAdvice(void) {
+    return fairyHints && hintChapter()>=2;
+}
 static int canCallFairy(void) {
-    return fairyGuide && mundo && !menu && !libro && !choosing && !apuntando &&
-           !drag.held && !skip.fast && playableScene() && !firstPersonInput() &&
+    return (fairyGuide || fairyHints) && mundo && !menu && !libro && !choosing && !apuntando &&
+           !drag.held && !skip.fast && playableScene() &&
+           (!firstPersonInput() || (!guiding && fairyAdvice() &&
+              crawlCamera(juego,CAMPO(BYTE*,0x294)) && !(GetAsyncKeyState(VK_TAB)&0x8000))) &&
            !CAMPO(BYTE,0x6cb) && CAMPO(BYTE*,0x59c) && CAMPO(BYTE*,0x5a0) &&
-           CAMPO(BYTE*,0x294) && guideLand();
+           CAMPO(BYTE*,0x294) && (fairyAdvice() || (fairyGuide && guideLand()));
 }
 
 static void guideMessage(const char *text) {
@@ -45,7 +50,7 @@ static void guideFarewell(void) {
         escort.line=NULL;return;
     }
     if (!mundo || !playableScene() || panel || choosing || speechVisible || skip.fast ||
-        !CAMPO(BYTE*,0x294) || !guideLand()) return;
+        !CAMPO(BYTE*,0x294) || (!fairyAdvice() && !guideLand())) return;
     /* A scripted interruption can own the subtitle strip for several
        seconds. Start the goodbye when the player can read it. */
     if (escort.pending) {
@@ -65,7 +70,7 @@ static void guideFarewell(void) {
         p.z+=70*t*t;
         drawGuideFairy(p,0,navMin(1,(1-t)*2));
     }
-    if (guideText(escort.line,0,0)) drawSpeech();
+    if (guideText(escort.line,NULL)) drawSpeech();
 }
 static int guideStart(NavPoint feet,int land) {
     escort.land=land;
@@ -88,17 +93,25 @@ static void guideFly(NavPoint feet) {
     BYTE *cam=CAMPO(BYTE*,0x294);
     float adjusted[12];
     const float *c=viewBasis(juego,cam,adjusted);
-    /* Look down the next section of the actual path. At a bend the
-       fairy rounds the corner ahead of Simon, staying within sight. */
+    /* Continue looking down the broad path when the fine grid runs
+       out. Waiting at each leg boundary would let Simon catch her. */
     NavPoint aim=feet;
-    float left=139;
-    for (int i=route.index;i<route.used && left>0;i++) {
-        float length=routeLength(aim,route.way[i]);
-        if (length>left) {
-            aim=offsetPoint(aim,minusPoint(route.way[i],aim),left/length);
-            break;
+    float look=274,travelled=0;
+    int extra=guideTrail.length-guideTrail.index-1;
+    for (int i=route.index;i<route.used+extra && travelled<look;i++) {
+        NavPoint next=i<route.used?route.way[i]:
+            guideTrail.points[guideTrail.index+1+i-route.used];
+        float length=routeLength(aim,next);
+        NavPoint delta=minusPoint(next,aim);
+        if (length>look-travelled) next=offsetPoint(aim,delta,(look-travelled)/length);
+        /* Ease up before disappearing around a corner, without pausing
+           directly over the player's hat at every little bend. */
+        if (i>route.index && look>168 && !clearChord(feet,next)) {
+            look=168;
+            if (travelled>=look) break;
+            if (length>look-travelled) next=offsetPoint(aim,delta,(look-travelled)/length);
         }
-        aim=route.way[i];left-=length;
+        aim=next;travelled+=length;
     }
     NavPoint direction=flatUnit(minusPoint(aim,feet));
     if (outdoorScene(juego,cam) && dotPoint(direction,direction)>.5f) {
@@ -109,13 +122,21 @@ static void guideFly(NavPoint feet) {
         orbit.yaw+=orbit.dt*orbit.pan;
         orbit.pitch+=(.31f-orbit.pitch)*orbit.dt*3;
     }
-    aim.x+=48*c[9];aim.y+=48*c[10];
-    aim.z=navClamp(aim.z,feet.z-32,feet.z+32);
+    /* Drift to the side in open areas. Keep her over the path at gates
+       and sample the hillside between distant nodes. */
+    NavPoint across={c[9],c[10],0};
+    for (int side=45;side>0;side-=15) {
+        NavPoint p=offsetPoint(aim,across,side);
+        if (clearChord(aim,p) && clearChord(feet,p)) {aim=p;break;}
+    }
+    int floor=cellAt(aim);
+    if (floor>=0 && isfinite(nav->cell[floor].z)) aim.z=nav->cell[floor].z;
+    aim.z=navClamp(aim.z,feet.z-48,feet.z+72)+23;
     float dt=navMin(100,ahora-escort.flight);
     escort.flight=ahora;
-    escort.fairy=offsetPoint(escort.fairy,minusPoint(aim,escort.fairy),1-expf(-dt*.017f));
+    escort.fairy=offsetPoint(escort.fairy,minusPoint(aim,escort.fairy),1-expf(-dt*.023f));
     drawGuideFairy(escort.fairy,1,1);
-    if (escort.line && ahora-escort.said<1500 && guideText(escort.line,0,0)) drawSpeech();
+    if (escort.line && ahora-escort.said<1500 && guideText(escort.line,NULL)) drawSpeech();
 }
 
 static void facePhone(NavPoint feet) {
@@ -194,7 +215,10 @@ static int guideFrame(SHORT left,SHORT right,int escape) {
         NavPoint feet;
         memcpy(&feet,CAMPO(BYTE*,0x59c)+0x30,sizeof feet);
         escort.fairy=guideBeside(feet);
-        escort.destination=guideDialogue(escort.fairy);
+        /* The gnome village is entered on all fours. Hints still work
+           there, but walking routes must always start standing up. */
+        int travel=fairyGuide && escort.land && !firstPersonInput();
+        escort.destination=guideDialogue(escort.fairy,travel,fairyAdvice());
         guideInterrupted=0;
         if (escort.destination<0) guideStop(guideBye);
         else if (guideStart(feet,escort.land)) guideMessage(guideFollow);

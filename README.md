@@ -218,6 +218,7 @@ To use the original 3D textures, set **Settings → HD textures** to **Off** and
 
 ### Chapter Two
 
+- **[Objectives and puzzle hints](mods/README.md#objectives-and-puzzle-hints)** are available from the Fairy Godmother. Ask **What should I do now?** to see unfinished tasks for your current save. Pick one for a clue, then ask for the exact next step if you still need help. The fairy takes account of items you have already used and puzzles you solved out of order.
 - **[The Fairy Godmother](mods/README.md#forest-guide)** can guide Simon through both halves of the forest. Hold the left mouse button and choose **Call the Fairy Godmother**. Ask her to take you to Poliganis, Acre Gap or the nearest telephone box. Simon runs after her until you take control again or reach your destination.
 - Entering **Judas's hut** no longer leaves the sides of the room black or flickering on widescreen displays.
 - At the **waterfall**, higher depth precision reduces flicker where the water meets the rocks.

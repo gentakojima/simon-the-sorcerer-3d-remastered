@@ -135,15 +135,26 @@ static float fairyTween(const uint8_t **track,unsigned count,int stride,float t)
     float start=fairyFloat(*track),span=fairyFloat(*track+stride)-start;
     return span>0 ? navClamp((t-start)/span,0,1) : 0;
 }
-static void fairyRotate(float *m,const uint8_t *keys,unsigned count,float t) {
-    float a[4],b[4],w=0,len=0;
-    float u=fairyTween(&keys,count,44,t);
-    memcpy(a,keys+20,sizeof a);memcpy(b,keys+64,sizeof b);
+static void fairyBlend(float *a,const float *b,float u) {
+    float w=0;
     for (int i=0;i<4;i++) w+=a[i]*b[i];
-    for (int i=0;i<4;i++) {
-        a[i]=a[i]*(1-u)+b[i]*(w<0?-u:u);
-        len+=a[i]*a[i];
+    for (int i=0;i<4;i++) a[i]=a[i]*(1-u)+b[i]*(w<0?-u:u);
+}
+static void fairyKey(float *a,const uint8_t *keys,unsigned count,float t) {
+    float b[4];
+    float u=fairyTween(&keys,count,44,t);
+    memcpy(a,keys+20,sizeof b);memcpy(b,keys+64,sizeof b);
+    fairyBlend(a,b,u);
+}
+static void fairyRotate(float *m,const uint8_t *keys,unsigned count,float t,float arrival) {
+    float a[4],len=0;
+    fairyKey(a,keys,count,t);
+    if (arrival<1) {
+        float start[4];
+        fairyKey(start,keys,count,(1+58*arrival)/30);
+        fairyBlend(a,start,navClamp((1-arrival)*6,0,1));
     }
+    for (int i=0;i<4;i++) len+=a[i]*a[i];
     if (!(len>.01f)) return;
     float k=2/len,r=a[0],x=a[1],y=a[2],z=a[3];
     m[0]=1-k*(y*y+z*z); m[1]=k*(x*y-z*r); m[2]=k*(x*z+y*r);
@@ -220,8 +231,11 @@ static void fairyPart(FairyModel *model,const FairyPart *part,const FairyPose *p
     }
 }
 
-/* Use the original hover and wing cycles from Z1Temple at 30 Hz. */
-static void renderFairy(FairyModel *model,const FairyPose *view,uint32_t now,int leading) {
+/* Z1Temple joins the entrance (1..59) to the idle track (160..320).
+   Interpolate the joint poses across the cut, keeping the wings on their
+   own continuous 470..476 loop. */
+static void fairyPoseAt(FairyModel *model,const FairyPose *view,uint32_t now,
+                        int leading,float arrival) {
     FairyPose bones[1+sizeof fairyRig/sizeof *fairyRig];
     bones[0]=*view;
     float t=(160.f+fmodf((now%16000)*.03f,160.f))/30;
@@ -229,10 +243,10 @@ static void renderFairy(FairyModel *model,const FairyPose *view,uint32_t now,int
         FairyPose node;
         memcpy(&node,model->nif+fairyRig[i].pose,sizeof node);
         if (fairyRig[i].n) {
-            float frame=t;
-            if (i+1==23 || i+1==24) frame=470.f/30+(now%200)*.001f;
-            if (i+1==44 && !leading) frame=920.f/30+(now%2000)*.001f;
-            fairyRotate(node.m,model->nif+fairyRig[i].track,fairyRig[i].n,frame);
+            int wing=i+1==23 || i+1==24;
+            float frame=wing?470.f/30+(now%200)*.001f:
+                        i+1==44 && !leading?920.f/30+(now%2000)*.001f:t;
+            fairyRotate(node.m,model->nif+fairyRig[i].track,fairyRig[i].n,frame,wing?1:arrival);
         }
         if (!i) {
             const uint8_t *keys=model->nif+37042;
@@ -240,6 +254,13 @@ static void renderFairy(FairyModel *model,const FairyPose *view,uint32_t now,int
             NavPoint a,b;
             memcpy(&a,keys+4,sizeof a);memcpy(&b,keys+20,sizeof b);
             node.p=offsetPoint(a,minusPoint(b,a),w);
+            if (arrival<1) {
+                keys=model->nif+37042;
+                w=fairyTween(&keys,761,16,(1+58*arrival)/30);
+                memcpy(&a,keys+4,sizeof a);memcpy(&b,keys+20,sizeof b);
+                NavPoint start=offsetPoint(a,minusPoint(b,a),w);
+                node.p=offsetPoint(node.p,minusPoint(start,node.p),navClamp((1-arrival)*6,0,1));
+            }
             node.p.z-=33;
         }
         bones[i+1]=fairyAttach(bones+fairyRig[i].parent,&node);
@@ -247,4 +268,11 @@ static void renderFairy(FairyModel *model,const FairyPose *view,uint32_t now,int
     memset(model->color,0,sizeof model->color);
     for (unsigned i=0;i<sizeof fairyParts/sizeof *fairyParts;i++)
         fairyPart(model,fairyParts+i,bones+fairyParts[i].parent);
+}
+
+static void renderFairy(FairyModel *model,const FairyPose *view,uint32_t now,int leading) {
+    fairyPoseAt(model,view,now,leading,1);
+}
+static void renderFairyArrival(FairyModel *model,const FairyPose *view,uint32_t elapsed) {
+    fairyPoseAt(model,view,elapsed,0,navMin(1,elapsed/1150.f));
 }

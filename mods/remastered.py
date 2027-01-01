@@ -96,6 +96,7 @@ NAMES = (
     "Smooth scripted camera moves and turns throughout the game (experimental)",
     "Restore Acre Gap's grass, worn earth and contest lawn and align the entrance terrain",
     "Call the Fairy Godmother to guide Simon through the forest",
+    "Ask the Fairy Godmother about current objectives and puzzles in Chapter Two",
 )
 
 

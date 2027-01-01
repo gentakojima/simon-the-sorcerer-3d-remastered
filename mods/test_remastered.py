@@ -1,4 +1,4 @@
-"""Isolated round-trip and binary compatibility tests for mods 008–102."""
+"""Isolated round-trip and binary compatibility tests for mods 008–103."""
 from pathlib import Path
 import hashlib
 import json
@@ -14,6 +14,7 @@ from unittest.mock import patch
 import acre_gap
 import camera_tracks
 import configurar
+import localization
 import plus
 import prologue
 import remastered
@@ -75,6 +76,13 @@ class Remastered(unittest.TestCase):
         plus.preparar(self.juego,"1280x720",self.cfg)
         exe=(self.juego/"SimonPlus.exe").read_bytes()
         self.assertEqual(exe[site:site+6],self.base[site:site+6])
+
+    def test_fairy_hints_can_run_without_guided_movement(self):
+        plus.preparar(self.juego,"1280x720",dict(self.cfg,fairy_hints=True))
+        exe=(self.juego/"SimonPlus.exe").read_bytes()
+        self.assertIn(b"s3dfx.dll",exe)
+        self.assertEqual(exe[0x2c7b1:0x2c7b7],self.base[0x2c7b1:0x2c7b7])
+        self.assertEqual(list((self.juego/"Data").iterdir()),[])
 
     def test_hud_assets_and_original_icons(self):
         self.assertEqual(len(plus.HUD_TEXTURES),13)
@@ -835,6 +843,18 @@ class Remastered(unittest.TestCase):
 
 
 class Standalone(unittest.TestCase):
+    def test_all_fairy_objectives_and_replies_have_translations(self):
+        catalog=localization.read_table()
+        for header in ("fairy_hints.h","guide_topics.h"):
+            source=(plus.RECURSOS/header).read_text(encoding="utf-8")
+            # Inventory IDs and transcript speaker keys are internal names.
+            player_text=re.sub(r'hintOwn\("[^"]+"\)',"",source)
+            player_text=re.sub(r'guideRemember\("[^"]+",',"",player_text)
+            for line in re.findall(r'"([^"]+)"',player_text):
+                with self.subTest(header=header,line=line):
+                    self.assertIn(line,catalog)
+                    self.assertEqual(len(catalog[line]),len(plus.LANGUAGES))
+
     def test_translation_credit_follows_the_installed_language(self):
         # A minimal credits procedure and its end marker need no game files.
         def encoded(text):
@@ -1204,7 +1224,8 @@ class Standalone(unittest.TestCase):
     def test_geometry_picking_navigation_and_hud(self):
         for test in ("test_picking","test_navigation","test_hud","test_camera_motion","test_boulder",
                      "test_depth","test_travel","test_chakara","test_actions","test_orbit","test_wall_slide",
-                     "test_window","test_eye_light","test_guide_actor","test_guide_places","test_guide_path"):
+                     "test_window","test_eye_light","test_guide_actor","test_guide_places","test_guide_path",
+                     "test_guide_depth","test_hint_state","test_hints","test_guide_topics"):
             with self.subTest(test=test):
                 binary=self.juego/test
                 subprocess.run(["cc","-std=c11","-O2","-Wall","-Wextra","-Werror",

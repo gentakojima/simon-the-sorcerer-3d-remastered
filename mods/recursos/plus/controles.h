@@ -4,7 +4,7 @@ static int perfil, dispositivo, raton, ayuda, pad, panel, unidad, palX, palY;
 static DWORD ahora, ultimoPad, alPulsar;
 static int px, py, menu, abierto, mundo, pulsado, anterior, dere, derAnterior;
 static int andando, corriendo, mantener, apuntando, runOnClick;
-static int fairyGuide,callFairy,guiding,guideForward,guideInterrupted;
+static int fairyGuide,fairyHints,callFairy,guiding,guideForward,guideInterrupted;
 #include "sprint.h"
 static SprintInput sprint;
 static int sprintEnabled,mouseStride,sprintClick;
@@ -1136,6 +1136,8 @@ static int teclaPulsada(int vk, int *previo) {
 #include "travel_map.h"
 #include "booths.h"
 #include "guide_fairy.h"
+#include "hint_state.h"
+#include "fairy_hints.h"
 #include "guide.h"
 
 static void controles(void) {
@@ -1150,6 +1152,7 @@ static void controles(void) {
         compactHints=opcion("SIMON_COMPACT_HINTS");
         compactActions=opcion("SIMON_COMPACT_ACTIONS");
         fairyGuide=opcion("SIMON_FAIRY_GUIDE");
+        fairyHints=opcion("SIMON_FAIRY_HINTS");
         contextOnly=opcion("SIMON_CONTEXT");
         canSkip=opcion("SIMON_SKIP");
         fastBooths=opcion("SIMON_FAST_BOOTHS");
@@ -1320,7 +1323,7 @@ static void controles(void) {
     prepareSpeech();
     if (choosing) alPulsar=andando=mantener=apuntando=panel=0;
     detectar(previo);
-    if (fairyGuide && guideFrame(left,right,escape)) {
+    if ((fairyGuide || fairyHints) && guideFrame(left,right,escape)) {
         emitir();
         return;
     }
@@ -1402,7 +1405,7 @@ static void controles(void) {
     drawCredits();
     titleMouse.screen=titleScreen();
     if (!skip.fast) drawSpeech();
-    if (fairyGuide) guideFarewell();
+    if (fairyGuide || fairyHints) guideFarewell();
     skipStatus();
     drawPointedObject();
     if (ayuda && compactHints && mundo && !choosing && !panel) drawGuide();

@@ -12,10 +12,14 @@ static void joint(void) {
     uint8_t bytes[1+sizeof keys];
     memcpy(bytes+1,keys,sizeof keys);
     FairyPose arm={{3,0,1},{0}},tip={{4,0,2},{1,0,0,0,1,0,0,0,1}};
-    fairyRotate(arm.m,bytes+1,2,1);
+    fairyRotate(arm.m,bytes+1,2,1,1);
     FairyPose result=fairyAttach(&arm,&tip);
     assert(fabsf(result.p.x-3-4*h)<.0001f && fabsf(result.p.y-4*h)<.0001f);
     assert(result.p.z==3);
+    /* A blended pose at the end of the entrance still preserves limb length. */
+    fairyRotate(arm.m,bytes+1,2,1,.91f);
+    result=fairyAttach(&arm,&tip);
+    assert(fabsf(hypotf(result.p.x-3,result.p.y)-4)<.0001f);
 }
 
 static void depth(void) {
@@ -48,6 +52,10 @@ static void installed(const char *file) {
     renderFairy(&model,&front,100,0);
     assert(memcmp(first,model.color,sizeof first));
     renderFairy(&model,&front,16000,0);
+    assert(!memcmp(first,model.color,sizeof first));
+    renderFairyArrival(&model,&front,0);
+    assert(memcmp(first,model.color,sizeof first));
+    renderFairyArrival(&model,&front,16000);
     assert(!memcmp(first,model.color,sizeof first));
     for (unsigned i=0;i<80;i++) {
         float yaw=i*.51f,pitch=(i%13)*.11f-.16f;
