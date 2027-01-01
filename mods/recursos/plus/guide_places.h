@@ -1,7 +1,8 @@
 /* 102. Entries on the forest's two outdoor maps. All positions are in
    world space, at Simon's feet. Re-read the active registries on each
    request because the scripts replace them during a crossing or load. */
-enum { GUIDE_POLIGANIS, GUIDE_ACRE, GUIDE_PHONE, GUIDE_MAX_GOALS=7 };
+#include "guide_stops.h"
+enum { GUIDE_MAX_GOALS=7 };
 
 static int guideRegistryHas(BYTE *registry,const char *name) {
     if (!registry) return 0;
@@ -28,9 +29,9 @@ static int guideLand(void) {
 }
 
 static int guideTransfer(int land,int destination) {
-    if (land==1 && destination==GUIDE_POLIGANIS) return 2;
-    if (land==2 && destination==GUIDE_ACRE) return 1;
-    return 0;
+    if ((unsigned)destination>=GUIDE_STOP_COUNT) return 0;
+    int next=guideStops[destination].land;
+    return next==land?0:next;
 }
 
 static int guideCityBridge(void) {
@@ -67,7 +68,7 @@ static int guidePhoneAvailable(const char *name) {
 }
 
 static int guideGoals(int land,int destination,NavPoint goals[GUIDE_MAX_GOALS]) {
-    if (land!=1 && land!=2) return 0;
+    if ((land!=1 && land!=2) || (unsigned)destination>=GUIDE_STOP_COUNT) return 0;
     if (guideTransfer(land,destination)) {
         /* Aim just beyond the two standing crossings in the original
            NIFs. Their triggers stop Simon and load the other land.
@@ -83,16 +84,11 @@ static int guideGoals(int land,int destination,NavPoint goals[GUIDE_MAX_GOALS]) 
         }
         return 2;
     }
-    if (destination==GUIDE_POLIGANIS) {
-        /* Stop short of Bumfrey's conversation or the city zone trigger. */
-        goals[0]=guideCityBridge()?(NavPoint){20814,21565,3125}:(NavPoint){23034,24644,2917};
+    if (destination!=GUIDE_PHONE) {
+        if (destination==GUIDE_POLIGANIS && guideCityBridge()) destination=GUIDE_BRIDGE;
+        goals[0]=guideStops[destination].feet;
         return 1;
     }
-    if (destination==GUIDE_ACRE) {
-        goals[0]=(NavPoint){-9812,-29450,-111}; /* Inside the contest gate */
-        return 1;
-    }
-    if (destination!=GUIDE_PHONE) return 0;
     /* Z2SETUPPHONEBOXES provides buried model pivots. Stand in front of
        PHONE_bustdoor01, at the terrain height and within its action radius. */
     static const struct { int land; const char *name; NavPoint feet; } booths[]={

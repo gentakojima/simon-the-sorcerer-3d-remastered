@@ -5,6 +5,11 @@ static const char guideBye[]="See you, Simon! Call me again if you need me.";
 static const char guideBlocked[]="I can’t get you there from here. Call me again if you need me.";
 static const char guideBridge[]="Poliganis is across the bridge. You’ll have to cross it yourself.";
 static const char guideArrived[]="Here we are!";
+static const char *const guideNearby[]={
+    "You’re already here, Simon. Shall I teach you how to look around again?",
+    "Clever boy! You’ve arrived before I’ve even taken you there.",
+    "You’re already here. I’ll tell Calypso it was an exhausting trip."
+};
 
 static void guideRemember(const char *speaker,const char *text) {
     if (!historyEnabled) return;
@@ -68,7 +73,7 @@ static int guideReplyHit(POINT pt) {
 
 /* Keep the shot still, as in the journal. Pump the window queue during
    the fairy's hover animation. No key used for a reply reaches Simon. */
-static int guideDialogue(NavPoint fairy,int travel,int advice) {
+static int guideDialogue(NavPoint fairy,int travel,int advice,uint64_t visited) {
     Surf *scene=lienzo(ancho,alto);
     if (!scene) return -1;
     int result=-1;
@@ -76,7 +81,7 @@ static int guideDialogue(NavPoint fairy,int travel,int advice) {
     int previous=journalKeys(),finished=0,mouse=raton && dispositivo==RATON;
     DWORD released=0;
     FairyTalk talk={.travel=travel,.advice=advice};
-    talkRows(&talk,FAIRY_OFFER,1);
+    talkOpen(&talk,visited);
     guideRemember("Fairy",talk.row[0]);
     if (!guideText(NULL,&talk)) goto close;
     guideEntrance=ahora;

@@ -1,12 +1,31 @@
 /* 103. Reconstruct the open tasks from the chapter script, without a
    second quest log. Several puzzles can be solved in either order. The
    script removes ingredients when used, so check the result first. */
-typedef struct { const char *title,*clue,*answer; } HintTopic;
-typedef struct { const char *goal; int count; HintTopic topic[24]; } HintList;
+#include "guide_stops.h"
 
-static void hintAdd(HintList *list,const char *title,const char *clue,const char *answer) {
+/* Identify subjects and physical destinations independently. Some
+   questions have no journey, and several answers share a location. */
+typedef enum {
+    TASK_COINS, TASK_FIND, TASK_CASH, TASK_JOIN, TASK_COUNT, TASK_GATE, TASK_ROPE,
+    TASK_SHOT, TASK_GUN, TASK_GNOME, TASK_CHILLI, TASK_BRIDGE, TASK_SIGN,
+    TASK_PARTS, TASK_DETECTOR, TASK_FIELD, TASK_DIG, TASK_SHINE, TASK_JAR,
+    TASK_COW, TASK_CANDY, TASK_BELL, TASK_NEEDLE, TASK_BUTTER, TASK_RECIPE,
+    TASK_FROG, TASK_BREW, TASK_MINE, TASK_DYNAMITE, TASK_FISH
+} HintTask;
+typedef struct { HintTask task; int place; const char *clue,*answer; } HintTopic;
+enum { HINT_CAPACITY=24 };
+typedef struct { const char *goal; int count; HintTopic topic[HINT_CAPACITY]; } HintList;
+
+static void hintAdd(HintList *list,HintTask task,int place,const char *clue,const char *answer) {
     if (list->count<(int)(sizeof list->topic/sizeof *list->topic))
-        list->topic[list->count++]=(HintTopic){title,clue,answer};
+        list->topic[list->count++]=(HintTopic){task,place,clue,answer};
+}
+
+static int hintButterflyStop(int full) {
+    if (full && !hintOwn("EmperorJar")) return GUIDE_COLLECTOR;
+    if (!hintBit(422) && !hintOwn("ButterflyBook")) return GUIDE_BOOK;
+    if (!hintBit(284)) return GUIDE_NONE; /* read the book in hand */
+    return full?GUIDE_COLLECTOR:GUIDE_MEADOW;
 }
 
 static const char *hintButterfly(int full) {
@@ -21,29 +40,33 @@ static void hintMoney(HintList *list,int net,int jar,int butterfly,int detector)
     /* The jar is lost for good when it becomes the fishing bomb. Each
        of the four coin deposits works just once, for a variable sum. */
     if (net && (jar || butterfly)) {
-        hintAdd(list,"Earn money from butterflies",
+        hintAdd(list,TASK_COINS,hintButterflyStop(butterfly),
                 "Don’t take the collector’s word for what a butterfly is worth. He keeps a price guide very close.",
                 hintButterfly(butterfly));
     }
     int west=!hintBit(424) || !hintBit(425);
     if (detector && (west || !hintBit(426) || !hintBit(478))) {
         const char *find;
+        int field;
         if (!hintBit(478) && (FLAG(242)==1 || (!west && hintBit(426))))
-            find="Use the detector by the pair of trees near the Pointless Bridge, on the shore of the reservoir.";
-        else if (!hintBit(426)) find="Sweep the ploughed field near the man in the hole with the detector. Switch it back on after each find.";
-        else find="Search the hayfield beyond the Lonely Hut with the detector. There are two separate caches. Switch it back on after each find.";
-        hintAdd(list,"Find buried coins",
+            {field=GUIDE_RESERVOIR;find="Use the detector by the pair of trees near the Pointless Bridge, on the shore of the reservoir.";}
+        else if (!hintBit(426)) {field=GUIDE_FIELD;find="Sweep the ploughed field near the man in the hole with the detector. Switch it back on after each find.";}
+        else {field=hintBit(424)?GUIDE_HAY_EAST:GUIDE_HAY_WEST;find="Search the hayfield beyond the Lonely Hut with the detector. There are two separate caches. Switch it back on after each find.";}
+        hintAdd(list,TASK_FIND,field,
                 "Butterflies aren’t your only income. People drop money in fields and by the water.",
                 find);
     } else if (detector && !jar && !butterfly && (FLAG(205)>0 || !FLAG(227))) {
-        hintAdd(list,"Scrape together a little more money",
+        hintAdd(list,TASK_CASH,FLAG(205)>0?GUIDE_TEMPLE:GUIDE_ACRE,
                 "One person’s rubbish is another’s spending money.",
                 "Return empty cans to the trader at the temple. If you haven’t met Lord Fnar yet, try apologising to him in the white tent at Acre Gap.");
     }
 }
 
 static void hintRegistration(HintList *list) {
-    hintAdd(list,"Enter the contest at Acre Gap",
+    /* Once inside the grounds don't send Simon back out to the road
+       when he asks where to enter the contest without the full fee. */
+    int desk=hintGroats()>=50 || hintBit(369) || hintBit(330) || FLAG(234)>0;
+    hintAdd(list,TASK_JOIN,desk?GUIDE_DESK:GUIDE_ACRE,
             "Stealing the trophy will just set off the alarm. Ask the clerk in the big tent how to win it.",
         hintGroats()>=50?"At Acre Gap, enter the big red tent and speak to the clerk at the desk. Pay 50 groats to enter and keep the bowl.":
             "Entry costs 50 groats. Find coins with the detector or sell butterflies if you still have the jar. Then pay the clerk in the big red tent at Acre Gap.");
@@ -58,17 +81,17 @@ static void hintObjectives(HintList *list) {
     int crossed=hintBit(318) && FLAG(240)>=65 && !hintBit(355);
     int prize=hintBit(318) || hintOwn("Trophy") || hintBit(368);
     list->goal=crossed?"The way to Poliganis is open. One last step, Simon!":
-        prize?"You’ve won! Now you need to get across the gorge to Poliganis.":
-        hintBit(315)?"The count wants the trophy from Acre Gap. What’s giving you trouble?":"You need to reach Poliganis. Which part are you stuck on?";
+        prize && hintBit(315)?"You’ve won! Now you need to get across the gorge to Poliganis.":
+        hintBit(315)?"The count wants the trophy. What’s giving you trouble?":"You need to reach Poliganis. Which part are you stuck on?";
     if (prize) {
         /* Flag 240 counts balancing steps. A fall leaves it nonzero. */
-        if (!hintBit(318)) hintAdd(list,"Give the count his prize",
+        if (!hintBit(318)) hintAdd(list,TASK_COUNT,hintBit(315)?GUIDE_COUNT:GUIDE_BRIDGE,
             "The man on the other side of the gorge has something more useful than a trophy.",
             "Return to the broken bridge with the trophy. Talk to the count across the gorge so he can send a rope over.");
-        else if (crossed) hintAdd(list,"Enter Poliganis",
+        else if (crossed) hintAdd(list,TASK_GATE,GUIDE_GATE,
             "You’ve made it across! Stay on this side of the gorge.",
             "Follow the passage beyond the rope to the city gate. Go through to enter Poliganis.");
-        else hintAdd(list,"Balance on the rope",
+        else hintAdd(list,TASK_ROPE,GUIDE_ROPE,
                 "You kept the pole from that old sign. Watch which way you lean and correct each wobble with a tap.",
                 "Use the rope at the broken bridge. Tap right first, then left, alternating against each tilt. The middle section is faster. If you fall, try again at the edge.");
         return;
@@ -76,7 +99,7 @@ static void hintObjectives(HintList *list) {
     /* Inventory combinations have no individual progress flags.
        A loaded tube supersedes all the ingredient and capture tasks. */
     if (hintOwn("LoadedGnomeGun")) {
-        hintAdd(list,"Win the trophy",
+        hintAdd(list,TASK_SHOT,GUIDE_RANGE,
             "Wait for your turn and stay behind the white line. A little sunshine will set things off.",
                 hintBit(341)?"It’s your turn! Stand on the firing mark behind the white line and combine the telescope lens with the loaded launcher.":"Walk into the firing area at Acre Gap. When announced, stand on the firing mark behind the line and combine the lens with the loaded launcher. If time runs out, leave and re-enter.");
         return;
@@ -104,6 +127,7 @@ static void hintObjectives(HintList *list) {
     int recipe=hintBit(343);
     int chilli=hintBit(338) || hintOwn("ChillieBeans") || hintBit(361);
     int frog=hintBit(350) || hintOwn("FrogSweat") || hintBit(359);
+    int metFrog=hintBit(349) || hintOwn("Frog") || frog;
     int sign=hintBit(312) || hintOwn("WoodwormSign");
 
     /* Put actions that can be taken immediately near the top. */
@@ -111,11 +135,11 @@ static void hintObjectives(HintList *list) {
     if (greased && gun) launcher="Combine the greased gnome with the tube containing dynamite. Now you’re ready to compete.";
     else if (caught && !greased && butter) launcher="Combine the butter with the stunned gnome in your inventory so he’ll slide into the tube.";
     else if (!gun && dynamite && lens) launcher="Combine unlit dynamite with the telescope tube. Save the lens for the firing line.";
-    if (launcher) hintAdd(list,"Build the launcher",
+    if (launcher) hintAdd(list,TASK_GUN,GUIDE_NONE,
                 "A hollow tube, a charge and a gnome. You’ll need something slippery to make them fit.",
                 launcher);
     if (!caught && hammer && bell && clean) {
-        hintAdd(list,"Catch a gnome",
+        hintAdd(list,TASK_GNOME,GUIDE_TREE,
             "Gnomes love shiny things. You’ll need a lure, something to drop over a gnome and something to strike it with.",
                 hintBit(310)?"Lift the bell now and take the stunned gnome.":
                 hintBit(308)?"Leave the bell where it is! Strike it with the dwarf’s hammer before you lift it or the gnome will escape.":
@@ -124,35 +148,35 @@ static void hintObjectives(HintList *list) {
     int contest=hintBit(369) || hintBit(315) || hintGroats()>=50;
     if (!entered && contest) hintRegistration(list);
     if (entered && !chilli && !brewed)
-        hintAdd(list,"Get the kidney beans",
+        hintAdd(list,TASK_CHILLI,GUIDE_CHILLI,
                 "The entry fee includes lunch. I seem to remember there’s something you hate in it.",
                 "Use your wooden bowl on the pot of chilli beside the contest clerk. Simon will pick out the kidney beans.");
-    if (!hintBit(315) && !entered)
-        hintAdd(list,"Find the way to Poliganis",
-                "They call it the safest bridge in the world. I’d ask someone on the far bank for a second opinion.",
-                "Follow the road uphill past the talking sign to the broken bridge. Talk to the count across the gap. He’ll help you cross in return for a trophy.");
-    if (!dug && !sign) hintAdd(list,"Find something to dig with",
+    if (!dug && !sign) hintAdd(list,TASK_SIGN,GUIDE_SIGN,
                 "Even a warning about woodworm has its uses. Look along the road from the temple.",
                 "Take the path to Poliganis from the temple. Examine the wooden warning sign near the beach. The woodworms will do the rest.");
-    if (!lens && (!gun || !hammer)) hintAdd(list,"Get a lens and a tube",
+    if (!hintBit(315))
+        hintAdd(list,TASK_BRIDGE,GUIDE_BRIDGE,
+                "They call it the safest bridge in the world. I’d ask someone on the far bank for a second opinion.",
+                "Follow the road uphill past the talking sign to the broken bridge. Talk to the count across the gap. He’ll help you cross in return for a trophy.");
+    if (!lens && (!gun || !hammer)) hintAdd(list,TASK_PARTS,GUIDE_TEMPLE,
                 "The best view is at the top of the temple. Try the instrument up there.",
                 "Return to the Temple of Life. Climb the outside of the pyramid and use the telescope by the bell. You’ll keep the lens and tube.");
     if (!detector && (!dug || needCash)) {
         int met=FLAG(213)>0;
-        hintAdd(list,met?"Get the metal detector":"Find the treasure hunter",
+        hintAdd(list,met?TASK_DETECTOR:TASK_FIELD,met?GUIDE_HOLE:GUIDE_HUNTER,
             "Hear someone shouting for help near the waterfall? There’s a field with a very deep hole nearby.",
                 met?"Stand at the hole and throw the Chakara at the handle of the detector, near the man’s thumb. Aim at the handle, not the man.":"Take the gate near the waterfall and the ring of stones. Approach the hole, speak to the man and agree to help him.");
     }
     if (!dug && detector && sign)
-        hintAdd(list,"Unearth the treasure",
+        hintAdd(list,TASK_DIG,GUIDE_STONES,
                 "Why would anyone arrange stones in a ring? Try listening for metal in the middle.",
                 hintBit(423)?"Look down at the six-sided patch in the stone circle. Use the woodworm sign on it to dig up the chest.":"Equip the detector and sweep the centre of the stone circle by the waterfall. Follow the faster beeps until Simon puts it away and a patch of earth appears.");
-    if (dug && !clean) hintAdd(list,"Make the washers shine",
+    if (dug && !clean) hintAdd(list,TASK_SHINE,cola?GUIDE_NONE:GUIDE_TEMPLE,
                 "I wouldn’t drink that stuff they sell at the temple. It’ll strip the rust off anything.",
                 cola?"Combine a full can of Choker Cola with the rusty washers in your inventory. Keep the shiny washers for the gnomes.":"Buy a can of Choker Cola for 5 groats at the temple shop. Return empty cans to the trader for a groat each.");
 
     if (!hammer && !jar && !butterfly && !bomb && !hintBit(301) && !hintBit(302))
-        hintAdd(list,"Get a net and a jar",
+        hintAdd(list,TASK_JAR,GUIDE_COLLECTOR,
                 "The butterfly collector needs an assistant. You’ll want his jar even if you’re rich.",
                 "At the big crossroads tree, go through the little gate and left into the collector’s field. Ask what he’ll pay you for catching butterflies.");
     if (needCash) hintMoney(list,net,jar,butterfly,detector);
@@ -161,65 +185,67 @@ static void hintObjectives(HintList *list) {
     /* The witch, cow and gnome branches interact. The book can be read
        too early, and the cauldron tracks each ingredient independently. */
     if (!brewed && !recipe && FLAG(214)==0)
-        hintAdd(list,"Make a deal for the cow",
+        hintAdd(list,TASK_COW,GUIDE_FARM,
                 "The farmer’s waiting for a witch. Find out what he wants before you go reading recipes.",
                 "From the crossroads above the temple, take the road towards the waterfall. Enter the field on the right and talk to the farmer by Daisy until he asks for magic beans.");
-    if (!cottage && (!brewed || !bell)) hintAdd(list,"Find the witch’s cottage",
+    if (!cottage && (!brewed || !bell)) hintAdd(list,TASK_CANDY,GUIDE_SWEETS,
             "A trail of sweets near the gnomes’ tree leads to a very pink clearing. Be quick or it’ll vanish.",
             FLAG(242)==2?"Near the Lonely Hut, take the tunnel by the sleeping flowers to the river. Across from the gnomes’ tree, find three sweets by the fence. Sprint over them and the trail will start.":"Start at the fence by the gnomes’ tree. Sprint over all ten groups of sweets. Head for the trees, turn sharply left to the fence, then follow the tunnel mouth, rock, shore and phone box to the pink clearing.");
     if (!bell && (cottage || hintBit(347) || hintBit(244))) {
         if (hintBit(244) || hintBit(347) || hintOwn("Needle"))
-            hintAdd(list,"Borrow the temple bell",
+            hintAdd(list,TASK_BELL,GUIDE_TEMPLE,
                 "The bell keeper swears he’ll never fall asleep on duty. Care to test that?",
                 hintBit(244)?"The priest is out of the way. Take the bell at the top of the pyramid.":"Climb the pyramid at the Temple of Life. Use the sleeping needle on the priest guarding the bell.");
-        else hintAdd(list,"Get the sleeping needle",
+        else hintAdd(list,TASK_NEEDLE,metFrog?GUIDE_CLOTHES:GUIDE_COTTAGE,
                 "A spinning wheel in a witch’s cottage. What could possibly go wrong?",
-                hintBit(346)?"Search the hero’s clothes just outside the cottage and take the needle. The sleeping potion is still on it.":"Inside the candy cottage, touch the spinning wheel’s needle. Once you wake up, go outside and search the clothes on the path.");
+                metFrog?"Search the hero’s clothes just outside the cottage and take the needle. The sleeping potion is still on it.":
+                hintBit(346)?"Step outside the cottage. You might want to see what’s become of your hero.":
+                "Inside the candy cottage, touch the spinning wheel’s needle. Once you wake up, go outside and search the clothes on the path.");
     }
-    if (!butter && brewed) hintAdd(list,"Make butter",
+    if (!butter && brewed) hintAdd(list,TASK_BUTTER,hintBit(321)?GUIDE_TEMPLE:GUIDE_FARM,
             "You need milk and a machine. You’ve seen a rather odd contraption in the temple grounds.",
         hintBit(320)?"Pick up the butter from the slot beside the lever in the temple cowshed.":
         hintBit(321)?"Go into the cowshed at the Temple of Life and pull the lever beside Daisy.":"Give the magic beans to the farmer in Daisy’s field. He’ll send the cow straight to the temple.");
     if (cottage && !brewed) {
-        if (!recipe && FLAG(214)>0) hintAdd(list,"Learn the magic bean recipe",
+        if (!recipe && FLAG(214)>0) hintAdd(list,TASK_RECIPE,GUIDE_COTTAGE,
                 "That spell book makes more sense once you know what the farmer wants.",
                 "Read the book on the corner table in the candy cottage, even if you’ve read it before. You need kidney beans, frog sweat and Choker Cola.");
-        if (!frog && (hintBit(346) || hintBit(349) || hintOwn("Frog")))
-            hintAdd(list,"Get frog sweat",
-                "Where did the hero go? Look for someone rather smaller and greener outside the cottage.",
-                hintBit(349) || hintOwn("Frog")?"Use the frog on the oven door inside the candy cottage. Now you can squeeze its sweat into the cauldron.":"Pick up the frog outside the candy cottage. Inside, use it on the oven door to make it sweat.");
+        if (!frog && metFrog)
+            hintAdd(list,TASK_FROG,GUIDE_COTTAGE,
+                "Your little green friend looks cold. Where could you warm him up in the cottage?",
+                "Use the frog on the oven door inside the candy cottage. Now you can squeeze its sweat into the cauldron.");
         if (recipe) {
             const char *step="Climb the ramp in the cottage and face the top of the cauldron. Add the kidney beans, sweaty frog and a full cola in any order. Only add what’s missing.";
             if (!hintBit(360) && !cola) step="Buy a can of Choker Cola for 5 groats at the temple shop. Return empty cans to the trader for a groat each.";
             else if (hintBit(359) && hintBit(360) && chilli) step="From the platform, add the kidney beans from the chilli to the cauldron.";
             else if (hintBit(359) && hintBit(361)) step="From the platform, pour a full can of Choker Cola into the cauldron.";
             else if (hintBit(360) && hintBit(361) && frog) step="From the platform, use the sweaty frog on the top of the cauldron.";
-            hintAdd(list,"Brew the magic beans",
+            hintAdd(list,TASK_BREW,!hintBit(360) && !cola?GUIDE_TEMPLE:GUIDE_COTTAGE,
                 "The cauldron is taller than you are. You can reach the rim from the ramp.",
                 step);
         }
     }
 
-    if (!cave) hintAdd(list,"Rescue the dwarf prince",
+    if (!cave) hintAdd(list,TASK_MINE,hintBit(293)?(lens?GUIDE_FUSE:GUIDE_TEMPLE):GUIDE_MINE,
             "There’s a hidden path beyond the big rock by the shore. Don’t be afraid to get your feet wet.",
         !hintBit(293)?"From the candy cottage go right to the hint rock. Wade right through the shallows around it. Talk to the rocks blocking the cave until a fuse pokes out.":!lens?"Return to the Temple of Life. Climb the outside of the pyramid and use the telescope by the bell. You’ll keep the lens and tube.":"Use the telescope lens on the fuse sticking out of the rocks at the cave entrance. Sunlight will do the rest.");
-    else if (!dynamite && !gun) hintAdd(list,"Collect dynamite",
+    else if (!dynamite && !gun) hintAdd(list,TASK_DYNAMITE,GUIDE_POWDER,
                 "The dwarf prince has a whole box of the stuff. Ask him about it.",
                 "Go inside the cave you opened and take dynamite from the box. You’ll need it for fishing and for the contest.");
     else if (!hammer && (jar || butterfly || bomb || hintBit(301) || hintBit(302))) {
         const char *meal;
-        if (hintBit(302) || hintOwn("SteamedFish")) meal="Give the cooked fish to the dwarf prince at the cave. He’ll hand over his hammer.";
-        else if (hintBit(301)) meal="Climb down from the diving board and pick up the cooked fish at the water’s edge.";
+        int fish=GUIDE_LADDER;
+        if (hintBit(302) || hintOwn("SteamedFish")) {meal="Give the cooked fish to the dwarf prince at the cave. He’ll hand over his hammer.";fish=GUIDE_PRINCE;}
+        else if (hintBit(301)) {meal="Climb down from the diving board and pick up the cooked fish at the water’s edge.";fish=GUIDE_FISH;}
         else if (bomb) meal="Climb the diving board at the beach, walk right to the tip and use the jar of lit dynamite.";
-        else if (butterfly) meal=hintButterfly(1);
-        else if (hintBit(299) || hintOwn("LitDynamite")) meal="Combine the lit dynamite with the empty specimen jar in your inventory. You won’t be able to catch more butterflies, so sell what you need first.";
+        else if (butterfly) {meal=hintButterfly(1);fish=hintButterflyStop(1);}
+        else if (hintBit(299) || hintOwn("LitDynamite")) {
+            meal="Combine the lit dynamite with the empty specimen jar in your inventory. You won’t be able to catch more butterflies, so sell what you need first.";
+            fish=GUIDE_NONE;
+        }
         else meal="At the beach climb the diving board ladder. Combine dynamite with the telescope lens, then put the lit stick in the empty specimen jar.";
-        hintAdd(list,"Get a hot meal for the prince",
+        hintAdd(list,TASK_FISH,fish,
                 "The prince likes his fish cooked. What if you could catch it and cook it in the same splash?",
                 meal);
     }
-    if (!entered || !clean || !hammer)
-        hintAdd(list,"What about the reservoir and the talking sign?",
-                "The locked control hut and the sign’s thirst can wait. Neither is keeping you out of Poliganis.",
-                "Leave the reservoir, the whisky and the dragon for later. For now you need to get across the broken bridge.");
 }

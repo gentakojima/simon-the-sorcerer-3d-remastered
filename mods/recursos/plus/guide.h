@@ -3,11 +3,33 @@
 #include "guide_dialogue.h"
 
 static struct {
-    int destination,land,transfer,crossing,nearExit,legs,pending;
+    int destination,land,transfer,crossing,nearExit,legs,pending,departing;
     DWORD changed,flight,said,missing;
     NavPoint fairy,previous;
     const char *line;
 } escort;
+
+/* Some landmarks have no persistent script bit until Simon interacts.
+   Remember a close view during play, never carry it into another save. */
+static uint64_t guideVisited;
+static void guideNotice(void) {
+    static DWORD checked;
+    if (!mundo || !juego || menu || libro || choosing || ahora-checked<120 ||
+        hintChapter()!=2 || FLAG(512)!=6 || !CAMPO(BYTE*,0x59c)) return;
+    checked=ahora;
+    NavPoint feet;
+    memcpy(&feet,CAMPO(BYTE*,0x59c)+0x30,sizeof feet);
+    for (int i=GUIDE_BRIDGE;i<GUIDE_STOP_COUNT;i++) {
+        const GuideStop *s=&guideStops[i];
+        if (s->land!=FLAG(242) || (guideVisited&guideVisit(i)) ||
+            fabsf(s->feet.z-feet.z)>65 || fabsf(s->feet.x-feet.x)>205 ||
+            routeLength(feet,s->feet)>205) continue;
+        FairyProjection p;
+        NavPoint look={s->lookX,s->lookY,s->feet.z+20};
+        if (fairyProjection(look,&p) && p.x>=0 && p.x<ancho && p.y>=0 && p.y<alto &&
+            guideLand()==s->land) guideVisited|=guideVisit(i);
+    }
+}
 
 static int fairyAdvice(void) {
     return fairyHints && hintChapter()>=2;
@@ -35,6 +57,7 @@ static void guideStop(const char *text) {
 }
 static void guideSuspend(int loading) {
     callFairy=0;
+    if (loading) guideVisited=0;
     if (!guiding) return;
     if (loading && escort.nearExit && !guideInterrupted) {
         if (!escort.crossing) escort.changed=ahora;
@@ -139,6 +162,11 @@ static void guideFly(NavPoint feet) {
     if (escort.line && ahora-escort.said<1500 && guideText(escort.line,NULL)) drawSpeech();
 }
 
+static void guideFace(NavPoint feet,float x,float y) {
+    float dx=x-feet.x,dy=y-feet.y;
+    const float *m=(const float*)(CAMPO(BYTE*,0x5a0)+0x3c);
+    turnTo(atan2f(m[4]*dx-m[1]*dy,-m[1]*dx-m[4]*dy),1);
+}
 static void facePhone(NavPoint feet) {
     /* Use the actual door that the script placed on this visit. Leave
        the action to the player. A broken or hidden booth has no target. */
@@ -150,12 +178,23 @@ static void facePhone(NavPoint feet) {
         NavPoint p;
         if (!name || stricmp(name,"PHONE_bustdoor01") || !objectFocus(ctrl,&p) ||
             routeLength(feet,p)>125) continue;
-        NavPoint d=minusPoint(p,feet);
-        const float *m=(const float*)(CAMPO(BYTE*,0x5a0)+0x3c);
-        float angle=atan2f(m[4]*d.x-m[1]*d.y,-m[1]*d.x-m[4]*d.y);
-        turnTo(angle,1);
+        guideFace(feet,p.x,p.y);
         return;
     }
+}
+static void guideFinish(NavPoint feet,int nearby) {
+    int stop=escort.destination;
+    int bridge=stop==GUIDE_POLIGANIS && guideCityBridge();
+    if (bridge) stop=GUIDE_BRIDGE;
+    if (stop==GUIDE_PHONE) facePhone(feet);
+    else {
+        guideVisited|=guideVisit(stop);
+        guideFace(feet,guideStops[stop].lookX,guideStops[stop].lookY);
+    }
+    if (nearby) {
+        static unsigned quip;
+        guideStop(guideNearby[quip++%(sizeof guideNearby/sizeof *guideNearby)]);
+    } else guideStop(bridge?guideBridge:guideArrived);
 }
 static void guideAdvance(NavPoint feet) {
     /* Change legs while still running. Otherwise Simon brakes and
@@ -172,14 +211,21 @@ static void guideAdvance(NavPoint feet) {
         }
         route.zone=FLAG(512);
         int next=guideLeg(feet);
+        /* Proximity alone can mean the opposite side of a wall. Only
+           shorten a direct first leg, never a transfer or the last leg
+           of a longer trip. Don't promise to lead before this test. */
+        if (escort.departing && !escort.transfer && (!next ||
+            (next>0 && guideTrail.index+1==guideTrail.length &&
+             routeLength(feet,guideTrail.goal)<130 && fabsf(feet.z-guideTrail.goal.z)<48 &&
+             clearChord(feet,guideTrail.goal)))) {
+            guideFinish(feet,1);return;
+        }
         if (next<=0) {
-            if (!next && !escort.transfer) {
-                int bridge=escort.destination==GUIDE_POLIGANIS && guideCityBridge();
-                if (escort.destination==GUIDE_PHONE) facePhone(feet);
-                guideStop(bridge?guideBridge:guideArrived);
-            } else guideStop(guideBlocked);
+            if (!next && !escort.transfer) guideFinish(feet,0);
+            else guideStop(guideBlocked);
             return;
         }
+        if (escort.departing) {escort.departing=0;guideMessage(guideFollow);}
         destinoX=route.way[0].x;destinoY=route.way[0].y;
         startWalking((float*)(CAMPO(BYTE*,0x59c)+0x30),2);
     }
@@ -200,6 +246,7 @@ static void guideAdvance(NavPoint feet) {
 }
 static int guideFrame(SHORT left,SHORT right,int escape) {
     static int held;
+    if (!guiding) guideNotice();
     int summoned=teclaPulsada('G',&held);
     if (!guiding && !callFairy && (!summoned || panel)) return 0;
     int request=callFairy || (!guiding && summoned);
@@ -218,10 +265,10 @@ static int guideFrame(SHORT left,SHORT right,int escape) {
         /* The gnome village is entered on all fours. Hints still work
            there, but walking routes must always start standing up. */
         int travel=fairyGuide && escort.land && !firstPersonInput();
-        escort.destination=guideDialogue(escort.fairy,travel,fairyAdvice());
+        escort.destination=guideDialogue(escort.fairy,travel,fairyAdvice(),guideVisited);
         guideInterrupted=0;
         if (escort.destination<0) guideStop(guideBye);
-        else if (guideStart(feet,escort.land)) guideMessage(guideFollow);
+        else if (guideStart(feet,escort.land)) escort.departing=1;
         if (!guiding) {guideFarewell();return 1;}
     }
     if (!guiding) return 0;

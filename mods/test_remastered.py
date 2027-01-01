@@ -845,10 +845,11 @@ class Remastered(unittest.TestCase):
 class Standalone(unittest.TestCase):
     def test_all_fairy_objectives_and_replies_have_translations(self):
         catalog=localization.read_table()
-        for header in ("fairy_hints.h","guide_topics.h"):
+        for header in ("fairy_hints.h","guide_topics.h","guide_choices.h","guide_stops.h","guide_dialogue.h"):
             source=(plus.RECURSOS/header).read_text(encoding="utf-8")
             # Inventory IDs and transcript speaker keys are internal names.
-            player_text=re.sub(r'hintOwn\("[^"]+"\)',"",source)
+            player_text=re.sub(r'^#include .*|L"[^"]+"',"",source,flags=re.MULTILINE)
+            player_text=re.sub(r'hintOwn\("[^"]+"\)',"",player_text)
             player_text=re.sub(r'guideRemember\("[^"]+",',"",player_text)
             for line in re.findall(r'"([^"]+)"',player_text):
                 with self.subTest(header=header,line=line):

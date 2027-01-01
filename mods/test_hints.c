@@ -29,23 +29,25 @@ static void refresh(void) {
     assert(list.count>=0 && (unsigned)list.count<=sizeof list.topic/sizeof *list.topic);
     for (int i=0;i<list.count;i++) {
         HintTopic t=list.topic[i];
-        assert(t.title && *t.title && t.clue && *t.clue && t.answer && *t.answer);
-        for (int j=0;j<i;j++) assert(strcmp(t.title,list.topic[j].title));
+        assert(t.clue && *t.clue && t.answer && *t.answer);
+        assert(t.place==GUIDE_NONE || (t.place>=0 && t.place<GUIDE_STOP_COUNT &&
+                                       guideStops[t.place].name));
+        for (int j=0;j<i;j++) assert(t.task!=list.topic[j].task);
     }
 }
-static const char *answer(const char *title) {
+static const HintTopic *topic(HintTask task) {
     for (int i=0;i<list.count;i++)
-        if (strstr(list.topic[i].title,title)) return list.topic[i].answer;
+        if (list.topic[i].task==task) return &list.topic[i];
     return NULL;
 }
-static void expect(const char *title,const char *detail) {
-    const char *s=answer(title);
-    assert(s && strstr(s,detail));
+static void expect(HintTask task,int place,const char *detail) {
+    const HintTopic *t=topic(task);
+    assert(t && t->place==place && strstr(t->answer,detail));
 }
 
 static void chapters(void) {
     reset();refresh();
-    assert(answer("Poliganis") && answer("net") && answer("cow"));
+    assert(topic(TASK_BRIDGE) && topic(TASK_JAR) && topic(TASK_COW));
     /* The forest map also occurs after chapter two. */
     for (int chapter=0;chapter<=6;chapter++) {
         if (chapter==2) continue;
@@ -57,130 +59,143 @@ static void chapters(void) {
 }
 static void treasure(void) {
     reset();refresh();
-    assert(answer("treasure hunter") && answer("dig with"));
+    assert(topic(TASK_FIELD) && topic(TASK_SIGN));
     FLAG(213)=1;refresh();
-    expect("metal detector","Chakara");
+    expect(TASK_DETECTOR,GUIDE_HOLE,"Chakara");
     /* The detector can be picked up before taking the warning sign. */
     bits[256]=1;refresh();
-    assert(!answer("metal detector") && answer("dig with"));
+    assert(!topic(TASK_DETECTOR) && topic(TASK_SIGN));
     items[0]="WoodwormSign";refresh();
-    expect("Unearth","detector");
+    expect(TASK_DIG,GUIDE_STONES,"detector");
     bits[423]=1;refresh();
-    expect("Unearth","sign");
+    expect(TASK_DIG,GUIDE_STONES,"sign");
     items[0]="Pole";items[1]="RustyWasher";bits[352]=1;refresh();
-    assert(!answer("Unearth") && !answer("dig with"));
-    expect("washers","5");
+    assert(!topic(TASK_DIG) && !topic(TASK_SIGN));
+    expect(TASK_SHINE,GUIDE_TEMPLE,"5");
     items[2]="ColaFull";refresh();
-    expect("washers","Combine");
+    expect(TASK_SHINE,GUIDE_NONE,"Combine");
     items[1]="CleanWasher";items[2]="ColaOpen";refresh();
-    assert(!answer("washers"));
+    assert(!topic(TASK_SHINE));
 }
 static void money(void) {
     reset();
+    bits[369]=1;refresh();
+    expect(TASK_JOIN,GUIDE_DESK,"50");
+    bits[369]=0;
     items[0]="ButterflyNet";items[1]="EmperorJar";refresh();
-    assert(!answer("net and"));
-    expect("butterflies","pocket");
-    bits[422]=1;refresh();expect("butterflies","book");
-    bits[284]=1;refresh();expect("butterflies","250");
-    items[1]="PeacockJar";refresh();expect("butterflies","sell");
-    items[1]="SpecimenJar";refresh();expect("butterflies","net");
+    assert(!topic(TASK_JAR));
+    expect(TASK_COINS,GUIDE_BOOK,"pocket");
+    bits[422]=1;refresh();expect(TASK_COINS,GUIDE_NONE,"book");
+    bits[284]=1;refresh();expect(TASK_COINS,GUIDE_COLLECTOR,"250");
+    items[1]="PeacockJar";refresh();expect(TASK_COINS,GUIDE_COLLECTOR,"sell");
+    items[1]="SpecimenJar";refresh();expect(TASK_COINS,GUIDE_MEADOW,"net");
     items[2]="CleanWasher";bits[256]=bits[352]=1;
     FLAG(500)=54;refresh();
-    assert(answer("butterflies")); /* Registration plus a can. */
+    assert(topic(TASK_COINS)); /* Registration plus a can. */
     FLAG(500)=55;refresh();
-    assert(!answer("butterflies"));
-    expect("Enter the contest","50");
+    assert(!topic(TASK_COINS));
+    expect(TASK_JOIN,GUIDE_DESK,"50");
     /* With the jar gone, the detector still works in either forest. */
     items[1]="DynamiteJar";bits[454]=1;FLAG(500)=10;refresh();
-    assert(!answer("butterflies") && !answer("net and"));
-    expect("buried coins","Bridge");
-    FLAG(242)=2;refresh();expect("buried coins","ploughed");
-    bits[426]=bits[478]=1;refresh();expect("buried coins","hayfield");
-    bits[424]=1;refresh();expect("buried coins","hayfield");
-    bits[425]=1;FLAG(227)=2;refresh();
-    assert(!answer("buried coins"));
+    assert(!topic(TASK_COINS) && !topic(TASK_JAR));
+    expect(TASK_FIND,GUIDE_RESERVOIR,"Bridge");
+    FLAG(242)=2;refresh();expect(TASK_FIND,GUIDE_FIELD,"ploughed");
+    bits[426]=bits[478]=1;refresh();expect(TASK_FIND,GUIDE_HAY_WEST,"hayfield");
+    bits[424]=1;refresh();expect(TASK_FIND,GUIDE_HAY_EAST,"hayfield");
+    bits[425]=1;refresh();
+    assert(!topic(TASK_FIND));
+    expect(TASK_CASH,GUIDE_ACRE,"Fnar");
+    FLAG(205)=1;refresh();expect(TASK_CASH,GUIDE_TEMPLE,"cans");
+    FLAG(205)=0;FLAG(227)=2;refresh();assert(!topic(TASK_CASH));
 }
 static void fishing(void) {
     reset();bits[293]=1;refresh();
-    expect("Rescue","telescope");
-    bits[275]=1;refresh();expect("Rescue","fuse");
+    expect(TASK_MINE,GUIDE_TEMPLE,"telescope");
+    bits[275]=1;refresh();expect(TASK_MINE,GUIDE_FUSE,"fuse");
     bits[294]=1;refresh();
-    assert(!answer("Rescue") && answer("Collect dynamite"));
+    assert(!topic(TASK_MINE) && topic(TASK_DYNAMITE));
     bits[357]=1;items[0]="ButterflyNet";items[1]="AdonisJar";refresh();
-    assert(!answer("Collect dynamite"));
-    expect("hot meal","sell");
-    items[1]="SpecimenJar";refresh();expect("hot meal","lens");
-    bits[299]=1;refresh();expect("hot meal","empty");
-    bits[299]=0;refresh();expect("hot meal","lens"); /* Fuse went out. */
+    assert(!topic(TASK_DYNAMITE));
+    expect(TASK_FISH,GUIDE_COLLECTOR,"sell");
+    items[1]="SpecimenJar";refresh();expect(TASK_FISH,GUIDE_LADDER,"lens");
+    bits[299]=1;refresh();expect(TASK_FISH,GUIDE_NONE,"empty");
+    bits[299]=0;refresh();expect(TASK_FISH,GUIDE_LADDER,"lens"); /* Fuse went out. */
     bits[299]=bits[454]=1;items[1]="DynamiteJar";refresh();
-    expect("hot meal","tip");
+    expect(TASK_FISH,GUIDE_LADDER,"tip");
     bits[299]=0;bits[301]=1;items[1]=NULL;refresh();
-    assert(!answer("net and")); /* The jar has been consumed. */
-    expect("hot meal","water");
-    bits[302]=1;refresh();expect("hot meal","prince");
+    assert(!topic(TASK_JAR)); /* The jar has been consumed. */
+    expect(TASK_FISH,GUIDE_FISH,"water");
+    bits[302]=1;refresh();expect(TASK_FISH,GUIDE_PRINCE,"prince");
     bits[298]=1;refresh();
-    assert(!answer("hot meal") && !answer("net and"));
+    assert(!topic(TASK_FISH) && !topic(TASK_JAR));
 }
 static void cottage(void) {
     reset();bits[413]=1;refresh();
     /* Reading the recipe before meeting the farmer does not set 343. */
-    assert(answer("cow") && !answer("recipe"));
-    expect("sleeping needle","spinning");
+    assert(topic(TASK_COW) && !topic(TASK_RECIPE));
+    expect(TASK_NEEDLE,GUIDE_COTTAGE,"spinning");
     FLAG(214)=1;bits[346]=1;refresh();
-    assert(!answer("cow") && answer("recipe"));
-    expect("sleeping needle","clothes");
-    expect("frog sweat","Pick up");
+    assert(!topic(TASK_COW) && topic(TASK_RECIPE));
+    expect(TASK_NEEDLE,GUIDE_COTTAGE,"outside");
+    assert(!topic(TASK_FROG));
+    bits[349]=1;refresh();
+    expect(TASK_NEEDLE,GUIDE_CLOTHES,"clothes");
+    expect(TASK_FROG,GUIDE_COTTAGE,"oven");
     bits[343]=bits[347]=bits[349]=bits[317]=1;refresh();
-    assert(!answer("recipe") && !answer("Enter the contest"));
-    expect("temple bell","needle");
-    expect("frog sweat","oven");
-    expect("kidney beans","bowl");
+    assert(!topic(TASK_RECIPE) && !topic(TASK_JOIN));
+    expect(TASK_BELL,GUIDE_TEMPLE,"needle");
+    expect(TASK_FROG,GUIDE_COTTAGE,"oven");
+    expect(TASK_CHILLI,GUIDE_CHILLI,"bowl");
     bits[244]=bits[350]=bits[338]=1;items[0]="ColaFull";refresh();
-    expect("temple bell","Take");
-    assert(!answer("frog sweat") && !answer("kidney beans"));
+    expect(TASK_BELL,GUIDE_TEMPLE,"Take");
+    assert(!topic(TASK_FROG) && !topic(TASK_CHILLI));
     bits[466]=1;
     /* Each ingredient can be last. A consumed ingredient is no longer
        present in inventory, but Simon must not be sent back for it. */
-    bits[359]=bits[361]=1;refresh();expect("Brew","Cola");
-    bits[360]=1;items[0]=NULL;bits[359]=0;refresh();expect("Brew","frog");
-    bits[359]=1;bits[361]=0;refresh();expect("Brew","beans");
+    bits[359]=bits[361]=1;refresh();expect(TASK_BREW,GUIDE_COTTAGE,"Cola");
+    bits[360]=1;items[0]=NULL;bits[359]=0;refresh();expect(TASK_BREW,GUIDE_COTTAGE,"frog");
+    bits[359]=1;bits[361]=0;refresh();expect(TASK_BREW,GUIDE_COTTAGE,"beans");
     bits[361]=bits[351]=1;refresh();
-    assert(!answer("Brew") && !answer("temple bell"));
-    expect("Make butter","farmer");
-    bits[321]=1;refresh();expect("Make butter","pull");
-    bits[320]=1;refresh();expect("Make butter","slot");
-    bits[322]=1;refresh();assert(!answer("Make butter"));
+    assert(!topic(TASK_BREW) && !topic(TASK_BELL));
+    expect(TASK_BUTTER,GUIDE_FARM,"farmer");
+    bits[321]=1;refresh();expect(TASK_BUTTER,GUIDE_TEMPLE,"pull");
+    bits[320]=1;refresh();expect(TASK_BUTTER,GUIDE_TEMPLE,"slot");
+    bits[322]=1;refresh();assert(!topic(TASK_BUTTER));
 }
 static void contest(void) {
     reset();bits[275]=bits[357]=bits[317]=bits[322]=1;
     items[0]="CleanWasher";items[1]="SoulBell";items[2]="WarHammer";refresh();
-    expect("Catch a gnome","mushroom");
-    bits[378]=1;refresh();expect("Catch a gnome","bell");
-    bits[378]=0;refresh();expect("Catch a gnome","mushroom"); /* Escaped. */
-    bits[308]=1;items[1]=NULL;refresh();expect("Catch a gnome","hammer");
-    bits[310]=1;refresh();expect("Catch a gnome","Lift");
+    expect(TASK_GNOME,GUIDE_TREE,"mushroom");
+    bits[378]=1;refresh();expect(TASK_GNOME,GUIDE_TREE,"bell");
+    bits[378]=0;refresh();expect(TASK_GNOME,GUIDE_TREE,"mushroom"); /* Escaped. */
+    bits[308]=1;items[1]=NULL;refresh();expect(TASK_GNOME,GUIDE_TREE,"hammer");
+    bits[310]=1;refresh();expect(TASK_GNOME,GUIDE_TREE,"Lift");
     bits[308]=0;bits[311]=1;items[3]="StunnedGnome";refresh();
-    assert(!answer("Catch a gnome") && !answer("Make butter"));
-    expect("Build","butter");
-    items[3]="GreasedGnome";refresh();expect("Build","dynamite");
-    items[4]="GnomeGun";refresh();expect("Build","greased");
+    assert(!topic(TASK_GNOME) && !topic(TASK_BUTTER));
+    expect(TASK_GUN,GUIDE_NONE,"butter");
+    items[3]="GreasedGnome";refresh();expect(TASK_GUN,GUIDE_NONE,"dynamite");
+    items[4]="GnomeGun";refresh();expect(TASK_GUN,GUIDE_NONE,"greased");
     items[3]="LoadedGnomeGun";items[4]=NULL;refresh();
-    assert(list.count==1 && answer("Win"));
-    bits[341]=1;refresh();expect("Win","your turn");
-    bits[341]=0;refresh();expect("Win","re-enter");
+    assert(list.count==1 && topic(TASK_SHOT));
+    bits[341]=1;refresh();expect(TASK_SHOT,GUIDE_RANGE,"your turn");
+    bits[341]=0;refresh();expect(TASK_SHOT,GUIDE_RANGE,"re-enter");
 }
 static void crossing(void) {
     reset();bits[315]=1;refresh();
-    assert(!answer("Find the way") && answer("Enter the contest"));
+    assert(!topic(TASK_BRIDGE) && topic(TASK_JOIN));
     bits[368]=1;refresh();
-    assert(list.count==1 && answer("count"));
-    bits[318]=1;refresh();expect("Balance","right");
+    assert(list.count==1);
+    expect(TASK_COUNT,GUIDE_COUNT,"trophy");
+    bits[315]=0;refresh();expect(TASK_COUNT,GUIDE_BRIDGE,"trophy");
+    bits[315]=1;
+    bits[318]=1;refresh();expect(TASK_ROPE,GUIDE_ROPE,"right");
     FLAG(240)=66;bits[355]=1;refresh(); /* Fall on the very last step. */
-    assert(list.count==1 && answer("Balance"));
-    FLAG(240)=0;bits[355]=0;refresh();assert(answer("Balance"));
+    assert(list.count==1 && topic(TASK_ROPE));
+    FLAG(240)=0;bits[355]=0;refresh();assert(topic(TASK_ROPE));
     FLAG(240)=66;refresh();
-    assert(list.count==1 && answer("Enter Poliganis"));
-    reset();refresh();assert(!answer("Enter Poliganis"));
+    assert(list.count==1);
+    expect(TASK_GATE,GUIDE_GATE,"Poliganis");
+    reset();refresh();assert(!topic(TASK_GATE));
 }
 int main(void) {
     chapters();treasure();money();fishing();cottage();contest();crossing();

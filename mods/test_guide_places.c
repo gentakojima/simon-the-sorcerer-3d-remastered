@@ -8,7 +8,6 @@
 #endif
 
 typedef unsigned char BYTE;
-typedef struct {float x,y,z;} NavPoint;
 static short flags[513];
 static BYTE *fields[0x2c45];
 /* The leading four bytes keep pointer fields aligned on a 64-bit host. */
@@ -50,6 +49,18 @@ int main(void) {
 
     assert(!guideGoals(0,GUIDE_PHONE,goals));
     assert(!guideGoals(1,-1,goals));
+    assert(!guideGoals(2,GUIDE_STOP_COUNT,goals));
+    for (int i=0;i<GUIDE_STOP_COUNT;i++) {
+        const GuideStop *s=&guideStops[i];
+        assert(s->name && s->name[0]);
+        if (i==GUIDE_PHONE) continue;
+        assert(s->land==1 || s->land==2);
+        assert(navFinite(s->feet) && isfinite(s->lookX) && isfinite(s->lookY));
+        assert(guideGoals(s->land,i,goals)==1);
+        assert(goals[0].x==s->feet.x && goals[0].y==s->feet.y && goals[0].z==s->feet.z);
+        assert(guideTransfer(3-s->land,i)==s->land);
+        assert(guideGoals(3-s->land,i,goals)==2);
+    }
     assert(guideTransfer(1,GUIDE_POLIGANIS)==2);
     assert(guideTransfer(2,GUIDE_ACRE)==1);
     assert(!guideTransfer(1,GUIDE_ACRE) && !guideTransfer(2,GUIDE_POLIGANIS));
