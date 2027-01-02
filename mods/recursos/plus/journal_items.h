@@ -1,26 +1,32 @@
 /* The live carried-object list has a permanent head followed by nodes
    with the same layout. Never infer possession from files on disk. */
 static void readInventory(void) {
-    jb.items=0;jb.hand=CAMPO(BYTE*,0x28c8);
+    jb.items=0;jb.hand=NULL;
+    BYTE *held=CAMPO(BYTE*,0x28c8);
     BYTE **entry=(BYTE**)(juego+0x26ac);
     while (entry && *entry && jb.items<JB_LIMIT) {
-        if (*entry==jb.hand) jb.item=jb.items;
+        if (*entry==held) {jb.hand=held;jb.item=jb.items;}
         jb.object[jb.items++]=*entry;
         entry=(BYTE**)entry[1];
     }
     jb.item=limitar(jb.item,0,max(0,jb.items-1));
 }
 static int selectInventory(int index,int combine,int twice) {
-    if (!jb.backend || !jb.inGame || index<0 || index>=jb.items || FLAG(114)!=0) return 0;
+    if (!jb.backend || !jb.inGame || index<0 || index>=jb.items) return 0;
+    if (combine && (!jb.hand || (!twice && jb.hand==jb.object[index]))) return 0;
+    /* A load can leave the suspended book on Options or Disk. Only switch
+       an idle page, never a native save dialog or a pending confirmation. */
+    if ((FLAG(114)==1 || FLAG(114)==2) && !FLAG(143)) FLAG(114)=0;
+    if (FLAG(114)!=0) return 0;
     int offset=index/9*9,n=index%9;
-    if (CAMPO(int,0x28f0)!=offset) {
+    /* The first page may still have empty slots even at offset zero. */
+    if (CAMPO(int,0x28f0)!=offset || CAMPO(BYTE*,0x2904+n*4)!=jb.object[index]) {
         CAMPO(int,0x28f0)=offset;
         ((BookMethod)0x41fae0)(juego);
     }
     if (CAMPO(BYTE*,0x2904+n*4)!=jb.object[index]) return 0;
     CAMPO(int,0x28fc)=0;CAMPO(int,0x28f8)=n;
     if (combine) {
-        if (!jb.hand || (!twice && jb.hand==jb.object[index])) return 0;
         /* The native double-click path restores the object held before
            the first tap. UseItem runs the game's own combination scripts. */
         *(BYTE*)0x66c094=twice;
@@ -89,6 +95,35 @@ static void itemBadge(HDC dc,BYTE *obj,int cx,int cy,int w) {
 static void itemIcon(HDC dc,BYTE *obj,int x,int y,int size) {
     itemBadge(dc,obj,x*libroW/1000,y*libroH/1000,size*libroH/1000);
 }
+/* The large preview follows the selection. This smaller badge stays
+   with the held object, even when it is on another inventory page. */
+static void combineLink(HDC dc) {
+    if (!jb.hand) return;
+    COLORREF color=journalLinkStyle(dc,560,730,276,98,JCOMBINE,1);
+    RECT row=cajaLibro(584,732,228,86);
+    WCHAR label[64];
+    localized(label,64,"Combine with");
+    int icon=libroH*70/1000,gap=max(4,libroH/60);
+    /* Centre the translated label and badge together. Reserve the full
+       badge before fitting longer labels in the space left for text. */
+    HFONT font=journalFont(33,1);
+    SIZE ext={0};
+    if (font) {
+        HGDIOBJ old=SelectObject(dc,font);
+        GetTextExtentPoint32W(dc,label,lstrlenW(label),&ext);
+        SelectObject(dc,old);
+        DeleteObject(font);
+    }
+    int width=row.right-row.left;
+    int group=ext.cx?min(width,ext.cx+gap+icon):width;
+    RECT text=row;
+    text.left+=(width-group)/2;
+    text.right=text.left+group-icon-gap;
+    if (namedBadge(dc,*(char**)(jb.hand+4),text.right+gap+icon/2,(row.top+row.bottom)/2,icon))
+        inscription(dc,text,label,33,color,1,DT_CENTER);
+    else
+        ink(dc,584,732,228,86,"Combine with held item",33,color,1);
+}
 static void itemFrame(HDC dc,int x,int y,int size,int selected,int held) {
     RECT r=cajaLibro(x,y,size*9/16,size);
     HPEN pen=CreatePen(PS_SOLID,max(1,libroH*(selected?4:2)/1000),
@@ -112,8 +147,7 @@ static void journalItems(HDC dc) {
         ink(dc,142,469,320,70,"Pick up an item to see it here.",30,inkBrown,0);
         journalHeading(dc,1,"In hand");
         ornament(dc,648,374,100,12,inkGold);
-        ink(dc,538,422,320,62,"Choose an item to hold it.",30,inkBrown,0);
-        ink(dc,538,496,320,62,"Combine it with another item.",30,inkBrown,0);
+        ink(dc,538,459,320,62,"Choose an item to hold it.",30,inkBrown,0);
         ornament(dc,648,606,100,12,inkGold);
         return;
     }
@@ -144,8 +178,8 @@ static void journalItems(HDC dc) {
     ornament(dc,557,650,282,5,inkGold);
     if (jb.hand!=obj) {
         journalLink(dc,560,659,276,66,"Hold item",JHOLD,1);
-        journalLink(dc,560,738,276,66,"Combine",JCOMBINE,jb.hand!=NULL);
-    } else {
-        ink(dc,539,706,318,64,"Combine it with another item.",28,inkBrown,0);
+        combineLink(dc);
+    } else if (jb.items>1) {
+        ink(dc,539,706,318,64,"Choose another item to combine.",28,inkBrown,0);
     }
 }

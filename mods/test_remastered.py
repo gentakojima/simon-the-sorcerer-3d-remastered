@@ -880,6 +880,16 @@ class Remastered(unittest.TestCase):
 
 
 class Standalone(unittest.TestCase):
+    def test_inventory_labels_have_translations(self):
+        catalog=localization.read_table()
+        source=(plus.RECURSOS/"journal_items.h").read_text(encoding="utf-8")
+        for line in source.splitlines():
+            if re.search(r"\b(?:localized|ink|journalHeading|journalLink|journalPager)\(",line):
+                for label in re.findall(r'"([^"]+)"',line):
+                    with self.subTest(label=label):
+                        self.assertIn(label,catalog)
+        self.assertEqual(localization.translator("es")("Combine with"),"Combinar con")
+
     def test_all_fairy_objectives_and_replies_have_translations(self):
         catalog=localization.read_table()
         for header in ("fairy_hints.h","guide_topics.h","guide_choices.h","guide_stops.h","guide_dialogue.h"):

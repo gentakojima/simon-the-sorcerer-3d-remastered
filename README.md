@@ -167,6 +167,7 @@ Press **G**, hold **RT** and tap **View** on a controller (**R2 + Create/Share**
 - **Faster menu fades** shorten the wait when you open the title menu or select an entry.
 - **The title menu** stays open until you choose an entry or dismiss it. Settings opens the book's Options tab.
 - **A redesigned book** brings Inventory, Saves, History and Options together in four tabs.
+- **Combine with** shows the icon of the item in Simon's hand next to the action, so you can see both items before you combine them.
 - **Book shortcuts** open Inventory with Space or take you straight to Saves with Esc.
 - **In-game settings** mark changes that require a restart with an asterisk. Close the book to save your choices.
 - **On launch** lets you start at the main menu or go straight to Saves when you have a saved game.

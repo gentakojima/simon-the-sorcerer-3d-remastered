@@ -482,8 +482,11 @@ switch tabs. Arrows navigate and Enter confirms. The mouse wheel and Page Up
 or Page Down turn pages. Tabs that require a playable scene are unavailable
 during dialogue or on the title screen.
 
-- **Inventory** shows carried items. Select one to hold it or combine a second
-  item with the held object. The original game decides how the combination works.
+- **Inventory** shows a large preview of the highlighted item. Click an item to
+  hold it, then hover over another. The icon beside **Combine with** shows what
+  Simon is holding. Click the text or the icon to try the pair. With the
+  keyboard, press Enter to hold an item, highlight the second with the arrow
+  keys and press X to combine them.
 - **Saves** lists all 42 slots in groups of six. Keep the suggested name or type
   your own. Overwriting, loading during play and quitting ask for confirmation.
   Quit returns to the desktop. On launch, the saved-games setting opens this tab

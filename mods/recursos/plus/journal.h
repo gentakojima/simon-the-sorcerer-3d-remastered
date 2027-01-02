@@ -195,6 +195,9 @@ static void openJournal(int page,int backend) {
             if (jb.hand!=heldBeforeBook) selectInventory(i,0,0);
             break;
         }
+        /* UseItem may reopen the book without a frame back in the world.
+           In that case the combination script now owns the held item. */
+        heldBeforeBook=NULL;
     }
     if (!jb.inGame) {
         for (int i=0;i<JB_SLOTS;i++)

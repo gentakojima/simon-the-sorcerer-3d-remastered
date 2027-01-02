@@ -130,7 +130,7 @@ static void journalHeading(HDC dc,int side,const char *s) {
     ink(dc,x+15,157,296,67,s,42,inkRed,1);
     ornament(dc,x+14,231,298,6,inkGold);
 }
-static void journalLink(HDC dc,int x,int y,int w,int h,const char *text,int action,int enabled) {
+static COLORREF journalLinkStyle(HDC dc,int x,int y,int w,int h,int action,int enabled) {
     if (enabled) jot(cajaLibro(x,y,w,h),action);
     int hi=enabled && highlighted(action);
     if (hi) {
@@ -138,7 +138,11 @@ static void journalLink(HDC dc,int x,int y,int w,int h,const char *text,int acti
         ornament(dc,x+w-20,y+h/2,18,8,inkRed);
         journalLine(dc,x+24,y+h-6,w-48,inkGold);
     }
-    ink(dc,x+19,y,w-38,h,text,33,enabled?(hi?inkRed:inkBrown):inkFaint,1);
+    return enabled?(hi?inkRed:inkBrown):inkFaint;
+}
+static void journalLink(HDC dc,int x,int y,int w,int h,const char *text,int action,int enabled) {
+    COLORREF color=journalLinkStyle(dc,x,y,w,h,action,enabled);
+    ink(dc,x+19,y,w-38,h,text,33,color,1);
 }
 static void journalPager(HDC dc,int side,int n,int count,const char *previous,const char *next) {
     int x=side?533:137;

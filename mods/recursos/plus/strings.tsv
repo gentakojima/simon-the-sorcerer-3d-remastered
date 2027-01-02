@@ -106,12 +106,13 @@ Saves	Spielstände	Parties	Partite	Partida	Zapisy	Игра
 Options	Optionen	Options	Opzioni	Opciones	Opcje	Настройки
 In hand	In der Hand	En main	In mano	En la mano	W ręce	В руке
 Hold item	In die Hand nehmen	Prendre en main	Prendi in mano	Poner en la mano	Weź do ręki	Взять в руку
-Combine	Kombinieren	Combiner	Combina	Combinar	Połącz	Соединить
+Combine with	Kombinieren mit	Combiner avec	Combina con	Combinar con	Połącz z	Соединить с
+Combine with held item	Mit dem Gegenstand in der Hand kombinieren	Combiner avec l’objet en main	Combina con l’oggetto in mano	Combinar con el objeto en la mano	Połącz z przedmiotem w ręce	Соединить с предметом в руке
 Selected item	Auswahl	Objet choisi	Oggetto scelto	Objeto seleccionado	Wybrany przedmiot	Выбранный предмет
 Your inventory is empty.	Dein Inventar ist leer.	Ton inventaire est vide.	Il tuo inventario è vuoto.	No llevas ningún objeto.	Twój ekwipunek jest pusty.	Инвентарь пуст.
 Pick up an item to see it here.	Gesammelte Dinge erscheinen hier.	Les objets ramassés apparaîtront ici.	Gli oggetti raccolti appariranno qui.	Aquí aparecerán los objetos que recojas.	Tutaj zobaczysz zebrane przedmioty.	Здесь появятся найденные предметы.
 Choose an item to hold it.	Wähle einen Gegenstand aus.	Choisis un objet à prendre en main.	Scegli un oggetto da tenere in mano.	Elige un objeto para llevarlo en la mano.	Wybierz przedmiot, aby go wziąć do ręki.	Выберите предмет, чтобы взять его в руку.
-Combine it with another item.	Kombiniere ihn mit einem anderen.	Combine-le avec un autre objet.	Combinalo con un altro oggetto.	Puedes combinarlo con otro objeto.	Połącz go z innym przedmiotem.	Его можно соединить с другим предметом.
+Choose another item to combine.	Wähle einen zweiten Gegenstand.	Choisis un autre objet à combiner.	Scegli un altro oggetto da combinare.	Elige otro objeto para combinar.	Wybierz drugi przedmiot do połączenia.	Выберите второй предмет.
 Choose a slot	Spielstand wählen	Choisir un emplacement	Scegli uno spazio	Elige una ranura	Wybierz miejsce	Выберите ячейку
 Save name	Name des Spielstands	Nom de la partie	Nome del salvataggio	Nombre de la partida	Nazwa zapisu	Имя сохранения
 Keep this name or type a new one.	Diesen Namen behalten oder einen neuen eingeben.	Gardez ce nom ou saisissez-en un autre.	Mantieni il nome o digita quello nuovo.	Conserva este nombre o escribe otro.	Zachowaj tę nazwę lub wpisz nową.	Оставьте это название или введите новое.
