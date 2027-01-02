@@ -428,22 +428,29 @@ def travel_input(exe):
     struct.pack_into("<I",exe,0x278,0xc747a)
 
 
-def camera_glides(exe):
+def native_update(exe, start, native, sites, callback):
     """Keep the original thiscall updater as fallback until the adapter is ready."""
-    start, native = 0x1b9fa0, 0xa240
-    sites = (0x6928e, 0x6df7b)
-    code = bytes.fromhex("a1 7c 04 69 00 85 c0 74 02 ff e0 e9")
+    code = b"\xa1"+struct.pack("<I",callback)+bytes.fromhex("85 c0 74 02 ff e0 e9")
     end = start+len(code)+4
     size = struct.unpack_from("<I",exe,0x278)[0]
-    if (size not in (0xc7460,0xc7461,0xc746c,0xc7470,0xc7474,0xc7478,0xc747a)
+    if (size not in (0xc7460,0xc7461,0xc746c,0xc7470,0xc7474,0xc7478,0xc747a,0xc7480)
+            or 0x5c9000+size>callback
             or any(exe[start:end]) or end>0x1b9fc0
             or any(exe[i:i+5]!=b"\xe8"+struct.pack("<i",native-i-5) for i in sites)):
-        raise ValueError("Unexpected camera glide layout")
+        raise ValueError(f"Unexpected update layout at {native:#x}")
     exe[start:end] = code+struct.pack("<i",native-end)
     for i in sites:
         struct.pack_into("<i",exe,i+1,start-i-5)
-    struct.pack_into("<I",exe,0x278,0xc7480)
+    struct.pack_into("<I",exe,0x278,callback+4-0x5c9000)
     struct.pack_into("<I",exe,0x228,max(end-0x1000,struct.unpack_from("<I",exe,0x228)[0]))
+
+
+def camera_glides(exe):
+    native_update(exe,0x1b9fa0,0xa240,(0x6928e,0x6df7b),0x69047c)
+
+
+def detector_throw(exe):
+    native_update(exe,0x1b9fb0,0x288c0,(0x68f56,),0x690480)
 
 
 HUD_TEXTURES = ("groatsbox", "lookatbox", "inhandbox", *(f"num{i}" for i in range(10)))
@@ -521,6 +528,8 @@ def variante(original, medida, opciones, cargar):
         travel_input(exe)
     if opciones.get("intro_cameras") and opciones["adaptador"]:
         camera_glides(exe)
+    if opciones.get("detector_aim") and opciones["adaptador"]:
+        detector_throw(exe)
     if opciones.get("rapido"):
         acelerar(exe)
     if opciones.get("raton"):
@@ -1313,7 +1322,7 @@ def preparar(juego, medida, opciones):
             or opciones.get("free_camera") or opciones.get("mouse_camera") or opciones.get("analog_movement")
             or opciones.get("fast_booths") or opciones.get("wall_slide") or opciones.get("mouse_look")
             or opciones.get("intro_cameras") or opciones.get("fairy_guide")
-            or opciones.get("fairy_hints")):
+            or opciones.get("fairy_hints") or opciones.get("detector_aim")):
         opciones["adaptador"] = True
     exe = variante(original, medida, opciones, custom_data)
     archivo = juego / "SimonMod.txt"
@@ -1486,7 +1495,8 @@ CLAVES = {8: "hd", 9: "completa", 10: "guia", 11: "salir", 12: "partidas",
           90: "mouse_camera", 91: "object_actions", 92: "mouse_look", 93: "eye_light",
           94: "tomb_trader", 95: "temple_summit", 96: "acre_gap",
           97: "prologue", 98: "ceremony", 99: "flames", 100: "intro_cameras",
-          101: "acre_floor", 102: "fairy_guide", 103: "fairy_hints", 104: "nature"}
+          101: "acre_floor", 102: "fairy_guide", 103: "fairy_hints", 104: "nature",
+          105: "detector_aim"}
 INICIAL = {**dict.fromkeys(CLAVES.values(), False), "resolucion": "1280x720",
            "perfil": "auto", "silencio": False, "mando": True, "fps": False, "fps_limit": 60,
            "subtitle_size": "large", "subtitle_background": "dark", "hd_textures": True}
@@ -1755,7 +1765,7 @@ def lanzar(juego, original, prueba=False):
                   "free_camera", "analog_movement", "fast_booths", "wall_slide", "contest_poster",
                   "smooth_routes", "temple_interiors", "flyby_arches", "mouse_camera", "object_actions",
                   "mouse_look", "eye_light", "tomb_trader", "temple_summit", "acre_gap", "acre_floor", "flames",
-                  "intro_cameras", "fairy_guide", "fairy_hints", "nature"):
+                  "intro_cameras", "fairy_guide", "fairy_hints", "nature", "detector_aim"):
         os.environ["SIMON_"+clave.upper()] = str(int(active[clave]))
     os.environ["SIMON_CHAMBER_ES"] = str(int(active["chamber_es"] and language(juego)=="es"))
     os.environ["SIMON_LOAD_SILENCE"] = str(int(cfg["load_silence"] and cfg["silencio"]))

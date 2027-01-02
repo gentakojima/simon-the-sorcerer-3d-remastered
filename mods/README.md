@@ -438,6 +438,13 @@ start aiming. A hold or camera drag over the hand leaves the item alone.
 Move the mouse to aim, click to throw and right-click to leave. On the
 keyboard, use the arrows to aim, Enter to throw and Alt to leave.
 
+At the treasure hunter’s pit in Chapter Two, aim at the black box just
+below his hand. A small ring turns gold and gains four ticks when you
+line up the throw. Mod 105 gives the Chakara enough reach from the rim
+and guides a shot at the grip slightly below the hunter’s thumb. The
+game still checks for a collision and plays the original scene. Other
+Chakara puzzles keep their usual range.
+
 ### Conversations and cutscenes
 
 Tap the left button, Enter or the lower face button to advance one spoken
@@ -633,6 +640,7 @@ Use the in-game book for preferences on both platforms.
 | 102 | Adds the [Fairy Godmother as a forest guide](#forest-guide). She leads Simon to destinations that change with his progress in Chapter Two. |
 | 103 | Adds [questions about discoveries and two levels of hints](#objectives-and-puzzle-hints) for Chapter Two in all seven languages. |
 | 104 | Redraws [grass, banks and vegetation](recursos/plus/Art.md#landscape-and-vegetation) and aligns adjoining stretches of ground across the forest and Temple Grounds. |
+| 105 | Adds a [sight and aiming assistance](#telephone-boxes-and-the-chakara) for the treasure hunter’s metal detector in Chapter Two. |
 
 To prepare without launching, run `./steam.sh --install-only` for Steam or
 `./gog.sh "/path/to/game" --install-only` for GOG. The Windows equivalents

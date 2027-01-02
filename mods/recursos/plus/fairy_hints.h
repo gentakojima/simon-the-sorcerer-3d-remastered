@@ -197,7 +197,7 @@ static void hintObjectives(HintList *list) {
         int met=FLAG(213)>0;
         hintAdd(list,met?TASK_DETECTOR:TASK_FIELD,met?GUIDE_HOLE:GUIDE_HUNTER,
             "Hear someone shouting for help near the waterfall? There’s a field with a very deep hole nearby.",
-                met?"Stand at the hole and throw the Chakara at the handle of the detector, near the man’s thumb. Aim at the handle, not the man.":"Take the gate near the waterfall and the ring of stones. Approach the hole, speak to the man and agree to help him.");
+                met?"Stand at the edge of the hole. Centre the black box just below the man’s hand on the screen and throw the Chakara. Give his thumb a break, Simon.":"Take the gate near the waterfall and the ring of stones. Approach the hole, speak to the man and agree to help him.");
     }
     if (!dug && detector && sign)
         hintAdd(list,TASK_DIG,GUIDE_STONES,

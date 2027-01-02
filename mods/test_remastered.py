@@ -1,4 +1,4 @@
-"""Isolated round-trip and binary compatibility tests for mods 008–104."""
+"""Isolated round-trip and binary compatibility tests for mods 008–105."""
 from pathlib import Path
 import hashlib
 import json
@@ -808,6 +808,27 @@ class Remastered(unittest.TestCase):
         self.assertEqual(on[0x30a00:0x31d60],off[0x30a00:0x31d60])
         self.assertEqual(on[0x2bae1:0x2bc92],off[0x2bae1:0x2bc92])
 
+    def test_detector_throw_without_other_mods(self):
+        cfg=dict(self.cfg,detector_aim=True)
+        plus.preparar(self.juego,"1280x720",cfg)
+        exe=(self.juego/"SimonPlus.exe").read_bytes()
+        self.assertIn(b"s3dfx.dll",exe)
+        self.assertEqual(struct.unpack_from("<I",exe,0x278)[0],0xc7484)
+        self.assertEqual(0x68f5b+struct.unpack_from("<i",exe,0x68f57)[0],0x1b9fb0)
+        self.assertEqual(0x1b9fc0+struct.unpack_from("<i",exe,0x1b9fbc)[0],0x288c0)
+        self.assertEqual(exe[0x288c0:0x297b0],self.base[0x288c0:0x297b0])
+        for offset in (0x68f56,0x1b9fb0,0x1b9fbf,0x278):
+            bad=bytearray(self.base)
+            bad[offset]^=0x80
+            before=bad.copy()
+            with self.assertRaises(ValueError):
+                plus.detector_throw(bad)
+            self.assertEqual(bad,before)
+        cfg.update(detector_aim=False)
+        plus.preparar(self.juego,"1280x720",cfg)
+        plain=(self.juego/"SimonPlus.exe").read_bytes()
+        self.assertEqual(plain[0x68f56:0x68f5b],self.base[0x68f56:0x68f5b])
+
     def test_all_menu_languages_history_and_authors(self):
         book=plus.MODS.parent/"originales/005_inicio_directo/Data/Openingflyby/Openingflyby.sim"
         source=book.read_bytes()
@@ -818,7 +839,8 @@ class Remastered(unittest.TestCase):
                 self.assertEqual(struct.unpack_from(">II",atlas.read_bytes(),16),(1024,1536))
                 exe=plus.variante(self.base,"3440x1440",dict(cfg,lang=lang),True)
                 self.assertEqual(len(exe),len(self.base))
-                self.assertEqual(struct.unpack_from("<I",exe,0x278)[0],0xc7480)
+                self.assertEqual(struct.unpack_from("<I",exe,0x278)[0],0xc7484)
+                self.assertEqual(0x68f5b+struct.unpack_from("<i",exe,0x68f57)[0],0x1b9fb0)
                 for site in (0x6928e,0x6df7b):
                     self.assertEqual(site+5+struct.unpack_from("<i",exe,site+1)[0],0x1b9fa0)
                 self.assertEqual(0x43add+struct.unpack_from("<i",exe,0x43ad9)[0],0x1b9ff0)

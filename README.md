@@ -234,6 +234,7 @@ To use the original 3D textures, set **Settings → HD textures** to **Off** and
 
 - Entering **Judas's hut** no longer leaves the sides of the room black or flickering on widescreen displays.
 - At the **waterfall**, higher depth precision reduces flicker where the water meets the rocks.
+- At the **treasure hunter’s pit**, Simon can reach the metal detector with the Chakara from the rim. A small sight turns gold when the throw is lined up.
 
 | [Tree of Life](mods/previews/tree.jpg) | [Forest signposts](mods/previews/signs.jpg) | [Gnome Firing Contest](mods/previews/contest-es.jpg) |
 | --- | --- | --- |

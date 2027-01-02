@@ -62,6 +62,7 @@ static void treasure(void) {
     assert(topic(TASK_FIELD) && topic(TASK_SIGN));
     FLAG(213)=1;refresh();
     expect(TASK_DETECTOR,GUIDE_HOLE,"Chakara");
+    expect(TASK_DETECTOR,GUIDE_HOLE,"black box");
     /* The detector can be picked up before taking the warning sign. */
     bits[256]=1;refresh();
     assert(!topic(TASK_DETECTOR) && topic(TASK_SIGN));
