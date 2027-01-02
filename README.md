@@ -117,7 +117,7 @@ The gameplay clips were recorded at 1280 × 720 (16∶9). Each pair starts from 
 - **Smoother turns** let Simon round corners without stopping at each bend.
 - **Object previews** let you explore a scene with the mouse, as in a classic point-and-click adventure. The hat lights up over interactive objects, and the eye in the top-right corner shows what you're pointing at. With a keyboard or controller, it follows Simon's gaze.
 - **Click to interact** works from across the room. Simon walks within reach, faces the object and performs its default action. Click elsewhere to cancel.
-- **Contextual actions** let you choose how to interact. Hold the left mouse button over an object, drag to an action and release.
+- **[Contextual actions](mods/previews/actions.jpg)** let you choose how to interact. Hold the left mouse button over an object, drag to an action and release. The icon beside **Use** shows the item Simon is holding.
 
 ![The hat lights up and the eye previews each object. Simon walks over and pulls the lever after the player selects Action.](mods/previews/point-and-click.gif)
 
@@ -242,24 +242,25 @@ To use the original 3D textures, inventory icons and world icons, set **Settings
 
 ![From Simon's crouched viewpoint, the stone floor brightens as the eye opens and darkens as it shuts](mods/previews/eye-puzzle.gif)
 
+- Entering **Judas's hut** no longer leaves the sides of the room black or flickering on widescreen displays.
+- Click the **High Priest** or the paving beside his throne to walk up the steps. His first greeting gives you a moment to see him lunge towards Simon before Simon jumps.
+
 | [Chapter One](mods/previews/chapter-one.jpg) | [The temple](mods/previews/temple.jpg) |
 | --- | --- |
 | ![Chapter One loading page](mods/previews/chapter-one.jpg) | ![Carved altar and temple walls](mods/previews/temple.jpg) |
 
+| [Tree of Life](mods/previews/tree.jpg) | [Temple Grounds](mods/previews/temple-arches.jpg) | [Tomb Trader](mods/previews/trader.jpg) |
+| --- | --- | --- |
+| ![Stonework and steps near the tree](mods/previews/tree.jpg) | ![Steps and carved columns at the foot of the pyramid](mods/previews/temple-arches.jpg) | ![The shopkeeper with his souvenirs](mods/previews/trader.jpg) |
+
 ### Chapter Two
 
-- Entering **Judas's hut** no longer leaves the sides of the room black or flickering on widescreen displays.
-- Click the **High Priest** or the paving beside his throne to walk up the steps. His first greeting gives you a moment to see him lunge towards Simon before Simon jumps.
 - At the **treasure hunter’s pit**, Simon can reach the metal detector with the Chakara from the rim more easily.
 - **A visual signal for the metal detector** lets you search with the sound off. A jewel pulses with each beep, and more segments light up as you get closer to metal.
 
-| [Tree of Life](mods/previews/tree.jpg) | [Forest signposts](mods/previews/signs.jpg) | [Gnome Firing Contest](mods/previews/contest-es.jpg) |
+| [Forest signposts](mods/previews/signs.jpg) | [Gnome Firing Contest](mods/previews/contest-es.jpg) | [Acre Gap](mods/previews/acre-gap.jpg) |
 | --- | --- | --- |
-| ![Stonework and steps near the tree](mods/previews/tree.jpg) | ![New lettering on the forest arrows](mods/previews/signs.jpg) | ![The contest notice at Acre Gap](mods/previews/contest-es.jpg) |
-
-| [Temple Grounds](mods/previews/temple-arches.jpg) | [Tomb Trader](mods/previews/trader.jpg) | [Acre Gap](mods/previews/acre-gap.jpg) |
-| --- | --- | --- |
-| ![Steps and carved columns at the foot of the pyramid](mods/previews/temple-arches.jpg) | ![The shopkeeper with his souvenirs](mods/previews/trader.jpg) | ![The judge beside the redrawn scoreboard](mods/previews/acre-scores.jpg) |
+| ![New lettering on the forest arrows](mods/previews/signs.jpg) | ![The contest notice at Acre Gap](mods/previews/contest-es.jpg) | ![The judge beside the redrawn scoreboard](mods/previews/acre-scores.jpg) |
 
 ### Chapters Three through Six
 
