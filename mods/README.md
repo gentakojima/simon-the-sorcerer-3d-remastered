@@ -506,7 +506,7 @@ during dialogue or on the title screen.
 
 **HD textures** controls the 3D surface replacements in 047, 049, 050,
 054, 057, 063–068, 071–076, 086, 088, 089, 094–099, 101, 104 and 111, plus
-the inventory icons in 108. Turning it off keeps each individual selection for the
+the inventory and world icons in 108 and 112. Turning it off keeps each individual selection for the
 next time you turn it on. HUD frames, menus, subtitles and loading illustrations
 keep their own settings.
 
@@ -668,6 +668,7 @@ Use the in-game book for preferences on both platforms.
 | 109 | [Revises the Spanish translation](#spanish-script-revisions) in dialogue, replies, history, inventory descriptions and travel maps. |
 | 110 | [Re-edits the opening scenes](#opening-scenes) and improves the robot’s eyes, fire, sparks and rain. |
 | 111 | Restores the [Fairy Godmother](recursos/plus/Art.md#fairy-godmother) in the temple and forest, including all 16 speaking and blinking frames. |
+| 112 | Redraws [world icons](recursos/plus/Art.md#world-icons) for people and objects that Simon looks at or you point to with the mouse. Localizes signs and notices in seven languages. |
 
 To prepare without launching, run `./steam.sh --install-only` for Steam or
 `./gog.sh "/path/to/game" --install-only` for GOG. The Windows equivalents

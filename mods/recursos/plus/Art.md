@@ -81,6 +81,7 @@ The chapter artwork uses the [Remastered wordmark](Remastered.png) and its [orig
 | 104 | Landscape and vegetation | [Paintings and prompts](nature/Prompts.md) · [Texture packer](nature/pack.sh) · [Temple paths and island](nature/pack-paths.sh) |
 | 108 | [Inventory icons](#inventory-icons) | [Artwork](inventory/InventoryHD.png) · [Prompts](inventory/Prompts.txt) · [Lettering](inventory/labels.tsv) |
 | 111 | [Fairy Godmother](#fairy-godmother) | [Artwork and prompts](fairy/Prompts.md) · [Texture packer](fairy/pack.sh) |
+| 112 | [World icons](#world-icons) | [Artwork](world/WorldHD.png) · [Prompts](world/Prompts.txt) · [Lettering](world/labels.tsv) |
 
 ## Fairy Godmother
 
@@ -98,11 +99,21 @@ packed artwork from the two paintings.
 
 The [inventory sheet](inventory/InventoryHD.png) contains 154 drawings and variants, including all 132 distinct icon files referenced by pickup scripts. [InventoryHD.txt](inventory/InventoryHD.txt) lists the 256 × 256 cells in reading order. Related items keep their own visual cues, including the drilled conker, the different butterfly species and the washers before and after cleaning.
 
-The installer selects a second sheet for the [13 items with translated labels](inventory/InventoryText.txt). Each sheet contains the complete icons so the lettering stays aligned in the book, while dragging and on the HUD. The game reads the original icons for anything outside the two sheets.
+The installer selects a second sheet for the [13 items with translated labels](inventory/InventoryText.txt). Each sheet contains the complete icons so the lettering stays aligned in the book, while dragging and on the HUD. The game uses the original artwork for names outside the active inventory and world sheets.
 
 [English](inventory/InventoryText.en.png) · [Deutsch](inventory/InventoryText.de.png) · [Français](inventory/InventoryText.fr.png) · [Italiano](inventory/InventoryText.it.png) · [Español](inventory/InventoryText.es.png) · [Polski](inventory/InventoryText.pl.png) · [Русский](inventory/InventoryText.ru.png)
 
 To change an inscription, edit [labels.tsv](inventory/labels.tsv) and run [inventory/pack.sh](inventory/pack.sh) from the artwork folder with Bash 4 or later, ImageMagick 7 and the DejaVu Sans Condensed and Serif Condensed fonts. Both launchers use the included PNG files directly.
+
+## World icons
+
+The HUD uses the same artwork when Simon looks at a character or object and when you point at it with the mouse. Of the 247 icon names in the game scripts, 203 use the [world sheet](world/WorldHD.png) and 44 share drawings with the inventory. [WorldHD.txt](world/WorldHD.txt) lists the 256 × 256 cells in reading order, including alternate names and extra variants. Both names for the cheese warehouse entrance use the same drawing.
+
+The installer selects the [22 icons with localized lettering](world/WorldText.txt) for the installed language. The gnome and dwarf signs keep their fictional scripts so you can still solve the puzzles yourself.
+
+[English](world/WorldText.en.png) · [Deutsch](world/WorldText.de.png) · [Français](world/WorldText.fr.png) · [Italiano](world/WorldText.it.png) · [Español](world/WorldText.es.png) · [Polski](world/WorldText.pl.png) · [Русский](world/WorldText.ru.png)
+
+To revise a sign, edit [labels.tsv](world/labels.tsv) and run [world/pack.sh](world/pack.sh) with Bash 4 or later and ImageMagick 7. The packer uses DejaVu Sans Condensed Bold, DejaVu Sans Mono Bold, DejaVu Serif Condensed Bold and the included Pangolin font. The game loads the finished PNGs directly.
 
 ## Opening cinematics
 

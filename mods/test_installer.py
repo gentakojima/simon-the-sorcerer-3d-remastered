@@ -99,6 +99,7 @@ class InstallationTests(unittest.TestCase):
                              (self.source/"__support/app/settings.txt").read_bytes())
             self.assertTrue(plus.leer(game)["hd_textures"])
             self.assertTrue(plus.leer(game)["inventory_hd"])
+            self.assertTrue(plus.leer(game)["world_icons"])
             slots.write_bytes(b"1. My own save\r\n")
             self.assertEqual(game,steam.install(""))
             self.assertEqual(slots.read_bytes(),b"1. My own save\r\n")
@@ -127,7 +128,7 @@ class InstallationTests(unittest.TestCase):
         game.mkdir(parents=True)
         plus.opciones(game,dict(plus.INICIAL,journal=True,temple_walls=True,
                                 temple_interiors=True,flyby_arches=True,
-                                altar_mask=True,inventory_hd=True,hd_textures=False,eye_camera=True,
+                                altar_mask=True,inventory_hd=True,world_icons=True,hd_textures=False,eye_camera=True,
                                 spanish_revision=True))
         with patch.object(plus,"WINDOWS",True), patch.object(plus,"codificar_libro",return_value="1"), \
                 patch.object(plus,"importar_libro") as read_book, \
@@ -141,6 +142,7 @@ class InstallationTests(unittest.TestCase):
             self.assertEqual(os.environ["SIMON_FLYBY_ARCHES"],"0")
             self.assertEqual(os.environ["SIMON_ALTAR_MASK"],"0")
             self.assertEqual(os.environ["SIMON_INVENTORY_HD"],"0")
+            self.assertEqual(os.environ["SIMON_WORLD_ICONS"],"0")
             self.assertEqual(os.environ["SIMON_SPANISH_REVISION"],"1")
             self.assertEqual(os.environ["SIMON_EYE_CAMERA"],"1")
             self.assertTrue(plus.leer(game)["temple_walls"])
@@ -149,6 +151,7 @@ class InstallationTests(unittest.TestCase):
             plus.lanzar(game,"800x600")
             self.assertTrue(prep.call_args.args[2]["inventory_hd"])
             self.assertEqual(os.environ["SIMON_INVENTORY_HD"],"1")
+            self.assertEqual(os.environ["SIMON_WORLD_ICONS"],"1")
 
     def test_portable_gog_uses_its_own_wine_prefix_and_renderer(self):
         game=self.base/"Game"

@@ -1264,7 +1264,7 @@ SCENE_TEXTURES = ("flyby_door", "gate_garden", "pyramid_stairs", "altar_mask", "
                   "way_signs", "chamber_es", "tower_sky", "village_huts", "church_walls", "ravine_rock",
                   "contest_poster", "temple_interiors", "flyby_arches", "tomb_trader", "temple_summit",
                   "acre_gap", "prologue", "ceremony", "flames", "acre_floor", "nature", "inventory_hd",
-                  "fairy_hd")
+                  "fairy_hd", "world_icons")
 
 
 def scene_options(opciones):
@@ -1351,7 +1351,8 @@ def preparar(juego, medida, opciones):
             or opciones.get("fast_booths") or opciones.get("wall_slide") or opciones.get("mouse_look")
             or opciones.get("intro_cameras") or opciones.get("fairy_guide")
             or opciones.get("fairy_hints") or opciones.get("detector_aim") or opciones.get("chakara_sight")
-            or opciones.get("detector_signal") or opciones.get("inventory_hd") or fairy or opciones.get("intro_edit")
+            or opciones.get("detector_signal") or opciones.get("inventory_hd") or opciones.get("world_icons")
+            or fairy or opciones.get("intro_edit")
             or (lang=="es" and revision)):
         opciones["adaptador"] = True
     exe = variante(original, medida, opciones, custom_data)
@@ -1465,11 +1466,13 @@ def preparar(juego, medida, opciones):
     if opciones.get("travel_map"):
         for name in ("TravelForest.png","TravelCity.png","TravelDesk.png"):
             recursos[name] = (RECURSOS/name).read_bytes()
-    if opciones.get("inventory_hd"):
-        folder = RECURSOS/"inventory"
-        for name in ("InventoryHD.png", "InventoryHD.txt", "InventoryText.txt"):
-            recursos[name] = (folder/name).read_bytes()
-        recursos["InventoryText.png"] = (folder/f"InventoryText.{lang}.png").read_bytes()
+    for key, stem in (("inventory_hd", "Inventory"), ("world_icons", "World")):
+        if opciones.get(key):
+            folder = RECURSOS/stem.lower()
+            for suffix in ("HD.png", "HD.txt", "Text.txt"):
+                name = stem + suffix
+                recursos[name] = (folder/name).read_bytes()
+            recursos[stem+"Text.png"] = (folder/f"{stem}Text.{lang}.png").read_bytes()
     if opciones.get("hat_cursor"):
         recursos["WizardHat.png"] = (RECURSOS/"WizardHat.png").read_bytes()
     if opciones.get("loading_art"):
@@ -1535,7 +1538,7 @@ CLAVES = {8: "hd", 9: "completa", 10: "guia", 11: "salir", 12: "partidas",
           97: "prologue", 98: "ceremony", 99: "flames", 100: "intro_cameras",
           101: "acre_floor", 102: "fairy_guide", 103: "fairy_hints", 104: "nature",
           105: "detector_aim", 106: "chakara_sight", 107: "detector_signal", 108: "inventory_hd",
-          109: "spanish_revision", 110: "intro_edit", 111: "fairy_hd"}
+          109: "spanish_revision", 110: "intro_edit", 111: "fairy_hd", 112: "world_icons"}
 INICIAL = {**dict.fromkeys(CLAVES.values(), False), "resolucion": "1280x720",
            "perfil": "auto", "silencio": False, "mando": True, "fps": False, "fps_limit": 60,
            "subtitle_size": "large", "subtitle_background": "dark", "hd_textures": True}
@@ -1805,7 +1808,7 @@ def lanzar(juego, original, prueba=False):
                   "smooth_routes", "temple_interiors", "flyby_arches", "mouse_camera", "object_actions",
                   "mouse_look", "eye_light", "tomb_trader", "temple_summit", "acre_gap", "acre_floor", "flames",
                   "intro_cameras", "fairy_guide", "fairy_hints", "nature", "detector_aim", "chakara_sight",
-                  "detector_signal", "inventory_hd", "spanish_revision", "intro_edit", "fairy_hd"):
+                  "detector_signal", "inventory_hd", "spanish_revision", "intro_edit", "fairy_hd", "world_icons"):
         os.environ["SIMON_"+clave.upper()] = str(int(active[clave]))
     os.environ["SIMON_CHAMBER_ES"] = str(int(active["chamber_es"] and language(juego)=="es"))
     os.environ["SIMON_LOAD_SILENCE"] = str(int(cfg["load_silence"] and cfg["silencio"]))

@@ -205,6 +205,7 @@ Replacement artwork is being added in groups as development progresses. The [art
 | Loading illustrations | The title screen and all six chapter pages have panoramic artwork with the main scene kept in the original 4∶3 area. Chapter titles follow the installed language. |
 | Interface | The main menu lettering, four-tab book, wizard-hat pointer and HUD frames and digits have been redrawn for higher resolutions. |
 | Inventory | Every collectible has a 256 × 256 icon. Magazine covers, packaging, letters and other inscriptions follow the installed language. |
+| [World icons](mods/recursos/plus/Art.md#world-icons) | Redrawn portraits and objects appear when you point at something or Simon looks at it. Signs and notices use the installed language, while puzzle clues keep their original runes. |
 | Maps | New illustrations cover the forest and city telephone networks. |
 | Simon | Higher-resolution faces cover his expressions and blinks. His clothes, hat, hair and shoes have also been redrawn. |
 | Opening flyby | The entrance gate carries the Remastered logo. The [pyramid steps](mods/previews/pyramid.jpg) match those at the Temple Grounds. The camera passes through restored arches and flies over the warrior's stone circle and the pillars of the rope bridge. Other work covers the hedges, church, ravine and mountains. |
@@ -221,7 +222,7 @@ Replacement artwork is being added in groups as development progresses. The [art
 
 **Planned artwork** will prioritize textures that look blurry in close-ups and surfaces that carry text, directions or clues. The plan is to translate readable in-world text into every language the game supports. Fictional writing that forms part of a puzzle, such as the gnomish sign, will keep its original script.
 
-To use the original 3D textures and inventory icons, set **Settings → HD textures** to **Off** and restart. The new book, HUD frames and loading illustrations stay in place.
+To use the original 3D textures, inventory icons and world icons, set **Settings → HD textures** to **Off** and restart. The new book, HUD frames and loading illustrations stay in place.
 
 ## Improvements by chapter
 

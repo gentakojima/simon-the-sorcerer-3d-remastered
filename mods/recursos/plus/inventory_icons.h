@@ -1,4 +1,4 @@
-/* 108. A view into immutable, top-down premultiplied pixels. Atlas cells
+/* 108, 112. A view into immutable, top-down premultiplied pixels. Atlas cells
    keep the stride of their sheet. Dragging only copies this small view. */
 enum { ICON_SIDE=256, ICON_CACHE=1024 };
 typedef struct { int w,h,stride; const DWORD *pixels; } ItemIcon;
@@ -49,6 +49,13 @@ static void loadInventoryIcons(void) {
        of the other sheet and of the original Icons directory. */
     readIconSheet("InventoryText.txt",L"InventoryText.png",5,4);
     readIconSheet("InventoryHD.txt",L"InventoryHD.png",12,14);
+    hdIcons=cachedIcons;
+}
+static inline void loadWorldIcons(void) {
+    /* CTRLNode names drive the native focus slots and the mouse preview.
+       Keep the same lookup for the items Simon can also pick up. */
+    readIconSheet("WorldText.txt",L"WorldText.png",6,4);
+    readIconSheet("WorldHD.txt",L"WorldHD.png",16,15);
     hdIcons=cachedIcons;
 }
 

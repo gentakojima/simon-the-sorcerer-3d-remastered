@@ -1,4 +1,4 @@
-"""Isolated round-trip and binary compatibility tests for mods 008–111."""
+"""Isolated round-trip and binary compatibility tests for mods 008–112."""
 from pathlib import Path
 import hashlib
 import json
@@ -85,14 +85,21 @@ class Remastered(unittest.TestCase):
         self.assertEqual(list((self.juego/"Data").iterdir()),[])
 
     def test_inventory_atlases_follow_language_without_changing_original_icons(self):
-        source = plus.RECURSOS/"inventory"
+        self.check_icon_install("inventory_hd", "Inventory", "Butter.rgba")
+
+    def test_world_atlases_follow_language_without_changing_original_icons(self):
+        self.check_icon_install("world_icons", "World", "la_wantedposter.rgba")
+        self.assertFalse(list(self.juego.glob("Inventory*")))
+
+    def check_icon_install(self, option, prefix, original):
+        source = plus.RECURSOS/prefix.lower()
         icons = self.juego/"Icons"
         icons.mkdir()
-        (icons/"Butter.rgba").write_bytes(b"original")
-        self.cfg["inventory_hd"] = True
+        (icons/original).write_bytes(b"original")
+        self.cfg[option] = True
         plus.preparar(self.juego,"1280x720",dict(self.cfg,hd_textures=False))
         self.assertNotIn(b"s3dfx.dll",(self.juego/"SimonPlus.exe").read_bytes())
-        self.assertFalse(list(self.juego.glob("Inventory*")))
+        self.assertFalse(list(self.juego.glob(prefix+"*")))
         for lang in (None, *plus.LANGUAGES):
             with self.subTest(language=lang or "GOG"):
                 if lang:
@@ -102,12 +109,12 @@ class Remastered(unittest.TestCase):
                         {"language":lang,"data":hashlib.sha256(data).hexdigest()}))
                 plus.preparar(self.juego,"1280x720",self.cfg)
                 self.assertIn(b"s3dfx.dll",(self.juego/"SimonPlus.exe").read_bytes())
-                for name in ("InventoryHD.png","InventoryHD.txt","InventoryText.txt","InventoryText.png"):
-                    asset = f"InventoryText.{lang or 'en'}.png" if name=="InventoryText.png" else name
-                    self.assertEqual((self.juego/name).read_bytes(),(source/asset).read_bytes())
-        self.assertEqual(len(list(self.juego.glob("Inventory*"))),4)
-        self.assertEqual(list(icons.iterdir()),[icons/"Butter.rgba"])
-        self.assertEqual((icons/"Butter.rgba").read_bytes(),b"original")
+                for name in ("HD.png","HD.txt","Text.txt","Text.png"):
+                    asset = f"Text.{lang or 'en'}.png" if name=="Text.png" else name
+                    self.assertEqual((self.juego/(prefix+name)).read_bytes(),(source/(prefix+asset)).read_bytes())
+        self.assertEqual(len(list(self.juego.glob(prefix+"*"))),4)
+        self.assertEqual(list(icons.iterdir()),[icons/original])
+        self.assertEqual((icons/original).read_bytes(),b"original")
         self.assertEqual((self.juego/"Simon3D.exe").read_bytes(),self.base)
 
     def test_hud_assets_and_original_icons(self):
@@ -911,8 +918,8 @@ class Remastered(unittest.TestCase):
 
 
 class Standalone(unittest.TestCase):
-    def test_inventory_lettering(self):
-        source = plus.RECURSOS/"inventory"
+    def check_lettering(self, prefix):
+        source = plus.RECURSOS/prefix.lower()
         header, *lines = (source/"labels.tsv").read_text(encoding="utf-8").splitlines()
         self.assertEqual(header.split("\t"), ["key", *plus.LANGUAGES])
         lettering = {}
@@ -922,18 +929,54 @@ class Standalone(unittest.TestCase):
             self.assertEqual(len(values), len(plus.LANGUAGES))
             self.assertTrue(all(v.strip() for v in values))
             lettering[key] = dict(zip(plus.LANGUAGES, values))
+        original = (source/(prefix+"HD.txt")).read_text(encoding="ascii").splitlines()
+        printed = (source/(prefix+"Text.txt")).read_text(encoding="ascii").splitlines()
+        self.assertTrue(lettering)
+        self.assertTrue(set(printed) <= set(original))
+        return lettering, printed
+
+    def test_inventory_lettering(self):
+        lettering, printed = self.check_lettering("Inventory")
+        self.assertIn("Nunmag", printed)
         self.assertEqual(lettering["cover"]["es"], "MONJAS")
         self.assertEqual(lettering["cover"]["en"], "NUNS")
-        original = (source/"InventoryHD.txt").read_text(encoding="ascii").splitlines()
-        printed = (source/"InventoryText.txt").read_text(encoding="ascii").splitlines()
-        self.assertIn("Nunmag", printed)
-        self.assertTrue(set(printed) <= set(original))
+
+    def test_world_lettering(self):
+        lettering, printed = self.check_lettering("World")
+        self.assertLessEqual({"la_wantedposter", "la_privatedoor", "rebirthmural", "la_swampposter"}, set(printed))
+        self.assertEqual(lettering["rebirthmural"]["es"], "CÁMARA DEL RENACER")
+        self.assertTrue({"la_telephone", "la_gnomesign", "la_dwarf-sign"}.isdisjoint(printed))
+
+    @unittest.skipUnless((plus.JUEGO/"Data/Z3City/Z3City.sim").is_file(), "Local GOG scripts required")
+    def test_all_world_focus_icons_resolve(self):
+        code = bytes(255-i if i > 32 else i for i in range(256))
+        names = set()
+        data = plus.JUEGO/"Data"
+        for script in (data/"Data.sim", *data.glob("Z*/*.sim")):
+            plain = re.sub(rb"//[^\n]*", b"", script.read_bytes().translate(code).lower())
+            names.update(match.decode("ascii") for match in
+                         re.findall(rb"\bctrlnode\s+icon\s+\S+\s+(\S+)", plain))
+        self.assertEqual(len(names), 247)
+        # Six focus IDs are aliases of inventory drawings, tested in test_inventory_icons.c.
+        aliases = {"la_hedgehog": "fathhboy", "feeblefiles": "feeblecd", "la_gemblue": "gemblue",
+                   "la_gemgreen": "gemgreen", "la_gemred": "gemred", "la_gemyellow": "gemyellow"}
+        inventory = (plus.RECURSOS/"inventory/InventoryHD.txt").read_text(encoding="ascii").lower().splitlines()
+        world = (plus.RECURSOS/"world/WorldHD.txt").read_text(encoding="ascii").lower().splitlines()
+        self.assertIn("la_warehousedoor", world)
+        resolved = {aliases.get(name, name) for name in names}
+        self.assertEqual(resolved.difference(inventory, world), set())
 
     def test_inventory_atlases_and_indexes(self):
-        source = plus.RECURSOS/"inventory"
-        for stem, columns, rows, suffixes in (
-                ("InventoryHD", 12, 14, ("",)),
-                ("InventoryText", 5, 4, tuple("."+lang for lang in plus.LANGUAGES))):
+        self.check_atlases("Inventory", (12, 14), (5, 4))
+
+    def test_world_atlases_and_indexes(self):
+        self.check_atlases("World", (16, 15), (6, 4))
+
+    def check_atlases(self, prefix, art_size, text_size):
+        source = plus.RECURSOS/prefix.lower()
+        languages = tuple("."+lang for lang in plus.LANGUAGES)
+        for stem, (columns, rows), suffixes in (
+                (prefix+"HD", art_size, ("",)), (prefix+"Text", text_size, languages)):
             index = (source/(stem+".txt")).read_bytes()
             self.assertNotIn(b"\r", index)
             names = index.decode("ascii").splitlines()
@@ -941,12 +984,15 @@ class Standalone(unittest.TestCase):
             self.assertLessEqual(len(names), columns*rows)
             self.assertEqual(len(names), len({name.lower() for name in names}))
             self.assertTrue(all(name.strip() and "." not in name for name in names))
+            variants = set()
             for suffix in suffixes:
                 sheet = source/(stem+suffix+".png")
                 with self.subTest(sheet=sheet.name), sheet.open("rb") as stream:
-                    header = stream.read(24)
+                    header = stream.read(26)
                     self.assertEqual(header[:8], b"\x89PNG\r\n\x1a\n")
-                    self.assertEqual(struct.unpack_from(">II", header, 16), (256*columns, 256*rows))
+                    self.assertEqual(struct.unpack_from(">IIBB", header, 16), (256*columns, 256*rows, 8, 6))
+                    variants.add(hashlib.sha256(stream.read()).digest())
+            self.assertEqual(len(variants), len(suffixes))
 
     def test_inventory_labels_have_translations(self):
         catalog=localization.read_table()

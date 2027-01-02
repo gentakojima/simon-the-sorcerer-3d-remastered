@@ -14,11 +14,14 @@ typedef struct { int w,h; DWORD *pixels; } Picture;
 #define min(a,b) ((a)<(b)?(a):(b))
 #define stricmp strcasecmp
 static int limitar(int i,int low,int high) {return i<low?low:min(high,i);}
-static int reads,decodes;
+static int reads,decodes,missingTranslation;
 static Picture loadPicture(const WCHAR *name,int w,int h) {
-    int text=!wcscmp(name,L"InventoryText.png");
-    assert(text || !wcscmp(name,L"InventoryHD.png"));
-    assert(w==(text?1280:3072) && h==(text?1024:3584));
+    int world=!wcsncmp(name,L"World",5);
+    int text=!wcscmp(name,world?L"WorldText.png":L"InventoryText.png");
+    assert(text || !wcscmp(name,world?L"WorldHD.png":L"InventoryHD.png"));
+    if (world) assert(w==(text?1536:4096) && h==(text?1024:3840));
+    else assert(w==(text?1280:3072) && h==(text?1024:3584));
+    if (world && text && missingTranslation) return (Picture){0};
     DWORD *p=calloc(w*h,sizeof *p);
     assert(p);
     /* Different colours at the same ID in the two sheets. */
@@ -37,6 +40,11 @@ static FILE *fixture(const char *name,const char *mode) {
     else if (!strcmp(name,"InventoryHD.txt"))
         fputs("yoyo\nbird_seed\nstocks_keys\nFatHHBoy\nFeebleCD\nGoldPiece\n"
               "GemBlue\nGemGreen\nGemRed\nGemYellow\nk\nl\nm\nn",f);
+    else if (!strcmp(name,"WorldText.txt")) fputs("la_wantedposter\n",f);
+    else if (!strcmp(name,"WorldHD.txt"))
+        fputs("la_wantedposter\naltar\nfairy\nla_telephone\nbarman\nfire\nsky\n"
+              "rebirthdoor\nla_druid\nla_warehouseDoor\npostbox\nla_gong\nchimney\n"
+              "golemroomdoor\ngemhead\nla_peachtree\ncalypso\ngolem\n",f);
     else if (!strcmp(name,"invalid.txt")) fputs("a\n\nb\n",f);
     else if (!strcmp(name,"overflow.txt")) fputs("one\ntwo\n",f);
     else if (!strcmp(name,"Icons\\Old.rgba")) {
@@ -70,6 +78,16 @@ int main(void) {
     assert(readItemIcon("N",&item) && item.stride==3072);
     assert(iconSample(&item,0,0,256,256)==0xff333300);
     assert(iconSample(&item,255,255,256,256)==0xff444400);
+    const ItemIcon *gem=lookupIcon("la_GemGreen",1);
+    assert(!lookupIcon("golem",1));
+    loadWorldIcons();
+    assert(decodes==4 && hdIcons==34 && lookupIcon("la_warehousedoor",1));
+    assert(readItemIcon("LA_WANTEDPOSTER",&item) && item.stride==1536);
+    assert(iconSample(&item,0,0,256,256)==0xff00ff00);
+    assert(readItemIcon("Golem",&item) && item.stride==4096);
+    assert(iconSample(&item,0,0,256,256)==0xff333300);
+    assert(iconSample(&item,255,255,256,256)==0xff444400);
+    assert(lookupIcon("la_GemGreen",1)==gem);
     int before=reads;
     assert(!lookupIcon("Old",1) && !lookupIcon("../Old",0) && reads==before);
     assert(readItemIcon("Old",&item) && item.w==1 && item.h==2);
@@ -78,9 +96,19 @@ int main(void) {
     assert(readItemIcon("old",&item) && reads==before+1);
     assert(!readItemIcon("Missing",&item) && !item.w);
     assert(!readItemIcon("MISSING",&item) && reads==before+2);
-    assert(!lookupIcon("Old",1) && decodes==2);
+    assert(!lookupIcon("Old",1) && decodes==4);
     free((void*)itemIcons[0].icon.pixels);
     free((void*)itemIcons[1].icon.pixels);
+    free((void*)itemIcons[15].icon.pixels);
+    free((void*)itemIcons[16].icon.pixels);
     free((void*)lookupIcon("Old",0)->pixels);
+    /* World icons alone still load if the language-specific PNG is missing. */
+    cachedIcons=hdIcons=0;
+    missingTranslation=1;
+    loadWorldIcons();
+    assert(hdIcons==18 && !lookupIcon("YoYo",1));
+    assert(readItemIcon("la_wantedposter",&item) && item.stride==4096);
+    assert(iconSample(&item,0,0,256,256)==0xffff0000);
+    free((void*)itemIcons[0].icon.pixels);
     return 0;
 }

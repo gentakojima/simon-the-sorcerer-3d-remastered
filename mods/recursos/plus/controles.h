@@ -1166,6 +1166,7 @@ static void controles(void) {
         hudHD=opcion("SIMON_HUD_HD");
         inventoryHD=opcion("SIMON_INVENTORY_HD");
         if (inventoryHD) loadInventoryIcons();
+        if (opcion("SIMON_WORLD_ICONS")) loadWorldIcons();
         hudInventory=opcion("SIMON_HUD_INVENTORY");
         hudExamine=opcion("SIMON_HUD_EXAMINE");
         minimumLoad=opcion("SIMON_MINIMUM_LOAD");
