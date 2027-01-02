@@ -235,7 +235,7 @@ To use the original 3D textures, inventory icons and world icons, set **Settings
 - In the **Chamber of Faith**, Simon walks along the invisible path when you click near it. You can click ahead without tracing each turn over the lava.
 - At the **Life Pad**, click near the bottom or right edge of the view to head back into the corridor.
 - On the **temple ramps**, click the floor near the bottom of the screen to keep walking towards the camera, uphill or downhill. At the blind bend, Simon follows the corridor around the corner so you can see where to go next.
-- In the **boulder chase**, the boulder rolls **20% more slowly**, giving you more time to escape.
+- In the **boulder chase**, the boulder rolls **30% more slowly**, giving you more time to escape.
 - After the chase, **click anywhere through the open doorway** to enter the Chamber of Faith. Simon stops on the landing before the lava, even if you click on the far wall.
 - In the **eye room**, mouse clicks and camera-relative movement follow the view when Simon stands up behind a pillar, respawns or loads a save.
 - **A visual cue for the eye puzzle** lets you play without sound. The room brightens as the eye opens and dims as it closes. Watch the floor when a pillar blocks your view.

@@ -288,7 +288,7 @@ look away. The eye's timing, line of sight and sound cues are unchanged.
 The effect works with both original and HD textures.
 
 The temple boulder keeps its original fall. Mod 060 slows its roll by
-20%, increasing the full path from 8.1 to about 10 seconds. Only the
+30%, increasing the full path from 8.1 to about 11.36 seconds. Only the
 boulder animation clock changes. The game still handles collision, the
 end of the chase and the reset after a failed attempt. With camera-relative
 movement you can keep running in the same direction through the cutscene.
@@ -301,9 +301,8 @@ saves and takes effect on the next launch.
 
 To compare the two speeds, start from the same save before the trap. Run
 straight down the corridor and release the controls when the camera cuts.
-Time from the return of control until impact. In a local Spanish Steam
-test at 3440 × 1440 and 60 FPS this took about 2.1 seconds with 060 off
-and 2.7 seconds with it on. The exact margin depends on where Simon stops.
+Time from the return of control until impact. The exact margin depends
+on where Simon stops.
 The [timing test](test_boulder.c) checks the animation clock across all
 fixed FPS presets and at a higher uncapped frame rate.
 
@@ -635,7 +634,7 @@ Use the in-game book for preferences on both platforms.
 | 057 | Matches the [pyramid steps](previews/pyramid.jpg) in the title flyby to the six flights at the Temple Grounds. |
 | 058 | Loads the localized panoramic Chapter One page with a working glass indicator. |
 | 059 | Moves the Adventure Soft emblem lower on the main loading image. Uses 029. |
-| 060 | Slows the rolling boulder in the temple by 20% after the fall. |
+| 060 | Slows the rolling boulder in the temple by 30% after the fall. |
 | 061 | Recovers the eye-room camera on respawn or reload. Adjusts movement to the tracking camera. |
 | 062 | Refreshes the scene clipping planes after a widescreen camera cut. |
 | 063 | Replaces the paving and coping around the Tree of Life. |

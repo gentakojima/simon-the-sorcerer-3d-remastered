@@ -10,6 +10,6 @@ static float boulderStart(BoulderClock *clock,float start,float now) {
        the original timestamp so rounding cannot accumulate at high FPS. */
     if (clock->written!=start || now<start) clock->original=start;
     float rolling=now-clock->original-BOULDER_DROP;
-    clock->written=clock->original+fmaxf(0,rolling)*.20f;
+    clock->written=clock->original+fmaxf(0,rolling)*.30f;
     return clock->written;
 }
