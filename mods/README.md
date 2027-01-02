@@ -450,6 +450,15 @@ Mod 105 makes it easier to reach the metal detector with the Chakara
 from the rim of the treasure hunter’s pit in Chapter Two. Other Chakara
 puzzles keep their usual range.
 
+### Metal detector
+
+Select the detector and press **Alt**, right-click the hand frame or
+press the right face button on a controller. Walk slowly and watch the
+gauge at the top of the screen. The jewel pulses with each beep, even
+with the sound off. More segments light up on both sides as you get
+closer. If they start going dark, try walking in another direction.
+The gauge disappears when Simon puts the detector away.
+
 ### Conversations and cutscenes
 
 Tap the left button, Enter or the lower face button to advance one spoken
@@ -647,6 +656,7 @@ Use the in-game book for preferences on both platforms.
 | 104 | Redraws [grass, banks and vegetation](recursos/plus/Art.md#landscape-and-vegetation) and aligns adjoining stretches of ground across the forest and Temple Grounds. |
 | 105 | Adds a [sight and aiming assistance](#telephone-boxes-and-the-chakara) for the treasure hunter’s metal detector in Chapter Two. |
 | 106 | Extends the [Chakara sight](#telephone-boxes-and-the-chakara) to active targets throughout the game. |
+| 107 | Shows the [metal detector’s signal strength](#metal-detector) and pulses while Simon searches. |
 
 To prepare without launching, run `./steam.sh --install-only` for Steam or
 `./gog.sh "/path/to/game" --install-only` for GOG. The Windows equivalents

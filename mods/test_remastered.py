@@ -1,4 +1,4 @@
-"""Isolated round-trip and binary compatibility tests for mods 008–106."""
+"""Isolated round-trip and binary compatibility tests for mods 008–107."""
 from pathlib import Path
 import hashlib
 import json
@@ -816,6 +816,13 @@ class Remastered(unittest.TestCase):
         self.assertEqual(exe[0x68f56:0x68f5b],self.base[0x68f56:0x68f5b])
         self.assertEqual(exe[0x288c0:0x297b0],self.base[0x288c0:0x297b0])
 
+    def test_detector_signal_does_not_change_the_throw_or_require_gameplay_mods(self):
+        cfg=dict(self.cfg,detector_signal=True)
+        plus.preparar(self.juego,"1280x720",cfg)
+        exe=(self.juego/"SimonPlus.exe").read_bytes()
+        self.assertIn(b"s3dfx.dll",exe)
+        self.assertEqual(exe,plus.variante(self.base,"1280x720",dict(self.cfg,adaptador=True),False))
+
     def test_detector_throw_without_other_mods(self):
         cfg=dict(self.cfg,detector_aim=True)
         plus.preparar(self.juego,"1280x720",cfg)
@@ -1256,7 +1263,8 @@ class Standalone(unittest.TestCase):
         for test in ("test_picking","test_navigation","test_hud","test_camera_motion","test_boulder",
                      "test_depth","test_travel","test_chakara","test_actions","test_orbit","test_wall_slide",
                      "test_window","test_eye_light","test_guide_actor","test_guide_places","test_guide_path",
-                     "test_guide_depth","test_hint_state","test_hints","test_guide_topics","test_pad_shortcut"):
+                     "test_guide_depth","test_hint_state","test_hints","test_guide_topics","test_pad_shortcut",
+                     "test_detector_signal"):
             with self.subTest(test=test):
                 binary=self.juego/test
                 subprocess.run(["cc","-std=c11","-O2","-Wall","-Wextra","-Werror",

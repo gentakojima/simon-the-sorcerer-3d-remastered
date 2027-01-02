@@ -194,6 +194,7 @@ static void componer(void) {
 #include "camera_glide.h"
 #include "detector.h"
 #include "chakara_sight.h"
+#include "detector_meter.h"
 
 typedef void (__attribute__((thiscall)) *CameraUpdate)(BYTE *);
 static void __attribute__((thiscall)) updateGlide(BYTE *game) {
@@ -238,6 +239,7 @@ static HRESULT WINAPI presentar(Surf *s,Surf *alt,DWORD flags) {
         fitHud();
         mouseEye(objectActions && dispositivo==RATON && !libro);
         if ((chakaraSight || detectorAim) && !loading) drawChakaraSight();
+        if (detectorSignal) drawDetectorMeter(loading);
         if (!loading && skipFrame!=KEEP_SKIP_FRAME) drawCounter();
     }
     if (peekView) restoreView();
@@ -328,6 +330,7 @@ static HRESULT WINAPI crear(IDirectDraw4 *d,DDSURFACEDESC2 *ds,Surf **r,IUnknown
         releaseBuffer(&menuBuffer);
         releaseBuffer(&fairyBuffer);
         releaseBuffer(&sightBuffer);
+        releaseBuffer(&meterBuffer);
         driver=d;
         if (copia) { IDirectDrawSurface4_Release(copia); copia=NULL; }
         if (desk) {IDirectDrawSurface4_Release(desk);desk=NULL;}
@@ -374,6 +377,7 @@ HRESULT WINAPI SimonCreate(GUID *id,IDirectDraw **r,IUnknown *u) {
             !memcmp((void*)0x5b9fa0,"\xa1\x7c\x04\x69\x00\x85\xc0\x74\x02\xff\xe0\xe9",12))
             *(CameraUpdate*)0x69047c=updateGlide;
         chakaraSight=opcion("SIMON_CHAKARA_SIGHT");
+        detectorSignal=opcion("SIMON_DETECTOR_SIGNAL");
         detectorAim=opcion("SIMON_DETECTOR_AIM") &&
             !memcmp((void*)0x5b9fb0,"\xa1\x80\x04\x69\x00\x85\xc0\x74\x02\xff\xe0\xe9",12);
         if (detectorAim) *(void (__attribute__((thiscall)) **)(BYTE*))0x690480=updateThrow;

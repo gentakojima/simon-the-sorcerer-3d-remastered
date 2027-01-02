@@ -100,6 +100,7 @@ NAMES = (
     "Redraw the forest, grass, hedges, fields and riverbanks and align terrain edges",
     "Help the Chakara reach the metal detector from the rim of the hole",
     "Show a sight that turns gold over active Chakara targets",
+    "Show the metal detector’s signal strength and pulses while searching",
 )
 
 
