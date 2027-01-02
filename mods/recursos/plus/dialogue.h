@@ -1,6 +1,8 @@
 /* Mods 016 and 021. Keep the engine's active line and response order.
    The four text constructors in plus.py retain an unwrapped copy at +0x64. */
 enum { MAX_ROWS=32, LINE_LEN=512 };
+#include "spanish.h"
+static int spanishRevision;
 typedef struct {
     int width, height, top, count, selected, size, shade, isList;
     int start[MAX_ROWS+1];
@@ -10,9 +12,10 @@ typedef struct {
 static Speech speech;
 static int customChoices, choosing, sizeIndex, shadeIndex, speechVisible;
 
-static int decodeLine(WCHAR *out, const BYTE *obj) {
-    if (!obj) return 0;
-    const char *s=(const char*)obj+0x64;
+/* Subtitles and History must use the same normalized line, including
+   speech skipped before the first subtitle frame. */
+static int scriptLine(WCHAR *out,const char *s) {
+    if (!s) return 0;
     int n=MultiByteToWideChar(scriptEncoding(),0,s,-1,out,LINE_LEN);
     if (!n) return 0;
     int pos=0,space=0;
@@ -23,7 +26,10 @@ static int decodeLine(WCHAR *out, const BYTE *obj) {
         out[pos++]=out[i];
     }
     out[pos]=0;
-    return pos;
+    return spanishRevision && pos ? reviseSpanish(out,pos,LINE_LEN) : pos;
+}
+static int decodeLine(WCHAR *out, const BYTE *obj) {
+    return obj ? scriptLine(out,(const char*)obj+0x64) : 0;
 }
 
 /* Source is a cached, premultiplied strip. The high byte stores the

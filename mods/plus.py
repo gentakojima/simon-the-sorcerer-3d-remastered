@@ -1323,7 +1323,8 @@ def preparar(juego, medida, opciones):
             or opciones.get("fast_booths") or opciones.get("wall_slide") or opciones.get("mouse_look")
             or opciones.get("intro_cameras") or opciones.get("fairy_guide")
             or opciones.get("fairy_hints") or opciones.get("detector_aim") or opciones.get("chakara_sight")
-            or opciones.get("detector_signal") or opciones.get("inventory_hd")):
+            or opciones.get("detector_signal") or opciones.get("inventory_hd")
+            or (lang=="es" and opciones.get("spanish_revision"))):
         opciones["adaptador"] = True
     exe = variante(original, medida, opciones, custom_data)
     archivo = juego / "SimonMod.txt"
@@ -1502,7 +1503,8 @@ CLAVES = {8: "hd", 9: "completa", 10: "guia", 11: "salir", 12: "partidas",
           94: "tomb_trader", 95: "temple_summit", 96: "acre_gap",
           97: "prologue", 98: "ceremony", 99: "flames", 100: "intro_cameras",
           101: "acre_floor", 102: "fairy_guide", 103: "fairy_hints", 104: "nature",
-          105: "detector_aim", 106: "chakara_sight", 107: "detector_signal", 108: "inventory_hd"}
+          105: "detector_aim", 106: "chakara_sight", 107: "detector_signal", 108: "inventory_hd",
+          109: "spanish_revision"}
 INICIAL = {**dict.fromkeys(CLAVES.values(), False), "resolucion": "1280x720",
            "perfil": "auto", "silencio": False, "mando": True, "fps": False, "fps_limit": 60,
            "subtitle_size": "large", "subtitle_background": "dark", "hd_textures": True}
@@ -1772,7 +1774,7 @@ def lanzar(juego, original, prueba=False):
                   "smooth_routes", "temple_interiors", "flyby_arches", "mouse_camera", "object_actions",
                   "mouse_look", "eye_light", "tomb_trader", "temple_summit", "acre_gap", "acre_floor", "flames",
                   "intro_cameras", "fairy_guide", "fairy_hints", "nature", "detector_aim", "chakara_sight",
-                  "detector_signal", "inventory_hd"):
+                  "detector_signal", "inventory_hd", "spanish_revision"):
         os.environ["SIMON_"+clave.upper()] = str(int(active[clave]))
     os.environ["SIMON_CHAMBER_ES"] = str(int(active["chamber_es"] and language(juego)=="es"))
     os.environ["SIMON_LOAD_SILENCE"] = str(int(cfg["load_silence"] and cfg["silencio"]))

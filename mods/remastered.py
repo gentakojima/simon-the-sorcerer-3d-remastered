@@ -102,6 +102,7 @@ NAMES = (
     "Show a sight that turns gold over active Chakara targets",
     "Show the metal detector’s signal strength and pulses while searching",
     "High-resolution inventory icons",
+    "Revise Spanish dialogue, replies and inventory descriptions",
 )
 
 

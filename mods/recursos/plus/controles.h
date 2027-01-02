@@ -1148,6 +1148,7 @@ static void controles(void) {
     static int listo;
     if (!listo) {
         langIndex=limitar(opcion("SIMON_LANGUAGE"),0,LANGUAGE_COUNT-1);
+        spanishRevision=langIndex==4 && opcion("SIMON_SPANISH_REVISION");
         menuHD=opcion("SIMON_MENU_HD");
         compactHints=opcion("SIMON_COMPACT_HINTS");
         compactActions=opcion("SIMON_COMPACT_ACTIONS");

@@ -66,6 +66,7 @@ static void travelName(BYTE *map,TravelView *v) {
     while (n<80 && description[n]) n++;
     int size=MultiByteToWideChar(scriptEncoding(),0,description,n,v->caption,95);
     v->caption[size]=0;
+    if (spanishRevision && size) reviseSpanish(v->caption,size,96);
     if (!size) localized(v->caption,96,travelAllowed(v->points[v->focus].kind)?
                          "Telephone box":"Point of interest");
 }

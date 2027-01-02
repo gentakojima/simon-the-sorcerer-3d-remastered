@@ -665,6 +665,7 @@ Use the in-game book for preferences on both platforms.
 | 106 | Extends the [Chakara sight](#telephone-boxes-and-the-chakara) to active targets throughout the game. |
 | 107 | Shows the [metal detector’s signal strength](#metal-detector) and pulses while Simon searches. |
 | 108 | Redraws [inventory icons](recursos/plus/Art.md#inventory-icons) for the book, item combinations and HUD. Printed labels follow the installed language. |
+| 109 | [Revises the Spanish translation](#spanish-script-revisions) in dialogue, replies, history, inventory descriptions and travel maps. |
 
 To prepare without launching, run `./steam.sh --install-only` for Steam or
 `./gog.sh "/path/to/game" --install-only` for GOG. The Windows equivalents
@@ -675,6 +676,23 @@ journal uses 026 and 027, and a streamlined book always uses 011, 015, 018, 019
 and 020. The original switches remain stored, so disabling dependent features
 restores the individual choices. Only the original development shortcut
 `Jugar.sh` needs 002 and 007 to launch Remastered.
+
+### Spanish script revisions
+
+Mod 109 is enabled by default for the Spanish Steam edition. It corrects
+spelling, punctuation and mistranslations throughout the game. Subtitles
+(016), replies (021) and History (031) share the same corrections, including
+skipped lines. The book (033) and travel maps (078) use the revised item
+descriptions and place names. Audio, dialogue timing, response order, game
+scripts and save files stay intact.
+
+To contribute a correction, put the installed Spanish line and your revision
+in a private UTF-8 file, separated by a tab, with one pair per line and no
+header. Run `python3 -B mods/spanish.py --update /path/to/changes.tsv` from
+the project root, then rebuild with `sh mods/recursos/plus/compilar.sh`.
+The [catalogue](recursos/plus/spanish.tsv) stores a lookup key, the line
+length and the edits for each correction. To remove an edit, put the
+installed line in both columns. Keep the input file out of Git.
 
 ### Camera motion
 

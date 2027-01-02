@@ -267,16 +267,10 @@ static void journalItems(HDC dc) {
     journalHeading(dc,1,!dragging && obj==jb.hand?"In hand":"Selected item");
     itemIcon(dc,obj,698,367,211);
     const char *description=*(char**)(obj+0x14);
-    WCHAR text[512]={0};
+    WCHAR text[LINE_LEN]={0};
     if (!description || !*description) description=*(char**)(obj+4);
-    if (description) {
-        int n=MultiByteToWideChar(scriptEncoding(),0,description,-1,text,512);
-        /* Correct the Spanish magazine's article in the displayed copy only. */
-        if (n>11 && n<512 && !wcsncmp(text,L"Un revista ",11)) {
-            memmove(text+3,text+2,(n-2)*sizeof *text);
-            text[2]=L'a';
-        }
-    }
+    if (spanishRevision) scriptLine(text,description);
+    else if (description) MultiByteToWideChar(scriptEncoding(),0,description,-1,text,LINE_LEN);
     inscription(dc,cajaLibro(543,486,310,147),text,33,inkBrown,0,DT_WORDBREAK|DT_CENTER);
     ornament(dc,557,650,282,5,inkGold);
     if (dragging) {

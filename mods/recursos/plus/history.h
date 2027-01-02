@@ -41,17 +41,7 @@ static void WINAPI recordDialogue(const char *text,const char *actor,BYTE *task)
     transcriptLine=0;
     if (!historyEnabled || !text || !*text) return;
     WCHAR line[LINE_LEN];
-    int length=MultiByteToWideChar(scriptEncoding(),0,text,-1,line,LINE_LEN);
-    if (!length) return;
-    int used=0,space=0;
-    for (int i=0;i<length-1;i++) {
-        if (line[i]<=32) {space=used!=0;continue;}
-        if (space) line[used++]=' ';
-        space=0;
-        line[used++]=line[i];
-    }
-    line[used]=0;
-    if (!used || !lstrcmpiW(line,L"NULL") || !lstrcmpW(line,L"-")) return;
+    if (!scriptLine(line,text) || !lstrcmpiW(line,L"NULL") || !lstrcmpW(line,L"-")) return;
     rememberLine(actorLabel(actor),line,skip.fast);
     transcriptLine=history.total;
 }
