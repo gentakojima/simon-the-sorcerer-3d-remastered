@@ -53,6 +53,7 @@ The chapter artwork uses the [Remastered wordmark](Remastered.png) and its [orig
 | 070 | Chapter paper and illustrations | [ChapterPaper](ChapterPaper.png) ([prompt](ChapterPaper.txt)) · [Page2](Page2.png) ([prompt](Page2.txt)) · [Page3](Page3.png) ([prompt](Page3.txt)) · [Page4](Page4.png) ([prompt](Page4.txt)) · [Page5](Page5.png) ([prompt](Page5.txt)) · [Page6](Page6.png) ([prompt](Page6.txt)) |
 | 071 | Forest direction signs | [Wayboard](Wayboard.png) ([prompt](Wayboard.txt)) · [Waypost](Waypost.png) ([prompt](Waypost.txt)) |
 | 072 | Spanish chamber inscription | [Sanctum.es](Sanctum.es.png) ([prompt](Sanctum.es.txt)) |
+| 109 | Revised Spanish chamber inscription | [Cámara del Renacer](Sanctum.es.109.png) ([prompt](Sanctum.es.109.txt)) |
 | 073 | Mountains behind the tower | [TowerSky](TowerSky.png) ([prompt](TowerSky.txt)) |
 | 074 | Village houses and nameplates | [VillageFront](VillageFront.png) ([prompt](VillageFront.txt)) · [VillageSigns](VillageSigns.png) ([prompt](VillageSigns.txt)) |
 | 075 | Church and bell tower | [ChurchStone](ChurchStone.png) ([prompt](ChurchStone.txt)) · [ChurchSlate](ChurchSlate.png) ([prompt](ChurchSlate.txt)) · [ChurchVent](ChurchVent.png) ([prompt](ChurchVent.txt)) · [BellTower](BellTower.png) ([prompt](BellTower.txt)) |
@@ -176,6 +177,8 @@ The [temple packer](pack-temple.sh) cuts the paintings into the panels used by t
 The packer keeps straight sections of the temple paths separate from their corners. The arch and the village keystone reuse one mask in the flyby. The eye, doors, pressure pads and animated parts of the puzzles keep their original movement.
 
 The [mural lettering](pack-murals.c) uses the same painted stone across languages. It stores just the 128 rows containing each inscription. At launch the installer combines the matching rows with the wall before building the private temple model. The English and Spanish Chamber of Rebirth murals retain their full paintings from 054 and 072.
+
+With the revised Spanish translation enabled, the [surface packer](pack-surfaces.sh) supplies a replacement inscription for the painting from 072. The ceremony, the chamber and the view through the roof all use *Cámara del Renacer* to match the subtitles.
 
 ## Signs and lettering
 

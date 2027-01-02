@@ -6,6 +6,13 @@ STRINGS = Path(__file__).parent / "recursos/plus/strings.tsv"
 LANGUAGES = ("en", "de", "fr", "it", "es", "pl", "ru")
 
 
+def chamber_wall(lang, *, spanish_revision=False):
+    """The ceremony, the chamber and the view through the roof share one inscription."""
+    if lang == "es" and spanish_revision:
+        return "Sanctum.es.109"
+    return "Sanctum" if lang == "en" else "Sanctum." + lang
+
+
 def read_table(path=STRINGS):
     header, *rows = path.read_text(encoding="utf-8").splitlines()
     if tuple(header.split("\t")) != LANGUAGES:

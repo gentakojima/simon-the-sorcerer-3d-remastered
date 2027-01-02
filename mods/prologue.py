@@ -6,7 +6,7 @@ import zlib
 
 import camera_tracks
 import model_images
-from localization import LANGUAGES
+from localization import LANGUAGES, chamber_wall
 from surfaces import surfaces
 
 # Each entry maps one packed texture to the matching NiRawImageData records
@@ -328,7 +328,7 @@ def story_files(game, data, config, aspect, sim, pixels, textures):
         groups.update({CRAWL: recap_planes(config["lang"]), PICTURE: PORTRAIT,
                        TOWER: WORKSHOP, AWAKENING: RAFTERS})
     if ceremony:
-        wall = "Sanctum" if config["lang"] == "en" else "Sanctum."+config["lang"]
+        wall = chamber_wall(config["lang"], spanish_revision=config.get("spanish_revision", False))
         groups[TEMPLE] = CEREMONY + ((wall, 1024, 1024, (278,)),)
     files = {}
     clips = None

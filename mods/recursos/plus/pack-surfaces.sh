@@ -13,6 +13,12 @@ pack GateHedge 512x512 786432
 pack RoomWall 1024x1024 3145728
 pack Sanctum 1024x1024 3145728
 pack Sanctum.es 1024x1024 3145728
+# 109 changes just the inset on 072. Keep the same 128 rows as pack-murals.c.
+magick Sanctum.es.png Sanctum.es.109.png -geometry +164+823 -compose over -composite \
+    -alpha off -filter Lanczos -resize 1024x1024! -depth 8 -crop 1024x128+0+646 +repage \
+    rgb:Sanctum.es.109.band.rgb
+test "$(wc -c < Sanctum.es.109.band.rgb)" -eq 393216
+sha256sum Sanctum.es.109.band.rgb
 pack TowerSky 1024x1024 3145728
 pack Jamb 512x1024 1572864
 pack Lintel 1024x512 1572864

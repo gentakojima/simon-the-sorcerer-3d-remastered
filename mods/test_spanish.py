@@ -12,6 +12,25 @@ import spanish
 
 
 class Revision(unittest.TestCase):
+    def test_chamber_revision_only_changes_the_spanish_inscription(self):
+        for lang in plus.LANGUAGES:
+            original = plus.summit_textures(lang)
+            revised = plus.summit_textures(lang, spanish_revision=True)
+            if lang != "es":
+                self.assertEqual(original, revised)
+                continue
+            changes = [(a[3], b[3]) for a, b in zip(original, revised) if a != b]
+            self.assertEqual(changes, [("Sanctum.es", "Sanctum.es.109")])
+            before, after = (plus.texture_bytes(name, 1) for name in changes[0])
+            self.assertEqual(len(after), 1024 * 1024 * 3)
+            self.assertNotEqual(before, after)
+            # Include the resampling margin but keep the surrounding carving intact.
+            for y in range(1024):
+                row = y * 1024 * 3
+                left, right = (130, 895) if 668 <= y < 753 else (0, 0)
+                self.assertEqual(before[row:row+left*3], after[row:row+left*3])
+                self.assertEqual(before[row+right*3:row+3072], after[row+right*3:row+3072])
+
     def test_contest_alias_only_changes_the_matching_spanish_registration(self):
         for language in plus.LANGUAGES:
             normal = plus.directions(acre_gap.ACRE_GAP, language)

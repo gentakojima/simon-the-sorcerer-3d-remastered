@@ -20,7 +20,7 @@ import nature
 import prologue
 
 from acre_gap import ACRE_GAP, ACRE_IMAGES, ACRE_LETTERING, banner_lettering, standings
-from localization import LANGUAGES, translator
+from localization import LANGUAGES, chamber_wall, translator
 from summit import BELL_COPIES, BELL_PRIEST, MALLET, SUMMIT, flyby_steps, summit_mapping
 from trader import (SHOPKEEPER, SHOPKEEPER_COPIES, TOMB_TRADER, TRADER_BANDS,
                     TRADER_LETTERING, shop_lettering, trader_pixels)
@@ -1062,8 +1062,8 @@ OUTDOOR_ARCHES = tuple(t for t in FLYBY_ARCHES if
 GROUND_IMAGES = {("summit/ArcadeDoor",1):0x05f921a0, ("trader/Jamb",0):0x00e60e60}
 
 
-def summit_textures(lang):
-    wall = "Sanctum" if lang=="en" else "Sanctum."+lang
+def summit_textures(lang, *, spanish_revision=False):
+    wall = chamber_wall(lang, spanish_revision=spanish_revision)
     return SUMMIT + OUTDOOR_ARCHES + BELL_PRIEST + (
         *PYRAMID,
         TEMPLE_INTERIORS[0], TEMPLE_WALLS[0],
@@ -1134,9 +1134,13 @@ def texture_bytes(name, kind):
     if wall in TRADER_BANDS and lang:
         return trader_pixels(RECURSOS, wall, lang, kind)
     if wall in MURAL_ROWS and lang and name != "Sanctum.es":
+        # 109 replaces the lettering on the Spanish painting from 072.
+        base = wall
+        if name == "Sanctum.es.109":
+            base, lang = "Sanctum.es", "es"
         if kind != 1 or lang not in LANGUAGES:
             raise ValueError(f"Unexpected mural format in {name}")
-        source = (RECURSOS / (wall + ".rgb")).read_bytes()
+        source = (RECURSOS / (base + ".rgb")).read_bytes()
         band = (RECURSOS / (name + ".band.rgb")).read_bytes()
         start = MURAL_ROWS[wall] * 1024 * 3
         if len(band) != 128 * 1024 * 3 or start + len(band) > len(source):
@@ -1275,11 +1279,12 @@ def preparar(juego, medida, opciones):
     opening_enabled = any((authors,quick,door,garden,pyramid,signs,mountains,church,ravine,arches,flames))
     story = any(opciones.get(key) for key in ("prologue","ceremony","flames","intro_cameras"))
     custom_data = cargar or journal or opening_enabled or story
+    revision = opciones.get("spanish_revision", False)
     temple = ALTAR if opciones.get("altar_mask") else ()
     for w,h,sha,src,a,b,i in TEMPLE_WALLS:
         spanish = src=="Sanctum" and lang=="es" and opciones.get("chamber_es")
         if spanish:
-            src="Sanctum.es"
+            src = chamber_wall(lang, spanish_revision=revision)
         elif src=="Sanctum" and opciones.get("temple_interiors") and lang not in ("en","es"):
             src+="."+lang
         if spanish or opciones.get("temple_walls"):
@@ -1295,7 +1300,7 @@ def preparar(juego, medida, opciones):
     if summit or opciones.get("tree_stairs"):
         grounds += TREE_STAIRS[1:]  # The same torch posts stand on the roof.
     if summit:
-        grounds += summit_textures(lang)
+        grounds += summit_textures(lang, spanish_revision=revision)
     if opciones.get("judas_hut"):
         grounds += JUDAS_HUT
     if opciones.get("village_huts"):
@@ -1312,7 +1317,7 @@ def preparar(juego, medida, opciones):
     if opciones.get("contest_poster"):
         lower += directions(CONTEST_POSTER,lang)
     if opciones.get("acre_gap"):
-        lower += directions(ACRE_GAP,lang,spanish_revision=opciones.get("spanish_revision",False))
+        lower += directions(ACRE_GAP,lang,spanish_revision=revision)
     upper = ()
     if ravine:
         upper = RAVINE
@@ -1330,7 +1335,7 @@ def preparar(juego, medida, opciones):
             or opciones.get("intro_cameras") or opciones.get("fairy_guide")
             or opciones.get("fairy_hints") or opciones.get("detector_aim") or opciones.get("chakara_sight")
             or opciones.get("detector_signal") or opciones.get("inventory_hd")
-            or (lang=="es" and opciones.get("spanish_revision"))):
+            or (lang=="es" and revision)):
         opciones["adaptador"] = True
     exe = variante(original, medida, opciones, custom_data)
     archivo = juego / "SimonMod.txt"

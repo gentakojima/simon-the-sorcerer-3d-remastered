@@ -417,13 +417,14 @@ class Remastered(unittest.TestCase):
         source=(plus.JUEGO/"Data/Z1Temple/tomb.nif").read_bytes()
         (temple/"tomb.nif").write_bytes(source)
         self.cfg["temple_interiors"]=True
-        for lang,walls,rebirth in (("en",False,None),("de",True,"Sanctum.de"),("es",True,"Sanctum.es")):
-            with self.subTest(lang=lang):
+        for lang,walls,revision,rebirth in (("en",False,False,None), ("de",True,True,"Sanctum.de"),
+                                           ("es",True,True,"Sanctum.es.109"), ("es",True,False,"Sanctum.es")):
+            with self.subTest(lang=lang, revision=revision):
                 data=("Steam "+lang).encode()
                 (self.juego/"Data/Data.sim").write_bytes(data)
                 (self.juego/".steam-edition.json").write_text(json.dumps(
                     {"language":lang,"data":hashlib.sha256(data).hexdigest()}))
-                self.cfg.update(temple_walls=walls,chamber_es=walls)
+                self.cfg.update(temple_walls=walls,chamber_es=walls,spanish_revision=revision)
                 plus.preparar(self.juego,"1280x720",self.cfg)
                 result=(temple/"altarHD.nif").read_bytes()
                 for name in ("TempleFaith","TempleDeath","TempleWisdom"):

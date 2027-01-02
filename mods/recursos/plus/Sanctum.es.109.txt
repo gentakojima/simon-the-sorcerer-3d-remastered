@@ -1,0 +1,7 @@
+Simon the Sorcerer 3D Remastered
+Built-in image_gen for mod 109, using Sanctum.es.png from 072.
+The saved inset is the 927 × 94 crop at (164, 823) of the 1254 × 1254 result.
+
+Use case: text-localization
+Edit target: the supplied square temple wall texture for the Spanish game mod.
+Replace only the inscription inside the narrow dark inset plaque near 69% of the image height. New lettering, verbatim on one centered line without quotation marks: “CÁMARA DEL RENACER”. Exactly three words, spelled C Á M A R A space D E L space R E N A C E R. Keep the acute accent on the first Á. Use the same tall, hand-carved raised gold capitals, worn facets, warm bevel highlights and shadow as in the original. Match the cap height and give the shorter phrase a little extra letter spacing. Keep clear margins around the text, with the accent entirely inside the dark inset. Keep the size and position of the plaque, surrounding relief, face, stonework, colors, lighting, texture and all other details unchanged. Preserve exact square framing and alignment. No crop, borders, extra letters or other text.
