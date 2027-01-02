@@ -446,11 +446,9 @@ In the carnival shooting gallery, move the mouse to aim and click to
 throw. The ring marks the duck’s current position. Allow time for the
 Chakara to reach it before it drops back behind the waves.
 
-At the treasure hunter’s pit in Chapter Two, aim at the black box just
-below his hand. Mod 105 gives the Chakara enough reach from the rim
-and guides a shot at the grip slightly below the hunter’s thumb. The
-game still checks for a collision and plays the original scene. Other
-Chakara puzzles keep their usual range.
+Mod 105 makes it easier to reach the metal detector with the Chakara
+from the rim of the treasure hunter’s pit in Chapter Two. Other Chakara
+puzzles keep their usual range.
 
 ### Conversations and cutscenes
 
@@ -518,7 +516,7 @@ for just the glass effect. Restart the game after changing this setting.
 [Credits](previews/credits.jpg) · [Temple chase](previews/boulder.jpg) ·
 [Tree of Life](previews/tree.jpg) · [Signs](previews/signs.jpg) · [Contest poster](previews/contest-es.jpg) ·
 [Forest map](previews/forest-map.jpg) ·
-[Mouse actions](previews/actions.jpg) · [Chakara](previews/chakara.jpg) ·
+[Mouse actions](previews/actions.jpg) · [Chakara](previews/chakara.gif) ·
 [Automatic camera](previews/camera-auto.gif) · [Right-stick camera](previews/camera-manual.gif) ·
 [Eye puzzle](previews/eye-puzzle.gif)
 
@@ -619,7 +617,7 @@ Use the in-game book for preferences on both platforms.
 | 074 | Adds the village façades and the Killah, High and Max nameplates. |
 | 075 | Reworks the church walls, stained glass, slate and bell tower. |
 | 076 | Restores detail to the flyby and forest ravine rock walls. |
-| 077 | Selects a more precise depth buffer where supported, reducing waterfall and rock flicker. |
+| 077 | Increases depth precision on supported graphics drivers to reduce flicker between overlapping surfaces throughout the game. |
 | 078 | Redraws both travel maps with new markers, readable names and scaled input. |
 | 079 | Adds sprint on middle-click and L3. R3 crouches or stands up. |
 | 080 | Shows Simon's raised hand while aiming and catching the Chakara. |
