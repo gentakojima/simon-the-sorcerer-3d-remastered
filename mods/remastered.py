@@ -97,6 +97,7 @@ NAMES = (
     "Restore Acre Gap's grass, worn earth and contest lawn and align the entrance terrain",
     "Call the Fairy Godmother to guide Simon through the forest",
     "Ask the Fairy Godmother about current objectives and puzzles in Chapter Two",
+    "Redraw the forest, grass, hedges, fields and riverbanks and align terrain edges",
 )
 
 

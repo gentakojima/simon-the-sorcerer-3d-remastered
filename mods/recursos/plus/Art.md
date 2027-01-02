@@ -76,6 +76,7 @@ The chapter artwork uses the [Remastered wordmark](Remastered.png) and its [orig
 | 096 | Acre Gap and the Gnome Firing Contest | [Paintings and prompts](acre/Prompts.md) · [Lettering](acre/labels.h) · [Texture packer](pack-acre.sh) |
 | 097–099 | Sordid’s tower, the ceremony on the pyramid and animated fire | [Paintings and prompts](prologue/Prompts.md) · [Opening text](prologue/recap.h) · [Texture packer](pack-prologue.sh) |
 | 101 | Acre Gap meadow and firing range | [Paintings and prompts](meadow/Prompts.md) · [Ground mapping](meadow/mesh.py) · [Texture packer](pack-meadow.sh) |
+| 104 | Landscape and vegetation | [Paintings and prompts](nature/Prompts.md) · [Texture packer](nature/pack.sh) · [Temple paths and island](nature/pack-paths.sh) |
 
 ## Opening cinematics
 
@@ -135,7 +136,19 @@ Run [pack-acre.sh](pack-acre.sh) after editing a translation. It uses the fonts 
 
 The ground from the telephone box to the contest uses a [new grass and earth texture](meadow/Prompts.md). The 2048 × 2048 meadow follows the worn areas of the 128 × 128 original. The short grass on the range uses one continuous 1024 × 2048 painting in place of a repeating 32 × 32 tile. The stripes fade into the surrounding grass at the edge of the field.
 
-The [ground mapping](meadow/mesh.py) lines up the grass across the entrance and matches the texture coordinates of the adjoining forest. The rest of the forest keeps its original materials. See [how to rebuild the ground](../../README.md#rebuilding-the-acre-gap-ground).
+The [ground mapping](meadow/mesh.py) lines up the grass across the entrance and matches the texture coordinates of the adjoining forest. See [how to rebuild the ground](../../README.md#rebuilding-the-acre-gap-ground).
+
+## Landscape and vegetation
+
+| Lane to the telephone box | Entrance to Acre Gap |
+| --- | --- |
+| ![Grass at the foot of the earthen banks along the lane](../../previews/forest-lane.jpg) | ![The bush by the gate, with a flowering hedge and trees beyond the fence](../../previews/forest-gate.jpg) |
+
+Mod 104 carries the meadow into both halves of the forest and along the shore by the jetty. The [ground mapping](../../meadow_edges.py) lines up the grass where the terrain meshes meet. At the Temple Grounds, the paths still fork, end and widen where they did in the original game.
+
+The [earthen banks](../../acre_banks.py) follow each bend in the lane. A narrow strip of grass runs along their base. The leaves of the bush at the entrance now meet in the middle, closing a gap that used to reveal the fence behind it.
+
+The woodland paintings supply the bark, canopies and hedgerows. Separate paintings cover the fruit on the Tree of Life, wheat and furrows in the fields, and reeds and floating leaves in the swamp. The [material list](nature/Materials.tsv) also picks out matching scenery in the flyby and later chapters. See [how to rebuild the textures](../../README.md#rebuilding-landscape-textures).
 
 ## Temple walls and opening scenery
 

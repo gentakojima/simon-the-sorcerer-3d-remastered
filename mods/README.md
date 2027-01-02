@@ -478,7 +478,7 @@ during dialogue or on the title screen.
 | On the next launch (`*`) | Resolution, full screen, HD textures, mouse, controller, on launch and loading audio |
 
 **HD textures** controls the 3D surface replacements in 047, 049, 050,
-054, 057, 063–068, 071–076, 086, 088, 089, 094–099 and 101. Turning it off keeps each individual selection for the next
+054, 057, 063–068, 071–076, 086, 088, 089, 094–099, 101 and 104. Turning it off keeps each individual selection for the next
 time you turn it on. HUD, menus, subtitles and loading illustrations
 keep their own settings.
 
@@ -632,6 +632,7 @@ Use the in-game book for preferences on both platforms.
 | 101 | Restores the [grass and worn paths at Acre Gap](recursos/plus/Art.md#acre-gap) and aligns the ground textures from the telephone box to the firing range. |
 | 102 | Adds the [Fairy Godmother as a forest guide](#forest-guide). She leads Simon to destinations that change with his progress in Chapter Two. |
 | 103 | Adds [questions about discoveries and two levels of hints](#objectives-and-puzzle-hints) for Chapter Two in all seven languages. |
+| 104 | Redraws [grass, banks and vegetation](recursos/plus/Art.md#landscape-and-vegetation) and aligns adjoining stretches of ground across the forest and Temple Grounds. |
 
 To prepare without launching, run `./steam.sh --install-only` for Steam or
 `./gog.sh "/path/to/game" --install-only` for GOG. The Windows equivalents
@@ -793,6 +794,24 @@ sh mods/recursos/plus/pack-meadow.sh "/path/to/Game/Data/Zone2Forest/Z2LOWERLAND
 along shared edges. [bake.c](recursos/plus/meadow/bake.c) uses the old
 ground texture to locate the worn areas, then blends the mown stripes into
 the meadow around the edge of the range.
+
+### Rebuilding landscape textures
+
+Mod 104 works with or without the dedicated Acre Gap ground in 101.
+Both launchers use the included textures. To rebuild them, use ImageMagick 7,
+Python 3 and a C11 compiler from the repository root.
+
+```sh
+sh mods/recursos/plus/nature/pack.sh
+sh mods/recursos/plus/nature/pack-paths.sh "/path/to/Game/Data"
+```
+
+The first script packs the [paintings](recursos/plus/nature/Prompts.md).
+The second reads the original path layouts from your GOG or Steam installation
+and blends grass, turf and earth along the same routes. The launcher checks
+each material against [the list of model records](recursos/plus/nature/Materials.tsv)
+before applying changes to private copies. **HD textures** controls the whole
+set on the next launch.
 
 ## Compatibility notes for the original seven mods
 

@@ -150,7 +150,7 @@ def ignore(folder, names):
             n.lower() in ("steam_autocloud.vdf","savegames.txt","plus.sim","capitulo.mp3",
                           "openingfolio","altarhd.nif","groundshd.nif","simonhd.nif","lowerhd.nif","upperhd.nif",
                           "vendorhd.nif","ringerhd.nif","s3dshort.mp3","silence.mp3",
-                          "openingstory","cameramoves","candlehd.nif","carnivalhd.nif","firehd.nif",
+                          "openingstory","cameramoves","naturehd","candlehd.nif","carnivalhd.nif","firehd.nif",
                           "cityhd.nif","fadehd.nif","camphd.nif")]
 
 

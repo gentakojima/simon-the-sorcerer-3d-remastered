@@ -4,25 +4,27 @@
 typedef void *(__attribute__((thiscall)) *SceneReader)(void *,const char *,int);
 static SceneReader readModel;
 static int useTomb,useGrounds,useSimon,useLowerForest,useRavine,useTrader,useSummit,useFlames;
-/* 100. Both the script reader and StreamNif use the same immutable
-   list. A generated path is local to this installation and never taken
-   from the save. Compare the whole relative path, including the zone. */
-static struct { char source[96],copy[32]; } cameraFiles[256];
-static unsigned cameraFileCount;
+/* 100, 104. Both the script reader and StreamNif use the same immutable
+   list. Each of the two indexes can supply up to 256 models. Compare
+   the whole relative path, including the zone. */
+static struct { char source[96],copy[32]; } sceneFiles[512];
+static unsigned sceneFileCount;
 
-static void readCameraFiles(void) {
-    FILE *index=fopen("Data\\CameraMoves\\index.txt","r");
+static void readSceneFiles(const char *folder) {
+    char file[48];
+    snprintf(file,sizeof file,"Data\\%s\\index.txt",folder);
+    FILE *index=fopen(file,"r");
     if (!index) return;
     char name[100];
-    for (unsigned n=0;n<256 && fgets(name,sizeof name,index);n++) {
+    for (unsigned n=0;n<256 && sceneFileCount<512 && fgets(name,sizeof name,index);n++) {
         size_t len=strcspn(name,"\r\n");
-        if (len>=sizeof cameraFiles->source || len<10 || !name[len]) break;
+        if (len>=sizeof sceneFiles->source || len<10 || !name[len]) break;
         name[len]=0;
         if (_strnicmp(name,"Data\\",5) || _stricmp(name+len-4,".nif")) break;
-        char *copy=cameraFiles[cameraFileCount].copy;
-        snprintf(copy,sizeof cameraFiles->copy,"Data\\CameraMoves\\%03u.nif",n);
+        char *copy=sceneFiles[sceneFileCount].copy;
+        snprintf(copy,sizeof sceneFiles->copy,"Data\\%s\\%03u.nif",folder,n);
         if (GetFileAttributesA(copy)!=INVALID_FILE_ATTRIBUTES)
-            memcpy(cameraFiles[cameraFileCount++].source,name,len+1);
+            memcpy(sceneFiles[sceneFileCount++].source,name,len+1);
     }
     fclose(index);
 }
@@ -33,8 +35,8 @@ static const char *sceneReplacement(const char *original) {
     size_t len=strlen(original);
     if (len>=sizeof path || len<4 || _stricmp(original+len-4,".nif")) return NULL;
     for (size_t i=0;i<=len;i++) path[i]=original[i]=='/'?'\\':original[i];
-    for (unsigned i=0;i<cameraFileCount;i++)
-        if (!_stricmp(path,cameraFiles[i].source)) return cameraFiles[i].copy;
+    for (unsigned i=0;i<sceneFileCount;i++)
+        if (!_stricmp(path,sceneFiles[i].source)) return sceneFiles[i].copy;
     if (useSimon && !_stricmp(path,"data\\simon.nif"))
         return "Data\\simonHD.nif";
     if (useLowerForest && !_stricmp(path,"data\\Zone2Forest\\Z2LOWERLAND.nif"))
@@ -96,7 +98,8 @@ static void selectTempleModel(void) {
     useTomb=opcion("SIMON_ALTAR_MASK") || opcion("SIMON_TEMPLE_WALLS") ||
             opcion("SIMON_CHAMBER_ES") || opcion("SIMON_TEMPLE_INTERIORS");
     int signs=opcion("SIMON_WAY_SIGNS");
-    useRavine=opcion("SIMON_RAVINE_ROCK");
+    int nature=opcion("SIMON_NATURE");
+    useRavine=opcion("SIMON_RAVINE_ROCK") || nature;
     useLowerForest=signs || useRavine || opcion("SIMON_CONTEST_POSTER") ||
                    opcion("SIMON_ACRE_GAP") || opcion("SIMON_ACRE_FLOOR");
     useTrader=opcion("SIMON_TOMB_TRADER");
@@ -112,17 +115,19 @@ static void selectTempleModel(void) {
     if (memcmp((void*)0x4d80b3,"\x8b\xcf\xff\x15\xc0\xa1\x5b\x00",8)) return;
     ModelStat *size=(ModelStat*)0x5ba218;
     ModelStream *stream=(ModelStream*)0x5ba0f8;
-    if (cameras && (!*size || !*stream ||
+    int indexed=cameras || nature;
+    if (indexed && (!*size || !*stream ||
         memcmp((void*)0x4d862d,"\xff\x15\x18\xa2\x5b\x00",6) ||
-        memcmp((void*)0x4d86f0,"\x6a\x21\x52\xff\x15\xf8\xa0\x5b\x00",9))) cameras=0;
-    if (cameras) readCameraFiles();
+        memcmp((void*)0x4d86f0,"\x6a\x21\x52\xff\x15\xf8\xa0\x5b\x00",9))) indexed=0;
+    if (indexed && cameras) readSceneFiles("CameraMoves");
+    if (indexed && nature) readSceneFiles("NatureHD");
     DWORD old;
     /* All three imports share this page. Install the two streaming
        callbacks together, before the first scene starts loading. */
     if (*entry && VirtualProtect((void*)0x5ba000,0x1000,PAGE_READWRITE,&old)) {
         readModel=*entry;
         *entry=openSceneModel;
-        if (cameras) {
+        if (indexed) {
             originalStat=*size;
             originalStream=*stream;
             *size=sizeSceneModel;
