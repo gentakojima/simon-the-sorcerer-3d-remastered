@@ -61,7 +61,8 @@ static void talkRows(FairyTalk *t,int page,int select) {
         HintTopic h=c->list.topic[t->task];
         t->row[0]=page==FAIRY_CLUE?h.clue:h.answer;
         if (page==FAIRY_CLUE) talkAdd(t,"Tell me exactly what to do.",FAIRY_ANSWER,0);
-        if (t->travel && h.place!=GUIDE_NONE) talkAdd(t,"Take me there.",FAIRY_GO,h.place);
+        int place=page==FAIRY_CLUE?h.place:h.answerPlace;
+        if (t->travel && place!=GUIDE_NONE) talkAdd(t,"Take me there.",FAIRY_GO,place);
         talkAdd(t,"That’s all, thanks.",FAIRY_DONE,0);
         break;
     }

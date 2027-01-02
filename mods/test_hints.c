@@ -89,11 +89,13 @@ static void money(void) {
     assert(!strstr(topic(TASK_JOIN)->answer,"detector"));
     items[0]="MetalDetector";refresh();
     expect(TASK_JOIN,GUIDE_DESK,"detector");
+    assert(topic(TASK_JOIN)->answerPlace==GUIDE_RESERVOIR);
     bits[424]=bits[425]=bits[426]=bits[478]=1;refresh();
     assert(!strstr(topic(TASK_JOIN)->answer,"detector"));
     reset();
     items[0]="ButterflyNet";items[1]="EmperorJar";refresh();
     expect(TASK_JOIN,GUIDE_ACRE,"Sell butterflies");
+    assert(topic(TASK_JOIN)->answerPlace==GUIDE_COLLECTOR);
     assert(!strstr(topic(TASK_JOIN)->answer,"detector"));
     assert(!topic(TASK_JAR));
     expect(TASK_COINS,GUIDE_BOOK,"pocket");
@@ -101,12 +103,14 @@ static void money(void) {
     bits[284]=1;refresh();expect(TASK_COINS,GUIDE_COLLECTOR,"250");
     items[1]="PeacockJar";refresh();expect(TASK_COINS,GUIDE_COLLECTOR,"sell");
     items[1]="SpecimenJar";refresh();expect(TASK_COINS,GUIDE_MEADOW,"net");
+    assert(topic(TASK_JOIN)->answerPlace==GUIDE_MEADOW);
     items[2]="CleanWasher";bits[256]=bits[352]=1;
     FLAG(500)=54;refresh();
     assert(topic(TASK_COINS)); /* Registration plus a can. */
     FLAG(500)=55;refresh();
     assert(!topic(TASK_COINS));
     expect(TASK_JOIN,GUIDE_DESK,"50");
+    assert(topic(TASK_JOIN)->answerPlace==GUIDE_DESK);
     /* With the jar gone, the detector still works in either forest. */
     items[1]="DynamiteJar";bits[454]=1;FLAG(500)=10;refresh();
     expect(TASK_JOIN,GUIDE_ACRE,"50");

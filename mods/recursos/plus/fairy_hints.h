@@ -12,13 +12,17 @@ typedef enum {
     TASK_COW, TASK_CANDY, TASK_BELL, TASK_NEEDLE, TASK_BUTTER, TASK_RECIPE,
     TASK_FROG, TASK_BREW, TASK_MINE, TASK_DYNAMITE, TASK_FISH
 } HintTask;
-typedef struct { HintTask task; int place; const char *clue,*answer; } HintTopic;
+typedef struct { HintTask task; int place,answerPlace; const char *clue,*answer; } HintTopic;
 enum { HINT_CAPACITY=24 };
 typedef struct { const char *goal; int count; HintTopic topic[HINT_CAPACITY]; } HintList;
 
-static void hintAdd(HintList *list,HintTask task,int place,const char *clue,const char *answer) {
+static void hintWithRoute(HintList *list,HintTask task,int place,int answerPlace,const char *clue,const char *answer) {
     if (list->count<(int)(sizeof list->topic/sizeof *list->topic))
-        list->topic[list->count++]=(HintTopic){task,place,clue,answer};
+        list->topic[list->count++]=(HintTopic){task,place,answerPlace,clue,answer};
+}
+
+static void hintAdd(HintList *list,HintTask task,int place,const char *clue,const char *answer) {
+    hintWithRoute(list,task,place,place,clue,answer);
 }
 
 static int hintButterflyStop(int full) {
@@ -36,8 +40,12 @@ static const char *hintButterfly(int full) {
         "Equip the net in the meadow opposite the collector. Swing as a butterfly crosses the hoop. Sell one at a time. Smaller catches pay too.";
 }
 
-static int hintCoinsLeft(void) {
-    return !hintBit(424) || !hintBit(425) || !hintBit(426) || !hintBit(478);
+static int hintCoinStop(void) {
+    int west=!hintBit(424) || !hintBit(425);
+    if (!hintBit(478) && (FLAG(242)==1 || (!west && hintBit(426)))) return GUIDE_RESERVOIR;
+    if (!hintBit(426)) return GUIDE_FIELD;
+    if (west) return hintBit(424)?GUIDE_HAY_EAST:GUIDE_HAY_WEST;
+    return GUIDE_NONE;
 }
 
 static void hintMoney(HintList *list,int net,int jar,int butterfly,int detector) {
@@ -48,14 +56,15 @@ static void hintMoney(HintList *list,int net,int jar,int butterfly,int detector)
                 "Don’t take the collector’s word for what a butterfly is worth. He keeps a price guide very close.",
                 hintButterfly(butterfly));
     }
-    int west=!hintBit(424) || !hintBit(425);
-    if (detector && hintCoinsLeft()) {
+    int field=hintCoinStop();
+    if (detector && field!=GUIDE_NONE) {
         const char *find;
-        int field;
-        if (!hintBit(478) && (FLAG(242)==1 || (!west && hintBit(426))))
-            {field=GUIDE_RESERVOIR;find="Use the detector by the pair of trees near the Pointless Bridge, on the shore of the reservoir.";}
-        else if (!hintBit(426)) {field=GUIDE_FIELD;find="Sweep the ploughed field near the man in the hole with the detector. Switch it back on after each find.";}
-        else {field=hintBit(424)?GUIDE_HAY_EAST:GUIDE_HAY_WEST;find="Search the hayfield beyond the Lonely Hut with the detector. There are two separate caches. Switch it back on after each find.";}
+        if (field==GUIDE_RESERVOIR)
+            find="Use the detector by the pair of trees near the Pointless Bridge, on the shore of the reservoir.";
+        else if (field==GUIDE_FIELD)
+            find="Sweep the ploughed field near the man in the hole with the detector. Switch it back on after each find.";
+        else
+            find="Search the hayfield beyond the Lonely Hut with the detector. There are two separate caches. Switch it back on after each find.";
         hintAdd(list,TASK_FIND,field,
                 "People drop money in fields and by the water. Lucky for you, Simon.",
                 find);
@@ -66,24 +75,30 @@ static void hintMoney(HintList *list,int net,int jar,int butterfly,int detector)
     }
 }
 
-static void hintRegistration(HintList *list,int sell,int canAskForWork) {
+static void hintRegistration(HintList *list,int butterflyStop,int canAskForWork) {
     /* Once inside the grounds don't send Simon back out to the road
        when he asks where to enter the contest without the full fee. */
     int desk=hintGroats()>=50 || hintBit(369) || hintBit(330) || FLAG(234)>0;
     /* Bit 256 is set before Simon actually picks up the detector. Only
        recommend equipment he can use with his current inventory. */
+    /* A clue points to the clerk. After the full answer, take Simon to
+       the next step without adding an unseen place to the travel menu. */
+    int place=desk?GUIDE_DESK:GUIDE_ACRE,next=place;
     const char *answer;
     if (hintGroats()>=50)
         answer="At Acre Gap, enter the big red tent and speak to the clerk at the desk. Pay 50 groats to enter and keep the bowl.";
-    else if (sell)
+    else if (butterflyStop!=GUIDE_NONE) {
+        next=butterflyStop;
         answer="Entry costs 50 groats. Sell butterflies to the collector until you have enough, then pay the clerk in the big red tent.";
-    else if (hintOwn("MetalDetector") && hintCoinsLeft())
+    } else if (hintOwn("MetalDetector") && hintCoinStop()!=GUIDE_NONE) {
+        next=hintCoinStop();
         answer="Entry costs 50 groats. Use your detector to find buried coins, then pay the clerk in the big red tent.";
-    else if (canAskForWork)
+    } else if (canAskForWork) {
+        next=GUIDE_COLLECTOR;
         answer="Entry costs 50 groats. Try looking for work through the little gate by the big tree at the crossroads. Then pay the clerk in the big red tent.";
-    else
+    } else
         answer="Entry costs 50 groats. Once you have enough, pay the clerk in the big red tent at Acre Gap.";
-    hintAdd(list,TASK_JOIN,desk?GUIDE_DESK:GUIDE_ACRE,
+    hintWithRoute(list,TASK_JOIN,place,next,
             "Stealing the trophy will just set off the alarm. Ask the clerk in the big tent how to win it.",answer);
 }
 
@@ -161,7 +176,7 @@ static void hintObjectives(HintList *list) {
                 hintBit(378)?"Quick! Use the bell on the gnome before he gets away. If he escapes, use the washers on the same house again.":"Crouch and open the door of the biggest tree by the river. Crawl in. Use the shiny washers on the mushroom house immediately to your right, then quickly put the bell over the gnome.");
     }
     int contest=hintBit(369) || hintBit(315) || hintGroats()>=50;
-    int sell=butterfly || (net && jar);
+    int sell=butterfly?GUIDE_COLLECTOR:net && jar?GUIDE_MEADOW:GUIDE_NONE;
     int canAskForWork=!net && !jar && !butterfly && !bomb && !hintBit(301) && !hintBit(302);
     if (!entered && contest) hintRegistration(list,sell,canAskForWork);
     if (entered && !chilli && !brewed)

@@ -56,9 +56,12 @@ int main(void) {
     choose(&t,2,FAIRY_TASKS);
     choose(&t,findRow(&t,"The contest at Acre Gap"),FAIRY_CLUE);
     assert(!strstr(t.row[0],"detector"));
+    assert(talkReply(&t,2)==GUIDE_ACRE);
     choose(&t,1,FAIRY_ANSWER);
     assert(strstr(t.row[0],"50") && !strstr(t.row[0],"detector") &&
            !strstr(t.row[0],"jar") && !strstr(t.row[0],"butterfl"));
+    assert(talkReply(&t,1)==GUIDE_COLLECTOR);
+    for (int i=0;i<t.choices.stops;i++) assert(t.choices.stop[i]!=GUIDE_COLLECTOR);
 
     cash=100;
     talkOpen(&t,guideVisit(GUIDE_SIGN));
