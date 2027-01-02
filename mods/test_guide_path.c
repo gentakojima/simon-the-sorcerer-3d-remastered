@@ -108,6 +108,16 @@ int main(void) {
     assert(navFloor(21120,-17616,397,108,100,1));
     assert(!navFloor(21120,-17616,397,108,100,0));
     assert(!navFloor(1000,0,1344,1125,900,1));
+    /* At the high priest's steps the grass under the stairs is closer
+       to the starting height than the walkable slope or the landing. */
+    route.zone=6;
+    assert(navFloor(-1524,3876,149,18,36,0));
+    assert(!navFloor(-1524,3876,18,149,36,0));
+    assert(navFloor(-1874,3876,214,34,36,0));
+    assert(!navFloor(-1874,3876,34,214,36,0));
+    assert(!navFloor(-1524,4600,149,18,36,0));
+    route.zone=5;
+    assert(!navFloor(-1524,3876,149,18,36,0));
     assert(!corridorShot("UpperLand"));
     assert(planRoute(NULL,NULL,NULL,corridorClick(NULL,0,0,0,0))==-1);
     return 0;

@@ -37,10 +37,18 @@ static const char *objectIcon(BYTE *ctrl) {
     return icon?icon:"";
 }
 static void objectGeometry(SceneGeometry *scene,BYTE *node) {
+    /* Only the high priest's face is registered as a CTRLNode. Include
+       the moving body and the seat without claiming the staircase. */
+    const char *name=*(char**)(node+8);
+    if (FLAG(512)==6 && name && !stricmp(name,"c3hed01")) {
+        geometry(scene,sceneNode("Z2TEMPLEHIGHPRIEST"),ACTION_MESH,0);
+        geometry(scene,sceneNode("Z2CHAIRback"),ACTION_MESH,0);
+        geometry(scene,sceneNode("Z2CHAIRARM"),ACTION_MESH,0);
+        geometry(scene,sceneNode("Z2CHAIRARM3"),ACTION_MESH,0);
+    }
     geometry(scene,node,ACTION_MESH,0);
     /* The carved top of the starting altar is a separate walkable
        surface. Only associate it while the tomb itself is active. */
-    const char *name=*(char**)(node+8);
     if (FLAG(512)!=5 || !name || strcmp(name,"Z1R1TOMB")) return;
     BYTE *registry=CAMPO(BYTE*,0x610);
     if (!registry) return;

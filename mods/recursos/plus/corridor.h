@@ -7,6 +7,54 @@ static int corridorShot(const char *name) {
     return name && ((!strncmp(name,"Z1C1CAM",7) && name[7]>='1' && name[7]<='9' && !name[8]) ||
                     !strcmp(name,"NewCamera1"));
 }
+/* Two shots run out of floor before the camera cut. Z1C1CAM9 looks
+   diagonally into the life-pad alcove. Z1C2CAM4 looks uphill as Simon
+   descends toward the sprint tutorial. Both exits head east (+X).
+   The pad itself and the door back to the puzzle stay selectable. */
+static inline const char *corridorExit(const char *shot,int x,int y,int width,int height) {
+    if (!shot || x<0 || y<0 || x>=width || y>=height) return NULL;
+    if (!strcmp(shot,"Z1C1CAM9") &&
+        (y>=.86f*height || (x>=width-.27f*height && y>=.24f*height)))
+        return "Z1C1TRIG7A";
+    if (!strcmp(shot,"Z1C2CAM4") && y>=.76f*height && fabsf(x-width*.5f)<.75f*height)
+        return "Z1C2TRIG1A";
+    return NULL;
+}
+
+/* The invisible floor is 80 units across. Project onto its height before
+   considering the lava, statues or invisible edge walls, then widen the
+   click tolerance around the five runs of Z1R3SPECIALFLOOR. Only the
+   destination snaps. A* still checks every step on the actual floor. */
+static inline int faithClick(NavPoint *goal,const float *eye,const float *ray) {
+    const float z=-2094.63f;
+    if (ray[2]>=-.001f || eye[2]<=z) return 0;
+    float t=(z-eye[2])/ray[2];
+    NavPoint p={eye[0]+t*ray[0],eye[1]+t*ray[1],z};
+    if (!navFinite(p)) return 0;
+    if (p.x<580 || p.x>1380) {
+        /* From overhead the invisible boundary can hide a perfectly
+           reachable landing. Leave both doorway approaches to picking. */
+        if (p.x<400 || p.x>1530 || p.y< -980 || p.y>260) return 0;
+        *goal=p;
+        return 1;
+    }
+    static const NavPoint path[]={
+        {555,-530,0},{850,-530,0},{850,-300,0},
+        {1100,-300,0},{1100,60,0},{1405,60,0}
+    };
+    float best=210*210;
+    int found=0;
+    for (unsigned i=1;i<sizeof path/sizeof *path;i++) {
+        NavPoint a=path[i-1],d=minusPoint(path[i],a);
+        float u=navClamp(dotPoint(minusPoint(p,a),d)/dotPoint(d,d),0,1);
+        NavPoint q=offsetPoint(a,d,u);
+        q.z=z;
+        NavPoint delta=minusPoint(p,q);
+        float gap=dotPoint(delta,delta);
+        if (gap<best) {best=gap;*goal=q;found=1;}
+    }
+    return found;
+}
 static EdgeClick corridorClick(const float *view,int x,int y,int width,int height) {
     EdgeClick none={0};
     if (!view || x<0 || y<0 || x>=width || y>=height) return none;

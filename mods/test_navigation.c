@@ -311,6 +311,43 @@ static void screenEdges(void) {
     assert(corridorClick(reverse,620,718,1280,720).axis.x==-1);
     assert(corridorClick(reverse,620,1,1280,720).axis.x==1);
 }
+static void templeExits(void) {
+    /* Slot 22. Leave the life pad toward the camera or by the right wall.
+       Keep the pad, the far wall and right-hand HUD outside the assist. */
+    assert(!strcmp(corridorExit("Z1C1CAM9",640,685,1280,720),"Z1C1TRIG7A"));
+    assert(!strcmp(corridorExit("Z1C1CAM9",3300,750,3440,1440),"Z1C1TRIG7A"));
+    assert(!corridorExit("Z1C1CAM9",640,575,1280,720));
+    assert(!corridorExit("Z1C1CAM9",1220,30,1280,720));
+    assert(!corridorExit("Z1C1CAM8",640,685,1280,720));
+    /* Slot 24. Only the foreground of the downhill shot extends through
+       the cut. Neither clicking back up the slope nor the chase does. */
+    assert(!strcmp(corridorExit("Z1C2CAM4",960,899,1920,1080),"Z1C2TRIG1A"));
+    assert(!corridorExit("Z1C2CAM4",640,475,1280,720));
+    assert(!corridorExit("Z1C2CAM1S",640,685,1280,720));
+    assert(!corridorExit("Z1C2CAM4",640,720,1280,720));
+    assert(!corridorExit(NULL,0,0,1280,720));
+}
+static void faithPath(void) {
+    /* Off-centre clicks on each run of the invisible walkway, from a
+       point 700 units above the floor as in the overhead tracking shot. */
+    NavPoint p;
+    const float eye[]={1000,-300,-1394.63f};
+    const float samples[][4]={
+        {-310,-115,690,-530},{-88,-115,850,-415},{-20,115,980,-300},
+        {15,220,1100,-80},{260,285,1260,60},
+        {424,180,1424,-120},{-520,-300,480,-600}
+    };
+    /* Reach both landings even when an invisible boundary hides them,
+       leaving the actual doors and distant scenery to ordinary picking. */
+    for (unsigned i=0;i<sizeof samples/sizeof *samples;i++) {
+        const float *s=samples[i];
+        assert(faithClick(&p,eye,(float[]){s[0],s[1],-700}));
+        assert(hypotf(p.x-s[2],p.y-s[3])<.01f);
+    }
+    assert(!faithClick(&p,eye,(float[]){-710,-85,-700}));
+    assert(!faithClick(&p,eye,(float[]){-215,560,-700}));
+    assert(!faithClick(&p,eye,(float[]){0,0,1}));
+}
 static void rampFrom(int exits,NavPoint start) {
     nav->start=start;
     routeGrid(nav->start,nav->start);
@@ -404,6 +441,15 @@ int main(void) {
     assert(navSearch(goal)==goal);
     doorway(160,200,2);
     assert(pickPassage(&t) && t.goal.y< -60);
+    /* Slot 25. The camera, but no longer Simon, is behind the lintel.
+       Respect the floor hit down the hall instead of crossing back. */
+    cameraGate.trailing=1;
+    t=(NavTarget){.goal={0,700,0}};
+    assert(!pickPassage(&t) && t.goal.y==700);
+    doorway(-160,200,2);
+    assert(pickPassage(&t) && t.goal.y>60);
+    cameraGate.trailing=0;
+    doorway(160,200,2);
     /* In the chamber the camera stays behind Simon while he crosses.
        Clicking again between the cuts must keep him going forward. */
     cameraGate.valid=1;
@@ -458,6 +504,8 @@ int main(void) {
     curvedRoute();
     largeActor();
     screenEdges();
+    templeExits();
+    faithPath();
     slopes();
     free(nav);
     return 0;

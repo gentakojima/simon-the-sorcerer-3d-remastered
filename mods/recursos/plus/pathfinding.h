@@ -47,6 +47,13 @@ static int usePaths,faceTargets,doorways,longRoutes,smoothRoutes;
    keep using the floor nearest Simon's current height. */
 static int guidingWalkway;
 static int navFloor(float x,float y,float z,float old,float startZ,int guide) {
+    /* The grass mesh runs underneath the high priest's staircase. Its
+       height is closer to Simon's feet at the bottom, but a route across
+       the buried grass runs straight into the solid front of the dais. */
+    if (route.zone==6 && !guide && x>=-2270 && x<=-1210 &&
+        y>=3560 && y<=4110 && z>=-50 && z<=250 &&
+        (!isfinite(old) || (old>=-50 && old<=250)))
+        return !isfinite(old) || z>old;
     if (guide && ((x>-15000 && x<-13500 && y>-2000 && y<100) ||
                   (x>20300 && x<21550 && y>-19100 && y<-17550)))
         return !isfinite(old) || z>old;
@@ -55,7 +62,7 @@ static int navFloor(float x,float y,float z,float old,float startZ,int guide) {
 /* 055. A cut to the reverse camera can be much further from the door
    than its collision mesh. Use the script's trigger pair in world space.
    Never keep pointers to nodes across a load or change of zone. */
-static struct { int valid,eyeValid; NavPoint a,b,eye; } cameraGate;
+static struct { int valid,eyeValid,trailing; NavPoint a,b,eye; } cameraGate;
 /* 046. Pick from the whole camera frustum, then grow just the axes that
    need room. A distant click retains the same clearance and step sizes
    as a local one. Leave a margin for going around the destination. */
@@ -468,6 +475,10 @@ static int pickPassage(NavTarget *target) {
         if (posts<2) continue;
         float side=dotPoint(minusPoint(nav->start,p.middle),p.through);
         int cut=beyondCameraCut(p,z);
+        /* ShoulderCam trails Simon through the arch. A lintel between
+           him and the camera must not pull a distant click back through
+           the opening he just cleared. Fixed reverse shots still can. */
+        if (!cut && cameraGate.trailing && side>42) continue;
         int dir=!cut && side>42?-1:1;
         int entry=cellAt(offsetPoint(p.middle,p.through,-dir*46));
         if (entry<0 || !walkable(entry) || !lineOfSight(k,entry)) continue;

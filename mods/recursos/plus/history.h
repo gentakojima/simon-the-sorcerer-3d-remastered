@@ -59,7 +59,7 @@ static int historyRequest(void) {
     int now=!!(GetAsyncKeyState('H')&0x8000),press=now&&!held;
     held=now;
     int gesture=sprintGesture(&sprint,middleDown(),
-        sprintEnabled && mundo && playableScene() && !choosing && !panel && !apuntando && !skip.fast,
+        (sprintEnabled || CAMPO(BYTE,0x2fc)) && mundo && playableScene() && !choosing && !panel && !apuntando && !skip.fast,
         historyEnabled,ahora);
     sprintClick=gesture>0;
     if (gesture<0) press=1;

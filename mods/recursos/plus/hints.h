@@ -82,10 +82,11 @@ static int buildGuide(int code,int limit,int fairy) {
     int mouse=dispositivo==RATON,keyboard=dispositivo==TECLADO;
     const char *eyeKey=mouseCamera?"Hold left":"Right click";
     Hint viewHelp[]={{"Click","Examine",0},{eyeKey,"Look / crouch",0},{"Wheel","Switch target",0}};
-    Hint crawlHelp[]={{eyeKey,"Stand up",0}};
+    Hint crawlHelp[]={{"Click","Move",0},{"Middle click","Stand up",0},{"Right drag","Camera",0}};
     Hint mouseHelp[6]={{"Click",runOnClick?"Run":"Walk",0},{"Double click",runOnClick?"Walk":"Run",0},
                        {mouseCamera?"Hold left":"Hold or right click","Actions",0}};
     int rows=canOfferActions(objectActions,pointerVerb,focusCount)?3:2;
+    int crawl=mouse && CAMPO(BYTE,0x2fc);
     if (sprintEnabled) mouseHelp[rows++]=(Hint){"Middle click","Sprint",0};
     if (focusCount==2) mouseHelp[rows++]=(Hint){"Wheel","Switch target",0};
     if (mouseViewAvailable) mouseHelp[rows++]=(Hint){"Right drag","Camera",0};
@@ -104,7 +105,11 @@ static int buildGuide(int code,int limit,int fairy) {
         items=itemHelp;count=2+usableItem();
     } else if (compactActions && mouse && hudHover==HUD_EYE) {
         items=focusCount?viewHelp:viewHelp+1;count=focusCount+1;
-        if (CAMPO(BYTE,0x2fc)) {items=crawlHelp;count=1;}
+    }
+    if (crawl && !apuntando) {
+        if (hudHover) {items=crawlHelp+1;count=1+mouseViewAvailable;}
+        else if (pointerVerb) mouseHelp[count++]=crawlHelp[1];
+        else {items=crawlHelp;count=2+mouseViewAvailable;}
     }
     if (mouse && sight.active && !apuntando) {items=look+1;count=1;}
     if (inChakaraMode(juego)) {
@@ -204,14 +209,14 @@ static void blendHint(const HintCache *hint,int left,int top) {
     unlockOverlay(&hintBuffer,&rect);
 }
 static void drawGuide(void) {
-    if (hudHover==HUD_EYE && !focusCount && !compactActions) return;
-    if (compactActions && hudHover==HUD_HAND && CAMPO(BYTE,0x2fc)) return;
+    if (hudHover==HUD_EYE && !focusCount && !compactActions && !CAMPO(BYTE,0x2fc)) return;
     int margin=max(5,alto/80),code=dispositivo+8*apuntando+16*hudHover+128*focusCount+512*runOnClick;
     if (inChakaraMode(juego)) code+=2048;
     if (mouseViewAvailable) code+=16384;
     if (sight.active) code+=262144;
     code+=32768*pointerVerb;
-    if (compactActions && hudHover) code+=4096*usableItem()+8192*!!CAMPO(BYTE,0x2fc);
+    if (compactActions && hudHover) code+=4096*usableItem();
+    if (dispositivo==RATON && CAMPO(BYTE,0x2fc)) code+=8192;
     if (sprintEnabled) code+=1024*(dispositivo==TECLADO?(GetKeyState(VK_CAPITAL)&1):
                                   dispositivo==RATON?(andando && corriendo==2):sprint.pad);
     int fairy=dispositivo!=RATON && canCallFairy();

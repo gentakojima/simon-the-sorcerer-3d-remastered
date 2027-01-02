@@ -194,10 +194,27 @@ static void caminar(int x,int y,int correr) {
     cameraGate.eyeValid=crossThreshold && usePaths && doorways && route.zone==5 &&
         getCutTrigger("Z1R4TRIG3A",&cameraGate.eye);
     EdgeClick edge={0};
-    if (usePaths && longRoutes && route.zone==5 && corridorShot(*(const char**)(cam+8)))
-        edge=corridorClick(c,x,y,ancho,alto);
-    int result=planRoute(p,c,dir,edge);
-    if (!result) {andando=0;return;}
+    const char *shot=*(const char**)(cam+8);
+    cameraGate.trailing=route.zone==5 && shot && !strcmp(shot,"ShoulderCam");
+    int adjusted=0,faith=0;
+    if (usePaths && longRoutes && route.zone==5 && shot) {
+        const char *exitName=corridorExit(shot,x,y,ancho,alto);
+        if (exitName && getCutTrigger(exitName,&route.goal)) {
+            route.goal.x+=170;
+            adjusted=1;
+        } else if (corridorShot(shot)) edge=corridorClick(c,x,y,ancho,alto);
+        else if (p[0]>=280 && p[0]<=1675 && fabsf(p[2]+2094.63f)<32 &&
+                 (!strcmp(shot,"Z1R3CAM1") || !strcmp(shot,"Z1R3CAM2") ||
+                  !strcmp(shot,"GlidingCam")) && guideRegistryHas(CAMPO(BYTE*,0x610),"Z1R3SPECIALFLOOR")) {
+            faith=1;
+            adjusted=faithClick(&route.goal,c,dir);
+        }
+    }
+    int result=adjusted?planRoute(p,NULL,NULL,(EdgeClick){0}):planRoute(p,c,dir,edge);
+    if (!result || (faith && result<0)) {andando=0;return;}
+    /* Jogging and sprinting into the invisible boundary trigger an
+       immediate fall. Walk the crossing, but allow running on dry land. */
+    if (faith && navMin(p[0],route.goal.x)<1380 && navMax(p[0],route.goal.x)>580) correr=0;
     if (result>0) {destinoX=route.way[0].x;destinoY=route.way[0].y;}
     else if (usePaths) {
         if (!nav || !nav->pick.hit[FLOOR_MESH].t) return;
@@ -1050,6 +1067,14 @@ static void manejar(POINT pt,SHORT left,SHORT right,TitleInput title) {
             }
         }
     } else if (mundo) {
+        /* There is no sprint in the crawl view. A middle tap stands up
+           anywhere, including over the HUD. Holding still opens History. */
+        if (sprintClick && !pulsado && !dere && playableScene() && CAMPO(BYTE,0x2fc)) {
+            doble=alPulsar=andando=mantener=eyePress=0;
+            clearObjects();
+            pulsar('Z');
+            return;
+        }
         if (sprintClick && !pulsado && !dere && !hudHover && playableScene()) {
             doble=alPulsar=mantener=0;
             clearObjects();
