@@ -60,7 +60,9 @@ static void chapters(void) {
 static void treasure(void) {
     reset();refresh();
     assert(topic(TASK_FIELD) && topic(TASK_SIGN));
+    assert(strstr(topic(TASK_FIELD)->clue,"waterfall"));
     FLAG(213)=1;refresh();
+    assert(strstr(topic(TASK_DETECTOR)->clue,"peach"));
     expect(TASK_DETECTOR,GUIDE_HOLE,"Chakara");
     expect(TASK_DETECTOR,GUIDE_HOLE,"black box");
     /* The detector can be picked up before taking the warning sign. */
