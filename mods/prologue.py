@@ -347,6 +347,7 @@ def story_files(game, data, config, aspect, sim, pixels, textures):
         if name == "OpeningScene.sim":
             if edit:
                 model = sordid_wake.script(ceremony.pace(model))
+                model = sordid_wake.laughter(model, game, files)
             if config.get("intro_cameras"):
                 clips = camera_tracks.shots(model)
                 if not clips:

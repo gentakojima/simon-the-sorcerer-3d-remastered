@@ -709,6 +709,9 @@ Runt’s pause. The [particle effects](intro_particles.py) still disappear
 behind solid objects. Transparent parts of each sprite leave the flames
 and glass behind them visible.
 
+At the end of the tower scene, Runt laughs once and Sordid joins in.
+The game now plays Sordid’s missing laugh and shows its subtitle.
+
 The [pyramid ceremony](ceremony.py) cuts 732 frames from the original
 30-frame-per-second script. The camera follows Simon into the chamber
 in three shots lasting 14.5 seconds in total. The first priest gets a
