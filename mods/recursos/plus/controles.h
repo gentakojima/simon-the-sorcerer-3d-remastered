@@ -910,13 +910,13 @@ static void manejar(POINT pt,SHORT left,SHORT right,TitleInput title) {
         doble=alPulsar=andando=panel=mantener=seleccion=focusWheel=eyePress=0;
         return;
     }
-    if (mundo && !choosing && inChakaraMode(juego)) {
+    if ((mundo || (galleryAim(juego) && playableScene())) && !choosing && inChakaraMode(juego)) {
         clearObjects();
         /* Don't start a route, examine the old target or reopen Actions
            while aiming. Leave the launch point still until mouse motion. */
         doble=alPulsar=andando=apuntando=panel=mantener=seleccion=focusWheel=0;
         if (dispositivo!=RATON || CAMPO(BYTE,0x6cc)) {aimEdges=0;return;}
-        if (dere && !derAnterior && !enviadas[VK_RETURN]) pulsar(VK_LMENU);
+        if (dere && !derAnterior && !enviadas[VK_RETURN] && !galleryAim(juego)) pulsar(VK_LMENU);
         else if (pulsado && !anterior && !dere && !(GetAsyncKeyState(VK_LMENU)&0x8000))
             pulsar(VK_RETURN);
         else if (!pulsado && !dere) {

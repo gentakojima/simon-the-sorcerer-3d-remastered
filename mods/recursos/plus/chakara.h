@@ -6,6 +6,11 @@ static float handSample,returnOffset[3];
 static int inChakaraMode(BYTE *game) {
     return chakaraEnabled && game && game[0x6cb] && game[0x6e0];
 }
+/* The carnival uses zone zero and locks Simon into the shooting gallery
+   with YoYoLocked. Allow aim input there without enabling world actions. */
+static int galleryAim(BYTE *game) {
+    return game && game[0x95] && game[0x6cb] && game[0x6e0];
+}
 typedef void (__attribute__((thiscall)) *HandUpdate)(BYTE*);
 static void updateHand(BYTE *root) {
     ((HandUpdate)(*(void***)root)[0x38/4])(root);

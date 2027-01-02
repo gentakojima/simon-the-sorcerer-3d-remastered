@@ -99,6 +99,7 @@ NAMES = (
     "Ask the Fairy Godmother about current objectives and puzzles in Chapter Two",
     "Redraw the forest, grass, hedges, fields and riverbanks and align terrain edges",
     "Help the Chakara reach the metal detector from the rim of the hole",
+    "Show a sight that turns gold over active Chakara targets",
 )
 
 

@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 typedef uint8_t BYTE;
 typedef uint16_t WORD;
 typedef uint32_t DWORD;
@@ -12,6 +13,89 @@ static DWORD ahora;
 #define min(a,b) ((a)<(b)?(a):(b))
 #define max(a,b) ((a)>(b)?(a):(b))
 #include "recursos/plus/pathfinding.h"
+#define stricmp strcasecmp
+static BYTE quest[2000];
+static int hintBit(int n) {return quest[n];}
+#include "recursos/plus/chakara_target.h"
+
+/* A moving triangle inside a deliberately oversized world bound. */
+typedef struct {
+    BYTE mesh[0xd0];
+    float world[32];
+    BYTE *node,*entry[2];
+} SightFixture;
+static void sightFixture(SightFixture *f,const char *name,float x,float y) {
+    static float vertices[]={-7,0,-9, 7,0,-9, 0,0,9};
+    static WORD indices[]={0,1,2};
+    memset(f,0,sizeof *f);
+    f->node=f->mesh;
+    f->entry[0]=(BYTE*)&f->node;
+    *(DWORD*)f->mesh=0x5bbbe4;
+    *(const char**)(f->mesh+8)=name;
+    *(float**)(f->mesh+0x10)=f->world;
+    *(WORD*)(f->mesh+0x80)=*(WORD*)(f->mesh+0xb4)=3;
+    *(float**)(f->mesh+0x84)=vertices;
+    *(WORD**)(f->mesh+0xb8)=indices;
+    f->world[2]=f->world[16]=x;
+    f->world[3]=f->world[17]=y;
+    f->world[5]=f->world[9]=f->world[13]=f->world[14]=1;
+    f->world[19]=36;
+}
+static void chakaraSightTests(void) {
+    float eye[]={0,0,0,0,1,0};
+    SightFixture a,b,wall;
+    sightFixture(&a,"PEACH1",0,88);
+    assert(chakaraTarget(eye,300,a.entry,NULL));
+    a.mesh[0x2c]=1;
+    assert(!chakaraTarget(eye,300,a.entry,NULL));
+    a.mesh[0x2c]=0;
+    a.entry[0]=NULL;
+    assert(!chakaraTarget(eye,300,a.entry,NULL));
+    sightFixture(&a,"Z3SHOOTDUCK07",25,360);
+    sightFixture(&b,"Z3SHOOTDUCK02",0,360);
+    a.entry[1]=(BYTE*)b.entry;
+    assert(!chakaraTarget(eye,300,a.entry,NULL));
+    assert(chakaraTarget(eye,400,a.entry,NULL));
+    b.world[2]=b.world[16]=-25;
+    assert(!chakaraTarget(eye,400,a.entry,NULL)); /* gap between two ducks */
+    b.world[2]=b.world[16]=0;
+    BYTE *walls[]={b.mesh,NULL}; /* ducks can also be marked as walls */
+    assert(chakaraTarget(eye,400,a.entry,walls));
+    sightFixture(&wall,"Wave",0,340);
+    walls[0]=wall.mesh;
+    assert(!chakaraTarget(eye,400,a.entry,walls));
+    wall.mesh[0x2c]=1;
+    assert(chakaraTarget(eye,400,a.entry,walls));
+    sightFixture(&a,"Z6_BEE_HIVE",0,320);
+    assert(!chakaraTarget(eye,350,a.entry,NULL));
+    quest[1301]=1;
+    assert(chakaraTarget(eye,350,a.entry,NULL));
+    quest[1302]=1;
+    assert(!chakaraTarget(eye,350,a.entry,NULL));
+    sightFixture(&a,"PSA_HAM_Bip01",0,200);
+    assert(!chakaraTarget(eye,0,a.entry,NULL)); /* default reach 150 */
+    assert(chakaraTarget(eye,300,a.entry,NULL));
+    quest[1360]=1;
+    assert(!chakaraTarget(eye,300,a.entry,NULL));
+    sightFixture(&a,"YoYo_hhboyballbod11",0,90);
+    assert(chakaraTarget(eye,0,a.entry,NULL));
+    quest[778]=1;
+    assert(!chakaraTarget(eye,0,a.entry,NULL));
+    /* A group with a skinned child must follow the animated triangle,
+       even when its bind pose remains under the sight. */
+    sightFixture(&a,"TestGroup",0,200);
+    sightFixture(&b,"Skin",0,200);
+    *(DWORD*)a.mesh=0x5bd13c;
+    *(BYTE***)(a.mesh+0x84)=&b.node;
+    *(unsigned*)(a.mesh+0x8c)=1;
+    *(DWORD*)b.mesh=0x5bd5d4;
+    *(BYTE**)(b.mesh+0xc0)=b.node;
+    float animated[]={-7,200,-9, 7,200,-9, 0,200,9};
+    *(float**)(b.world+27)=animated;
+    assert(chakaraTarget(eye,300,a.entry,NULL));
+    for (int i=0;i<9;i+=3) animated[i]+=25;
+    assert(!chakaraTarget(eye,300,a.entry,NULL));
+}
 
 /* A doorway centred at (0,0). The fixed camera looks along +Y. */
 static void doorway(float y,float height,int posts) {
@@ -299,6 +383,7 @@ static void slopes(void) {
     assert(t.corner && !t.goal.x && t.goal.y==230 && t.goal.z==57.5f);
 }
 int main(void) {
+    chakaraSightTests();
     assert(planRoute(NULL,NULL,NULL,(EdgeClick){0})==-1); /* mod 023 disabled */
     nav=calloc(1,sizeof *nav);
     assert(nav);

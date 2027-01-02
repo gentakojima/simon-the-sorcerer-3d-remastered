@@ -3,7 +3,6 @@
 #include "detector_aim.h"
 
 static int detectorAim;
-static OverlayBuffer detectorBuffer;
 
 static BYTE *detectorCamera(BYTE *game) {
     if (!detectorAim || !game || game!=juego || !game[0x6cb] || !game[0x6e0] ||
@@ -48,32 +47,4 @@ static void __attribute__((thiscall)) updateThrow(BYTE *game) {
     update(game);
     FLAG(501)=DETECTOR_NORMAL;
     memcpy(cam+0xd8,&original,sizeof original);
-}
-
-static void drawDetectorSight(void) {
-    if (!mundo || choosing || menu || !juego || juego[0x6cc] || !playableScene()) return;
-    BYTE *cam=detectorCamera(juego);
-    if (!cam) return;
-    NavPoint direction;
-    int aligned=detectorAligned(cam,&direction);
-    int radius=max(4,(alto+70)/140),pad=radius*2+2;
-    int cx=ancho/2,cy=alto/2;
-    RECT rect={cx-pad,cy-pad,cx+pad+1,cy+pad+1};
-    DDSURFACEDESC2 ds={0};
-    ds.dwSize=sizeof ds;
-    if (!lockOverlay(&detectorBuffer,&rect,&ds)) return;
-    if (ds.ddpfPixelFormat.dwRGBBitCount==32) {
-        for (int y=-pad;y<=pad;y++) {
-            DWORD *row=(DWORD*)((BYTE*)ds.lpSurface+(y+pad)*ds.lPitch);
-            for (int x=-pad;x<=pad;x++) {
-                float edge=fabsf(sqrtf((float)(x*x+y*y))-radius);
-                if (aligned && max(abs(x),abs(y))>=radius)
-                    edge=fminf(edge,(float)min(abs(x),abs(y)));
-                float stroke=radius*.11f;
-                if (edge<=stroke+1.f)
-                    row[x+pad]=edge>stroke?0x201408:aligned?0xffce42:0xfff6dc;
-            }
-        }
-    }
-    unlockOverlay(&detectorBuffer,&rect);
 }

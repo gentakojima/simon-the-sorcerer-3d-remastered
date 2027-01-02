@@ -1,4 +1,4 @@
-"""Isolated round-trip and binary compatibility tests for mods 008–105."""
+"""Isolated round-trip and binary compatibility tests for mods 008–106."""
 from pathlib import Path
 import hashlib
 import json
@@ -807,6 +807,14 @@ class Remastered(unittest.TestCase):
                     plus.travel_input(bad)
         self.assertEqual(on[0x30a00:0x31d60],off[0x30a00:0x31d60])
         self.assertEqual(on[0x2bae1:0x2bc92],off[0x2bae1:0x2bc92])
+
+    def test_chakara_sight_is_visual_only(self):
+        cfg=dict(self.cfg,chakara_sight=True)
+        plus.preparar(self.juego,"1280x720",cfg)
+        exe=(self.juego/"SimonPlus.exe").read_bytes()
+        self.assertIn(b"s3dfx.dll",exe)
+        self.assertEqual(exe[0x68f56:0x68f5b],self.base[0x68f56:0x68f5b])
+        self.assertEqual(exe[0x288c0:0x297b0],self.base[0x288c0:0x297b0])
 
     def test_detector_throw_without_other_mods(self):
         cfg=dict(self.cfg,detector_aim=True)

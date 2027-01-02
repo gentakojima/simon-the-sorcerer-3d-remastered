@@ -94,7 +94,7 @@ The gameplay clips were recorded at 1280 × 720 (16∶9). Each pair starts from 
 - **Faster running** lets Simon cover ground 50% faster with the keyboard, mouse, D-pad or a fully tilted stick. Walking and crawling keep their original speeds.
 - **Sprint** reaches 60% above the original sprint speed. Use Caps Lock on a keyboard, middle-click a destination with the mouse or press the left stick on a controller. Simon slows down as he approaches a mouse destination.
 - **On-screen prompts** follow the device you last used. They disappear during conversations and scripted scenes.
-- **Chakara aiming** keeps Simon's hand and the Chakara in view while you line up a shot.
+- **Chakara aiming** keeps Simon's hand and the Chakara in view. A small ring turns gold and gains four ticks when you aim at a target within reach, from the peach on the tree to the moving ducks at the carnival.
 
 ![Simon holds the Chakara in view, aims, throws it and gets ready for another shot](mods/previews/chakara.gif)
 
@@ -234,7 +234,7 @@ To use the original 3D textures, set **Settings → HD textures** to **Off** and
 
 - Entering **Judas's hut** no longer leaves the sides of the room black or flickering on widescreen displays.
 - At the **waterfall**, higher depth precision reduces flicker where the water meets the rocks.
-- At the **treasure hunter’s pit**, Simon can reach the metal detector with the Chakara from the rim. A small sight turns gold when the throw is lined up.
+- At the **treasure hunter’s pit**, Simon can reach the metal detector with the Chakara from the rim. Aim at the black box just below the hunter’s hand.
 
 | [Tree of Life](mods/previews/tree.jpg) | [Forest signposts](mods/previews/signs.jpg) | [Gnome Firing Contest](mods/previews/contest-es.jpg) |
 | --- | --- | --- |

@@ -13,6 +13,9 @@ typedef struct {
     int visited,triangles,exhausted;
     void (*face)(void*,NavPoint,NavPoint,NavPoint,int);
     void *context;
+    /* A visual query can reject entire subtrees and use animated vertices.
+       Navigation still needs the invisible, rigid collision geometry. */
+    int (*visible)(void*,const BYTE*);
 } SceneGeometry;
 typedef struct {
     NavPoint middle,through;
@@ -205,22 +208,32 @@ static NavPoint worldPosition(const float *m,const float *p) {
 static void geometry(SceneGeometry *scene,BYTE *node,int wall,int depth) {
     if (!node || scene->exhausted) return;
     if (depth>32 || ++scene->visited>30000) {scene->exhausted=1;return;}
+    if (scene->visible && !scene->visible(scene->context,node)) return;
     DWORD type=*(DWORD*)node;
-    if (type==0x5bba70 || type==0x5bd040) {
+    if (type==0x5bba70 || type==0x5bd040 || (scene->visible && type==0x5bd13c)) {
         BYTE **kids=*(BYTE***)(node+0x84);
         unsigned count=*(unsigned*)(node+0x8c);
         if (!kids || count>8192) return;
         for (unsigned i=0;i<count && !scene->exhausted;i++) geometry(scene,kids[i],wall,depth+1);
-    } else if (type==0x5bbbe4) {
+    } else if (type==0x5bbbe4 || (scene->visible && type==0x5bd5d4)) {
         BYTE *world=*(BYTE**)(node+0x10);
+        if (!world) return;
         int nv=*(WORD*)(node+0x80),ni=*(WORD*)(node+0xb4);
-        const float *v=*(float**)(node+0x84);
+        int skin=type==0x5bd5d4 && *(BYTE**)(node+0xc0);
+        const float *v=*(float**)(skin?world+0x6c:node+0x84);
         const WORD *idx=*(WORD**)(node+0xb8);
-        if (!world || !v || !idx || ni%3 || !nv || !ni) return;
+        if (!v || !idx || ni%3 || !nv || !ni) return;
         const float *m=(const float*)(world+8);
         for (int i=0;i<ni;i+=3) {
             if (++scene->triangles>240000) {scene->exhausted=1;return;}
             if (idx[i]>=nv || idx[i+1]>=nv || idx[i+2]>=nv) continue;
+            if (skin) {
+                /* Ni3dsSkin has already transformed these to world space. */
+                NavPoint corners[3];
+                for (int j=0;j<3;j++) memcpy(corners+j,v+idx[i+j]*3,sizeof(NavPoint));
+                scene->face(scene->context,corners[0],corners[1],corners[2],wall);
+                continue;
+            }
             scene->face(scene->context,worldPosition(m,v+idx[i]*3),worldPosition(m,v+idx[i+1]*3),
                         worldPosition(m,v+idx[i+2]*3),wall);
         }

@@ -32,7 +32,8 @@ static int viewMouse(POINT pt) {
     BYTE *cam=CAMPO(BYTE*,0x294);
     int head=cam && cam==CAMPO(BYTE*,0x50c);
     int tab=head && (GetAsyncKeyState(VK_TAB)&0x8000);
-    if (!mundo || choosing || !playableScene() || (!weapon && !apuntando && !tab)) {
+    if ((!mundo && !(weapon && galleryAim(juego))) || choosing || !playableScene() ||
+        (!weapon && !apuntando && !tab)) {
         endSight(!libro && !menu);
         return 0;
     }
@@ -56,7 +57,7 @@ static int viewMouse(POINT pt) {
     int left=pulsado && !anterior,back=dere && !derAnterior;
     if (weapon) {
         apuntando=0;
-        if (back) sight.exitPending=1;
+        if (back && !galleryAim(juego)) sight.exitPending=1;
         if (throwing) return 1;
         if (sight.exitPending && !enviadas[VK_RETURN] && !enviadas[VK_LMENU]) {
             sight.exitPending=0;
