@@ -101,7 +101,7 @@ def banner_lettering(source):
     return bytes(data)
 
 
-def standings(folder, lang, kind):
+def standings(folder, lang, kind, *, spanish_revision=False):
     """Reconstruct five boards. Only the third line changes on registration."""
     if lang not in LANGUAGES or kind != 1:
         raise ValueError("Unexpected contest scoreboard format")
@@ -112,6 +112,11 @@ def standings(folder, lang, kind):
     offset, size = 312 * stride, 112 * stride
     if len(base) != 512 * stride or len(answer) != size or len(names) != 3 * size:
         raise ValueError("Invalid contest scoreboard size")
+    if lang == "es" and spanish_revision:
+        alias = (folder / "acre/Alias.es.rgb").read_bytes()
+        if len(alias) != size:
+            raise ValueError("Invalid contest alias size")
+        names = names[:size] + alias + names[2*size:]
     lines = answer + names
     result = bytearray(base * 5)
     for i in range(4):

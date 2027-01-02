@@ -1074,10 +1074,14 @@ LOCALIZED_TEXTURES = (("Ways","Welcome","Contest","TempleFaith","TempleWisdom","
                       + TRADER_LETTERING + ACRE_LETTERING)
 MURAL_ROWS = {"TempleFaith":640,"TempleWisdom":456,"TempleDeath":240,"Sanctum":646}
 
-def directions(maps, lang):
+def directions(maps, lang, *, spanish_revision=False):
     if lang not in LANGUAGES:
         raise ValueError("Unsupported texture language")
-    return tuple((w,h,sha,src+"."+lang if src in LOCALIZED_TEXTURES else src,a,b,i)
+    def localized(src):
+        if src == "acre/Standings" and lang == "es" and spanish_revision:
+            return "acre/Standings.es.109"
+        return src+"."+lang if src in LOCALIZED_TEXTURES else src
+    return tuple((w,h,sha,localized(src),a,b,i)
                  for w,h,sha,src,a,b,i in maps)
 
 
@@ -1124,6 +1128,8 @@ def texture_bytes(name, kind):
     if wall == "prologue/Recap":
         return prologue.recap_pixels(RECURSOS, lang, kind)
     if wall == "acre/Standings":
+        if lang == "es.109":
+            return standings(RECURSOS, "es", kind, spanish_revision=True)
         return standings(RECURSOS, lang, kind)
     if wall in TRADER_BANDS and lang:
         return trader_pixels(RECURSOS, wall, lang, kind)
@@ -1306,7 +1312,7 @@ def preparar(juego, medida, opciones):
     if opciones.get("contest_poster"):
         lower += directions(CONTEST_POSTER,lang)
     if opciones.get("acre_gap"):
-        lower += directions(ACRE_GAP,lang)
+        lower += directions(ACRE_GAP,lang,spanish_revision=opciones.get("spanish_revision",False))
     upper = ()
     if ravine:
         upper = RAVINE

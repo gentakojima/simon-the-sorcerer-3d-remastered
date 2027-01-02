@@ -151,6 +151,7 @@ int main(int argc, char **argv) {
     save(standings(NULL),"Standings",NULL,0,512,0);
     for (size_t i=0;i<COUNT(entrants);i++)
         save(standings(entrants[i]),"Entrants",NULL,312,112,i!=0);
+    save(standings(spanishAlias),"Alias","es",312,112,0);
     for (size_t i=0;i<COUNT(labels);i++) {
         const char *id=labels[i].id;
         int face=!strcmp(id,"ru")?CYRILLIC:UNCIAL;

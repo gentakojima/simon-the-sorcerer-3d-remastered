@@ -686,6 +686,11 @@ skipped lines. The book (033) and travel maps (078) use the revised item
 descriptions and place names. Audio, dialogue timing, response order, game
 scripts and save files stay intact.
 
+Wordplay follows the whole exchange, from the reply you select to the
+punchline. In the Gnome Firing Contest, the clerk reads Simon’s alias back
+with the first name first. The Spanish announcements and the HD scoreboard
+(096) use the same alias.
+
 To contribute a correction, put the installed Spanish line and your revision
 in a private UTF-8 file, separated by a tab, with one pair per line and no
 header. Run `python3 -B mods/spanish.py --update /path/to/changes.tsv` from

@@ -13,3 +13,5 @@ static const struct {
 };
 
 static const char *entrants[] = {"Simon the Sorcerer", "Pat McGroin", "Jar Jar"};
+/* 109. Simon gives the surname first. The clerk reads it back in this order. */
+static const char spanishAlias[] = "Benito Camela";

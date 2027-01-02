@@ -6,11 +6,30 @@ import subprocess
 import tempfile
 import unittest
 
+import acre_gap
 import plus
 import spanish
 
 
 class Revision(unittest.TestCase):
+    def test_contest_alias_only_changes_the_matching_spanish_registration(self):
+        for language in plus.LANGUAGES:
+            normal = plus.directions(acre_gap.ACRE_GAP, language)
+            revised = plus.directions(acre_gap.ACRE_GAP, language, spanish_revision=True)
+            if language != "es":
+                self.assertEqual(normal, revised)
+                continue
+            changed = [(a, b) for a, b in zip(normal, revised) if a != b]
+            self.assertEqual([a[-1] for a, b in changed], list(range(5)))
+            before, after = (plus.texture_bytes(row[3], 1) for row in changed[0])
+            # Registration number 2 uses texture index 3 after the empty board.
+            start = (3 * 512 + 312) * 1024 * 3
+            end = start + 112 * 1024 * 3
+            self.assertEqual(before[:start], after[:start])
+            self.assertEqual(before[end:], after[end:])
+            self.assertNotEqual(before[start:end], after[start:end])
+            self.assertEqual(after[start:end], (plus.RECURSOS / "acre/Alias.es.rgb").read_bytes())
+
     def test_installed_profiles_enable_the_revision_independently_of_artwork(self):
         default = plus.validar_opciones({"journal": True, "hd_textures": False})
         self.assertTrue(plus.scene_options(default)["spanish_revision"])

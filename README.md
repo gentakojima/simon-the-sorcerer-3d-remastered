@@ -184,7 +184,7 @@ Press **G**, hold **RT** and tap **View** on a controller (**R2 + Create/Share**
 - **Subtitles** use larger text on a full-width translucent background. You can change the size and background or turn subtitles off.
 - **Dialogue choices** use your subtitle size and background settings. Click a reply to select it.
 - **Dialogue history** keeps the last 200 lines from the current session, including lines you skipped. Open History in the book or press H.
-- **Revised Spanish translation** restores missing clues and jokes, makes dialogue sound more natural and uses consistent names in conversations, hints, inventory descriptions and travel maps.
+- **Revised Spanish translation** restores missing clues and adapts English wordplay to Spanish, from the fairground demons’ misunderstandings to the names Simon gives at the Gnome Firing Contest. Conversations, hints, inventory descriptions and travel maps use consistent terminology.
 - **Tap to advance** moves past one line of speech.
 - **Hold to skip** advances to the next choice or playable section once the ring fills.
 
