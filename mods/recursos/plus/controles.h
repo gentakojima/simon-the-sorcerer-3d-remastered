@@ -53,8 +53,8 @@ static void emitir(void) {
     }
 }
 
-static int modelo(DWORD n) {
-    if (perfil>0 && perfil<=GENERICO) return perfil;
+static int modelo(DWORD n,int layout) {
+    if (layout>0 && layout<=GENERICO) return layout;
     typedef DWORD (WINAPI *Fn)(DWORD,DWORD,DWORD,XINPUT_CAPABILITIES_EX*);
     union { FARPROC direccion; Fn consulta; } ex;
     ex.direccion=GetProcAddress(GetModuleHandleA("xinput1_4.dll"),MAKEINTRESOURCEA(108));
@@ -84,7 +84,7 @@ static void detectar(int escapeDown) {
             if (!XInputGetState(i,&estado)) {conectado=i; ultimoPerfil=-1;break;}
     }
     if (conectado>=0) {
-        if (ultimoPerfil!=perfil) {tipo=modelo(conectado);ultimoPerfil=perfil;}
+        if (ultimoPerfil!=perfil) {tipo=modelo(conectado,perfil);ultimoPerfil=perfil;}
         if (XInputGetState(conectado,&estado)) {
             conectado=-1;
             sprint.pad=sprint.armed=0;
@@ -203,6 +203,8 @@ static void caminar(int x,int y,int correr) {
             route.goal.x+=170;
             adjusted=1;
         } else if (corridorShot(shot)) edge=corridorClick(c,x,y,ancho,alto);
+        else if (doorways && crossThreshold && !strcmp(shot,"Z1ALCOVECAM"))
+            adjusted=alcoveClick(&route.goal,c,dir);
         else if (p[0]>=280 && p[0]<=1675 && fabsf(p[2]+2094.63f)<32 &&
                  (!strcmp(shot,"Z1R3CAM1") || !strcmp(shot,"Z1R3CAM2") ||
                   !strcmp(shot,"GlidingCam")) && guideRegistryHas(CAMPO(BYTE*,0x610),"Z1R3SPECIALFLOOR")) {
@@ -530,6 +532,8 @@ static BYTE *messageOwner;
 static void markSkipped(void);
 static void showHistory(void);
 static int historyDown(void);
+#include "hint_state.h"
+#include "control_progress.h"
 #include "hints.h"
 #include "skip.h"
 #include "credits.h"
@@ -1161,7 +1165,6 @@ static int teclaPulsada(int vk, int *previo) {
 #include "travel_map.h"
 #include "booths.h"
 #include "guide_fairy.h"
-#include "hint_state.h"
 #include "fairy_hints.h"
 #include "guide.h"
 

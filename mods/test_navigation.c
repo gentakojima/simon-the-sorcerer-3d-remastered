@@ -326,6 +326,23 @@ static void templeExits(void) {
     assert(!corridorExit("Z1C2CAM1S",640,685,1280,720));
     assert(!corridorExit("Z1C2CAM4",640,720,1280,720));
     assert(!corridorExit(NULL,0,0,1280,720));
+    /* Z1ALCOVECAM after the boulder. The first ray hit the opposite
+       wall across the lava and returned no route. Every part of the
+       opening should land past the cut but short of the lava. */
+    const float eye[]={2263.3f,-381,-1937};
+    NavPoint p;
+    assert(alcoveClick(&p,eye,(float[]){-1.0133f,-.0035f,.1187f}));
+    for (int y=-120;y<=120;y+=40) for (int z=5;z<=305;z+=50) {
+        assert(alcoveClick(&p,eye,(float[]){-588,y+1,z-118}));
+        assert(p.x>1400 && p.x<1600 && fabsf(p.y+380)<20);
+    }
+    /* Keep the foreground floor, lintel and walls selectable. */
+    assert(!alcoveClick(&p,eye,(float[]){-588,0,-140}));
+    assert(!alcoveClick(&p,eye,(float[]){-588,0,210}));
+    assert(!alcoveClick(&p,eye,(float[]){-588,-140,0}));
+    assert(!alcoveClick(&p,eye,(float[]){-588,140,0}));
+    assert(!alcoveClick(&p,eye,(float[]){0,1,0}));
+    assert(!alcoveClick(&p,eye,(float[]){1,0,0}));
 }
 static void faithPath(void) {
     /* Off-centre clicks on each run of the invisible walkway, from a

@@ -27,14 +27,14 @@ static void shape(HDC dc,RECT r,int radius,COLORREF fill,COLORREF edge) {
     SelectObject(dc,ob);SelectObject(dc,op);
     DeleteObject(b);DeleteObject(pen);
 }
-static void faceKey(HDC dc,RECT r,int index) {
+static void faceKey(HDC dc,RECT r,int index,int device) {
     /* The face order is south, west, east, north, following the physical
        buttons used by SimonPadPlus even on Nintendo controllers. */
     const COLORREF xbox[]={RGB(25,150,52),RGB(19,111,205),RGB(210,46,36),RGB(221,161,10)};
     const COLORREF nintendo[]={RGB(195,147,32),RGB(19,141,81),RGB(206,46,37),RGB(37,102,192)};
     const COLORREF ps[]={RGB(111,180,255),RGB(255,155,201),RGB(255,115,112),RGB(90,237,192)};
     int d=r.bottom-r.top,mid=(r.left+r.right)/2,cy=r.top+d/2,sz=d*22/100;
-    if (dispositivo==SONY) {
+    if (device==SONY) {
         shape(dc,r,d,RGB(34,34,48),RGB(164,166,183));
         HPEN pen=CreatePen(PS_SOLID,max(2,d/10),ps[index]);
         HGDIOBJ op=SelectObject(dc,pen),ob=SelectObject(dc,GetStockObject(NULL_BRUSH));
@@ -49,9 +49,9 @@ static void faceKey(HDC dc,RECT r,int index) {
         }
         SelectObject(dc,ob);SelectObject(dc,op);DeleteObject(pen);
     } else {
-        COLORREF face=dispositivo==NINTENDO?nintendo[index]:xbox[index];
+        COLORREF face=device==NINTENDO?nintendo[index]:xbox[index];
         shape(dc,r,d,face,RGB(202,203,202));
-        const char *letters=dispositivo==NINTENDO?"BYAX":"AXBY";
+        const char *letters=device==NINTENDO?"BYAX":"AXBY";
         char letter=letters[index];
         SIZE m;GetTextExtentPoint32A(dc,&letter,1,&m);
         int x=mid-m.cx/2,y=cy-m.cy/2;
@@ -59,18 +59,18 @@ static void faceKey(HDC dc,RECT r,int index) {
         SetTextColor(dc,RGB(255,255,255));TextOutA(dc,x,y,&letter,1);
     }
 }
-static const char *hintKey(const Hint *hint) {
-    if (dispositivo==XBOX) {
+static const char *hintKey(const Hint *hint,int device) {
+    if (device==XBOX) {
         if (hint==padHelp+7) return "RS";
         if (hint==padHelp+9) return "LS";
     }
-    if (dispositivo==SONY) {
+    if (device==SONY) {
         if (hint==padHelp+4) return "L1/R1";
         if (hint==padHelp+5) return "L2";
         if (hint==padHelp+6) return "R2";
         if (hint==padHelp+8) return "Options";
     }
-    if (dispositivo==NINTENDO) {
+    if (device==NINTENDO) {
         if (hint==padHelp+4) return "L/R";
         if (hint==padHelp+5) return "ZL";
         if (hint==padHelp+6) return "ZR";
@@ -78,8 +78,21 @@ static const char *hintKey(const Hint *hint) {
     }
     return hint->key;
 }
-static int buildGuide(int code,int limit,int fairy) {
+static const char *summonBinding(int device) {
+    return device==TECLADO?"G":device==XBOX?"RT+View":device==SONY?"R2+Create":
+           device==NINTENDO?"ZR+−":"RT+Back";
+}
+/* The labels printed on these buttons also occur as translated menu
+   commands. "Options" on a PlayStation pad should still read "Options". */
+static void bindingLabel(WCHAR *out,int n,const char *label,int device) {
+    if (device>=XBOX && device<=GENERICO &&
+        (!strcmp(label,"Options") || !strcmp(label,"Menu") || !strcmp(label,"Back"))) {
+        MultiByteToWideChar(CP_UTF8,0,label,-1,out,n);
+    } else localized(out,n,label);
+}
+static int buildGuide(int code,int limit,int fairy,unsigned learned) {
     int mouse=dispositivo==RATON,keyboard=dispositivo==TECLADO;
+    int sprintHint=sprintEnabled && (learned&CONTROL_SPRINT);
     const char *eyeKey=mouseCamera?"Hold left":"Right click";
     Hint viewHelp[]={{"Click","Examine",0},{eyeKey,"Look / crouch",0},{"Wheel","Switch target",0}};
     Hint crawlHelp[]={{"Click","Move",0},{"Middle click","Stand up",0},{"Right drag","Camera",0}};
@@ -87,7 +100,7 @@ static int buildGuide(int code,int limit,int fairy) {
                        {mouseCamera?"Hold left":"Hold or right click","Actions",0}};
     int rows=canOfferActions(objectActions,pointerVerb,focusCount)?3:2;
     int crawl=mouse && CAMPO(BYTE,0x2fc);
-    if (sprintEnabled) mouseHelp[rows++]=(Hint){"Middle click","Sprint",0};
+    if (sprintHint) mouseHelp[rows++]=(Hint){"Middle click","Sprint",0};
     if (focusCount==2) mouseHelp[rows++]=(Hint){"Wheel","Switch target",0};
     if (mouseViewAvailable) mouseHelp[rows++]=(Hint){"Right drag","Camera",0};
     if (pointerVerb) {
@@ -98,13 +111,17 @@ static int buildGuide(int code,int limit,int fairy) {
     Hint aimMouse[]={{mouseLook?"Mouse":"Edges","Aim",0},{"Click","Throw",0},{"Right click","Back",0}};
     Hint look[]={{"Click","Stop looking",0},{"Mouse","Look",0}};
     const Hint *items=keyboard?keysHelp:mouse?(apuntando?look:mouseHelp):padHelp;
-    int count=keyboard?10+sprintEnabled:mouse?(apuntando?1+mouseLook:rows):9+sprintEnabled;
+    int count=keyboard?10+sprintHint:mouse?(apuntando?1+mouseLook:rows):9+sprintHint;
     if (mouse && hudHover==HUD_HAND) {items=handHelp;count=1;}
     else if (mouse && hudHover) {items=eyeHelp;count=focusCount;}
     if (compactActions && mouse && hudHover==HUD_HAND) {
         items=itemHelp;count=2+usableItem();
     } else if (compactActions && mouse && hudHover==HUD_EYE) {
-        items=focusCount?viewHelp:viewHelp+1;count=focusCount+1;
+        if (learned&(CONTROL_LOOK|CONTROL_CROUCH)) {
+            if (!(learned&CONTROL_CROUCH)) viewHelp[1].action="Look";
+            else if (!(learned&CONTROL_LOOK)) viewHelp[1].action="Crouch";
+            items=focusCount?viewHelp:viewHelp+1;count=focusCount+1;
+        }
     }
     if (crawl && !apuntando) {
         if (hudHover) {items=crawlHelp+1;count=1+mouseViewAvailable;}
@@ -117,11 +134,17 @@ static int buildGuide(int code,int limit,int fairy) {
         count=items==aimPad?2:3;
     }
     int h=max(22,alto*38/1000),d=h*78/100,space=max(3,h/5);
-    Hint summon={keyboard?"G":dispositivo==XBOX?"RT+View":dispositivo==SONY?"R2+Create":
-                 dispositivo==NINTENDO?"ZR+−":"RT+Back","Fairy",0};
+    Hint summon={summonBinding(dispositivo),"Fairy",0};
     enum { MAX_HINTS=sizeof keysHelp/sizeof *keysHelp+1 };
     const Hint *tips[MAX_HINTS];
-    for (int i=0;i<count;i++) tips[i]=items+i;
+    int visible=0;
+    for (int i=0;i<count;i++) {
+        const Hint *tip=items+i;
+        if ((tip==keysHelp+5 || tip==padHelp+5) && !(learned&CONTROL_LOOK)) continue;
+        if ((tip==keysHelp+7 || tip==padHelp+7) && !(learned&CONTROL_CROUCH)) continue;
+        tips[visible++]=tip;
+    }
+    count=visible;
     if (fairy && (items==padHelp || items==keysHelp)) tips[count++]=&summon;
     int w=0,keyWidth[MAX_HINTS],wordWidth[MAX_HINTS];
     HDC dc=CreateCompatibleDC(NULL);
@@ -130,7 +153,7 @@ static int buildGuide(int code,int limit,int fairy) {
     HGDIOBJ oldFont=NULL;
     WCHAR keys[MAX_HINTS][64],words[MAX_HINTS][64];
     for (int i=0;i<count;i++) {
-        localized(keys[i],64,hintKey(tips[i]));
+        bindingLabel(keys[i],64,hintKey(tips[i],dispositivo),dispositivo);
         localized(words[i],64,tips[i]->action);
     }
     int fs=h*54/100;
@@ -168,7 +191,7 @@ static int buildGuide(int code,int limit,int fairy) {
         for (int i=0,x=space;i<count;i++) {
             int k=keyWidth[i],y=(h-d)/2;
             RECT r={x,y,x+k,y+d};
-            if (tips[i]->face) faceKey(dc,r,tips[i]->face-1);
+            if (tips[i]->face) faceKey(dc,r,tips[i]->face-1,dispositivo);
             else {
                 int running=(tips[i]==padHelp+9 && sprint.pad) ||
                     (tips[i]==mouseHelp+3 && sprintEnabled && andando && corriendo==2) ||
@@ -209,7 +232,9 @@ static void blendHint(const HintCache *hint,int left,int top) {
     unlockOverlay(&hintBuffer,&rect);
 }
 static void drawGuide(void) {
-    if (hudHover==HUD_EYE && !focusCount && !compactActions && !CAMPO(BYTE,0x2fc)) return;
+    unsigned learned=tutorialControls();
+    if (hudHover==HUD_EYE && !focusCount && !CAMPO(BYTE,0x2fc) &&
+        (!compactActions || !(learned&(CONTROL_LOOK|CONTROL_CROUCH)))) return;
     int margin=max(5,alto/80),code=dispositivo+8*apuntando+16*hudHover+128*focusCount+512*runOnClick;
     if (inChakaraMode(juego)) code+=2048;
     if (mouseViewAvailable) code+=16384;
@@ -221,6 +246,7 @@ static void drawGuide(void) {
                                   dispositivo==RATON?(andando && corriendo==2):sprint.pad);
     int fairy=dispositivo!=RATON && canCallFairy();
     if (fairy) code|=524288;
-    if ((!guide.pixels || code!=guide.code) && !buildGuide(code,ancho-2*margin,fairy)) return;
+    code|=(int)(learned<<21);
+    if ((!guide.pixels || code!=guide.code) && !buildGuide(code,ancho-2*margin,fairy,learned)) return;
     blendHint(&guide,ancho-margin-guide.w,alto-margin-guide.h);
 }

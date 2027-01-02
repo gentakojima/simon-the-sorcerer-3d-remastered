@@ -13,11 +13,16 @@ static void switchJournal(int page) {
     if (!journalTabAllowed(page)) return;
     jb.drag=(ItemDrag){0};
     jb.previewPending=jb.result=jb.products.count=0;
-    jb.page=page;jb.modal=jb.clicked=jb.notice=jb.hover=0;
+    jb.page=page;jb.modal=jb.clicked=jb.notice=jb.hover=jb.guideTab=0;
     journalFocus();jb.dirty=1;
 }
 static void turnJournal(int delta) {
     if (jb.modal) return;
+    if (jb.guideTab) {
+        jb.guidePage=limitar(jb.guidePage+delta,0,guideSpreads()-1);
+        jb.dirty=1;
+        return;
+    }
     if (jb.page==HISTORY) jb.historyPage=limitar(jb.historyPage+delta,0,max(0,(jb.pagination.columns-1)/2));
     else if (jb.page==DISK) {
         jb.slot=limitar(jb.slot/6+delta,0,6)*6+jb.slot%6;jb.notice=0;
@@ -36,6 +41,9 @@ static int journalAction(int action,int click) {
     if (!action) return KEEP_READING;
     if (action==INVENTORY || action==DISK || action==SETTINGS || action==HISTORY) {
         switchJournal(action);return KEEP_READING;
+    }
+    if (jb.guideTab && action>=JMOUSE && action<=JPAD) {
+        selectGuideTab(action);return KEEP_READING;
     }
     if (jb.modal && (action==JNO || action==JCANCEL)) {
         jb.modal=0;journalFocus();return KEEP_READING;
@@ -62,8 +70,10 @@ static int journalAction(int action,int click) {
     int twice=click && jb.clicked==action && GetTickCount()-jb.lastClick<GetDoubleClickTime();
     jb.lastClick=GetTickCount();jb.clicked=click?action:0;
     if (action==JPREV || action==JNEXT) {turnJournal(action==JPREV?-1:1);return KEEP_READING;}
-    if (jb.page==SETTINGS && action>=JOPTION && action<JOPTION+optionCount()) {
-        jb.option=action-JOPTION;adjustSetting(jb.option,1);journalFocus();
+    if (jb.page==SETTINGS && action>=JOPTION && action<=JOPTION+optionCount()) {
+        jb.option=action-JOPTION;
+        if (jb.option==guidePosition()) openControlGuide(click);
+        else {adjustSetting(jb.option,1);journalFocus();}
     } else if (jb.page==INVENTORY && jb.items) {
         jb.previewPending=jb.result=jb.products.count=0;
         if (action>=JITEM && action<JITEM+9) {
@@ -114,7 +124,11 @@ static void journalDirection(int dx,int dy) {
             jb.notice=0;journalFocus();
         }
     } else if (jb.page==SETTINGS) {
-        jb.option=(jb.option+dy+optionCount())%optionCount();
+        int rows=optionCount()+1;
+        jb.option=(jb.option+dy+rows)%rows;
+        if (dx && jb.option==guidePosition()) {
+            openControlGuide(0);return;
+        }
         if (dx) adjustSetting(jb.option,dx);
         journalFocus();
     }
@@ -141,7 +155,7 @@ static void moveJournalMouse(int force) {
            to the link. Clicks and drops always use the live hit test. */
         jb.previewPending=next>=JITEM && next<JITEM+9 && !jb.drag.source;
         jb.hoverTime=GetTickCount();
-        if (next>=JOPTION && next<JOPTION+optionCount()) jb.option=next-JOPTION;
+        if (next>=JOPTION && next<=JOPTION+optionCount()) jb.option=next-JOPTION;
     }
 }
 static int itemUnderPointer(void) {

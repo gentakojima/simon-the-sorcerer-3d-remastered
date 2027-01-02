@@ -21,6 +21,21 @@ static inline const char *corridorExit(const char *shot,int x,int y,int width,in
     return NULL;
 }
 
+/* After the boulder, Z1ALCOVECAM can see the opposite door across
+   the lava. Intersect the actual 250 x 310 opening in the near wall
+   first. Its position on screen changes as the camera tracks Simon.
+   Aim beyond Z1R3TRIG2A, on solid ground before the invisible path. */
+static inline int alcoveClick(NavPoint *goal,const float *eye,const float *ray) {
+    const NavPoint sill={1675.3f,-380,-2055};
+    if (ray[0]>=-.001f || eye[0]<=sill.x) return 0;
+    float t=(sill.x-eye[0])/ray[0];
+    float y=eye[1]+t*ray[1]-sill.y,z=eye[2]+t*ray[2]-sill.z;
+    if (!(fabsf(y)<=125 && z>=0 && z<=310)) return 0;
+    *goal=sill;
+    goal->x-=170;
+    return 1;
+}
+
 /* The invisible floor is 80 units across. Project onto its height before
    considering the lava, statues or invisible edge walls, then widen the
    click tolerance around the five runs of Z1R3SPECIALFLOOR. Only the

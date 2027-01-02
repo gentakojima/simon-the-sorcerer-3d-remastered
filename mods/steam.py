@@ -206,8 +206,8 @@ def build(source, info, folder):
     previous = max(profiles,key=lambda p:p.stat().st_mtime_ns).parent if profiles else plus.JUEGO
     if not gog and (previous/plus.ARCHIVO).is_file():
         old = plus.leer(previous)
-        for key in ("resolucion","completa","guia","partidas","raton","subtitulos","perfil",
-                    "mando","fps","fps_limit","subtitle_size","subtitle_background","run_on_click","camera_controls",
+        for key in ("resolucion","completa","guia","partidas","subtitulos","perfil",
+                    "fps","fps_limit","subtitle_size","subtitle_background","run_on_click","camera_controls",
                     "hd_textures"):
             cfg[key]=old[key]
     plus.opciones(game,cfg)

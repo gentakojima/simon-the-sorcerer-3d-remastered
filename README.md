@@ -88,12 +88,13 @@ The gameplay clips were recorded at 1280 × 720 (16∶9). Each pair starts from 
 
 ### Movement and controls
 
+- **Automatic input switching** lets you move between mouse, keyboard and controller during play. Pick up a controller or move the mouse to use it.
 - **Camera-relative movement** makes Simon follow the direction you press on screen. Hold a direction through a fixed camera cut to keep moving along the same path. Release it or change direction to use the new view.
 - **Tank controls** apply automatically while Simon is crouching. Left and right turn him in place. Up and down move him forward and backward. Choose **Options → Movement → Tank** to use them while standing too.
 - **Wall sliding** guides Simon along walls and railings when you approach at an angle with the keyboard or a controller.
 - **Faster running** lets Simon cover ground 50% faster with the keyboard, mouse, D-pad or a fully tilted stick. Walking and crawling keep their original speeds.
 - **Sprint** reaches 60% above the original sprint speed. Use Caps Lock on a keyboard, middle-click a destination with the mouse or press the left stick on a controller. Simon slows down as he approaches a mouse destination.
-- **On-screen prompts** follow the device you last used. They disappear during conversations and scripted scenes.
+- **On-screen prompts** follow the device you last used. New movement shortcuts appear as Simon learns them. The prompts disappear during conversations and scripted scenes.
 - **Chakara aiming** keeps Simon's hand and the Chakara in view. The sight turns gold and gains four ticks when you aim at a target within reach.
 
 ![The white sight turns gold over a peach. Simon throws the Chakara and the peach falls from the tree.](mods/previews/chakara.gif)
@@ -167,6 +168,7 @@ Press **G**, hold **RT** and tap **View** on a controller (**R2 + Create/Share**
 - **Faster menu fades** shorten the wait when you open the title menu or select an entry.
 - **The title menu** stays open until you choose an entry or dismiss it. Settings opens the book's Options tab.
 - **A redesigned book** brings Inventory, Saves, History and Options together in four tabs.
+- **The in-game control guide** explains each action on separate Mouse, Keyboard and Controller tabs. Open **Options → Control guide** to review what Simon has learned in the current save. The instructions reflect your movement settings and button layout.
 - **[Redrawn inventory icons](mods/recursos/plus/Art.md#inventory-icons)** make it easier to tell similar items apart. You can see which cans are open and which jars hold each species of butterfly, both in the book and in Simon’s hand.
 - **New items** fly from Simon to the inventory frame, which lights up as they arrive. If you collect several items at once, their icons appear one after another.
 - **Drag and drop** one inventory item onto another to combine them. If Simon is already holding the first item, right-click the second.
@@ -176,7 +178,9 @@ Press **G**, hold **RT** and tap **View** on a controller (**R2 + Create/Share**
 - **On launch** lets you start at the main menu or go straight to Saves when you have a saved game.
 - **Quit** in the book closes the game after confirmation.
 
-![The English options book with the HD textures switch](mods/previews/book.jpg)
+| [Book options](mods/previews/book.jpg) | [Control guide](mods/previews/control-guide.jpg) |
+| --- | --- |
+| ![The control guide at the top of Controls & game](mods/previews/book.jpg) | ![The Controller tab explains movement and shows the buttons for interacting, examining and using an item](mods/previews/control-guide.jpg) |
 
 ### Dialogue and cutscenes
 
@@ -234,6 +238,7 @@ To use the original 3D textures, inventory icons and world icons, set **Settings
 - At the **Life Pad**, click near the bottom or right edge of the view to head back into the corridor.
 - On the **temple ramps**, click the floor near the bottom of the screen to keep walking towards the camera, uphill or downhill. At the blind bend, Simon follows the corridor around the corner so you can see where to go next.
 - In the **boulder chase**, the boulder rolls **20% more slowly**, giving you more time to escape.
+- After the chase, **click anywhere through the open doorway** to enter the Chamber of Faith. Simon stops on the landing before the lava, even if you click on the far wall.
 - In the **eye room**, mouse clicks and camera-relative movement follow the view when Simon stands up behind a pillar, respawns or loads a save.
 - **A visual cue for the eye puzzle** lets you play without sound. The room brightens as the eye opens and dims as it closes. Watch the floor when a pillar blocks your view.
 
@@ -267,6 +272,8 @@ These chapters currently benefit from the [general improvements](#general-improv
 No fix for the game's final puzzle has been implemented yet.
 
 ## Controls
+
+Press **F2** and **Enter** to open the control guide during play. Switch devices with Left and Right and turn pages with Up and Down or the mouse wheel. **Back** returns to Options.
 
 | Action | Keyboard | Mouse or controller |
 | --- | --- | --- |

@@ -1,21 +1,22 @@
 /* Append fields to keep older settings files readable. */
 enum { FPS_COUNTER=17, FPS_LIMIT=18, RUN_ON_CLICK=19, CAMERA_CONTROLS=20, HD_TEXTURES=21, NOPC=22 };
-static int optionRows(int side) {return side?8:7+!!frameLimiter;}
+static int optionRows(int side) {return side?6:7+!!frameLimiter;}
 static int optionCount(void) {return optionRows(1)+optionRows(0);}
 static char valores[NOPC+1], originales[NOPC+1];
 static int tocado[NOPC], listoLibro;
 static const char *nombres[NOPC]={
     "Resolution", "Full screen", "Subtitles", "Control hints",
-    "Mouse", "Controller", "Button layout", "On launch", NULL, "Loading audio",
+    NULL, NULL, "Button layout", "On launch", NULL, "Loading audio",
     NULL, NULL, NULL, NULL, "Text size", "Text background", NULL, "Show FPS", "FPS limit",
     "Run on single click", "Movement", "HD textures"
 };
 static int optionKey(int pos) {
-    static const int order[]={0,1,2,14,15,FPS_COUNTER,FPS_LIMIT,HD_TEXTURES, 3,CAMERA_CONTROLS,4,RUN_ON_CLICK,5,6,7,9};
+    static const int order[]={0,1,2,14,15,FPS_COUNTER,FPS_LIMIT,HD_TEXTURES,
+                              3,CAMERA_CONTROLS,RUN_ON_CLICK,6,7,9};
     return order[pos+(!frameLimiter && pos>=6)];
 }
 static void optionName(int k,char *text,size_t n) {
-    int restart=k==0 || k==1 || k==4 || k==5 || k==7 || k==9 || k==HD_TEXTURES;
+    int restart=k==0 || k==1 || k==7 || k==9 || k==HD_TEXTURES;
     snprintf(text,n,"%s%s",translated(nombres[k]),restart?" *":"");
 }
 static const char *res[]={"1280 × 720","1366 × 768","1600 × 900","1920 × 1080",
@@ -212,7 +213,7 @@ static void verLibro(void) {
         if (disparo&1) {sel=(sel+optionCount())%(optionCount()+1);sucio=1;}
         if (disparo&2) {sel=(sel+1)%(optionCount()+1);sucio=1;}
         if (disparo&2048) {
-            sel=sel>=optionRows(0)?min(sel-optionRows(0),optionRows(0)-1):optionRows(0)+sel;
+            sel=sel>=optionRows(0)?min(sel-optionRows(0),optionRows(0)-1):optionRows(0)+min(sel,optionRows(1)-1);
             sucio=1;
         }
         int elegir=(disparo&(16|4096)) || ((disparo&32) && hit>=0);

@@ -1555,12 +1555,12 @@ CLAVES = {8: "hd", 9: "completa", 10: "guia", 11: "salir", 12: "partidas",
           109: "spanish_revision", 110: "intro_edit", 111: "fairy_hd", 112: "world_icons",
           113: "pickup_flight", 114: "temple_timing", 115: "throne"}
 INICIAL = {**dict.fromkeys(CLAVES.values(), False), "resolucion": "1280x720",
-           "perfil": "auto", "silencio": False, "mando": True, "fps": False, "fps_limit": 60,
+           "perfil": "auto", "silencio": False, "fps": False, "fps_limit": 60,
            "subtitle_size": "large", "subtitle_background": "dark", "hd_textures": True}
 
 
 def validar_opciones(datos):
-    if not isinstance(datos, dict) or set(datos) - set(INICIAL):
+    if not isinstance(datos, dict) or set(datos) - set(INICIAL) - {"mando"}:
         raise ValueError(f"Preserved unrecognized file {ARCHIVO}")
     conf = {**INICIAL, **datos}
     # Upgrade installed editions without enabling new mods on a bare installation.
@@ -1568,8 +1568,13 @@ def validar_opciones(datos):
         for number,key in CLAVES.items():
             if number >= 36 and key not in datos and not (key=="short_loading" and conf["silencio"]):
                 conf[key] = True
-    if any(type(conf[k]) is not type(v) for k, v in INICIAL.items()):
+    legacy_pad = conf.pop("mando", True)
+    if type(legacy_pad) is not bool or any(type(conf[k]) is not type(v) for k, v in INICIAL.items()):
         raise ValueError("Invalid settings format")
+    # Older books saved a gamepad preference and used mod 014 as the mouse
+    # switch. Retire both preferences, keeping 014 reversible for mod builds.
+    if conf["journal"] and ("mando" in datos or "raton" not in datos):
+        conf["raton"] = True
     validar(conf["resolucion"])
     if conf["perfil"] not in PERFILES:
         raise ValueError("Unknown controller layout")
@@ -1640,9 +1645,9 @@ def cli(numero):
 
 
 
-# Mismo orden que las dos páginas de libro.h. La DLL escribe exclusivamente
-# los cambios realizados. Python aplica los ajustes de instalación al salir.
-PAGINAS = ("resolucion", "completa", "subtitulos", "guia", "raton", "mando", "perfil",
+# Keep libro.h's field order, including reserved offsets 4 and 5 for the
+# former mouse and gamepad switches. The DLL writes only changed fields.
+PAGINAS = ("resolucion", "completa", "subtitulos", "guia", None, None, "perfil",
            "partidas", "intro", "carga", "rapido", "visible", "esc", "salir",
            "subtitle_size", "subtitle_background", "creditos", "fps", "fps_limit", "run_on_click",
            "camera_controls", "hd_textures")
@@ -1661,7 +1666,9 @@ def codificar_libro(juego, cfg):
     datos = {**cfg, "intro": escena, "carga": carga}
     resultado = []
     for k in PAGINAS:
-        if k in LISTAS:
+        if k is None:
+            resultado.append(1)
+        elif k in LISTAS:
             resultado.append(LISTAS[k].index(datos[k]) if datos[k] in LISTAS[k] else 0)
         else:
             resultado.append(int(datos[k]))
@@ -1683,7 +1690,7 @@ def importar_libro(juego):
     cfg, escena, carga = detectar(juego)
     extras = {"intro": escena, "carga": carga}
     for k, v in zip(PAGINAS, texto):
-        if v == "-":
+        if v == "-" or k is None:
             continue
         valores = LISTAS.get(k, (False, True))
         index = int(v,16)
@@ -1800,8 +1807,6 @@ def lanzar(juego, original, prueba=False):
                                             "skip", "context", "pathfinding", "shortcuts", "compact_hints", "loading_art", "credit_authors", "history", "fast_turn", "journal", "minimum_load", "face_targets", "doorways", "hud_hd", "frame_limiter", "fps"))
     if cfg["load_silence"] and cfg["silencio"]:
         cfg["adaptador"] = True
-    if not cfg["mando"]:
-        os.environ["SIMON_MANDO"] = "0"
     os.environ.setdefault("SIMON_FPS",str(int(cfg["fps"] and "DXVK_HUD" not in os.environ)))
     os.environ["SIMON_FPS_INDEX"] = str(FPS_LIMITS.index(cfg["fps_limit"]))
     active = scene_options(cfg)

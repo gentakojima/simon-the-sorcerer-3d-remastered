@@ -156,6 +156,55 @@ class InstallationTests(unittest.TestCase):
             self.assertEqual(os.environ["SIMON_INVENTORY_HD"],"1")
             self.assertEqual(os.environ["SIMON_WORLD_ICONS"],"1")
 
+    def test_retired_input_switches_cannot_disable_devices_on_upgrade(self):
+        game=self.base/"Game"
+        game.mkdir(parents=True)
+        settings=game/plus.ARCHIVO
+        pending=game/plus.PENDIENTES
+        settings.write_text(json.dumps(dict(journal=True,raton=False,mando=False,perfil="xbox")))
+        with patch.object(plus,"WINDOWS",True), \
+                patch.object(configurar,"detectar",side_effect=lambda p:(plus.leer(p),"original","corto")), \
+                patch.object(plus,"preparar",return_value=["SimonPadPlus.exe","SimonPlus.exe"]) as prep, \
+                patch("subprocess.call",return_value=0):
+            plus.lanzar(game,"800x600")
+            self.assertTrue(prep.call_args.args[2]["raton"])
+            self.assertNotEqual(os.environ.get("SIMON_MANDO"),"0")
+            self.assertEqual(os.environ["SIMON_PAD"],"1")
+            self.assertEqual(os.environ["SIMON_RATON"],"1")
+            self.assertEqual(os.environ["SIMON_PAGINAS"][4:7],"111")
+            # A pending old book must still update the adjacent layout field.
+            pending.write_text("----002-------")
+            plus.importar_libro(game)
+            self.assertFalse(pending.exists())
+            saved=json.loads(settings.read_text())
+            self.assertTrue(saved["raton"])
+            self.assertNotIn("mando",saved)
+            self.assertEqual(saved["perfil"],"playstation")
+
+    def test_mouse_mod_remains_independent_of_the_retired_gamepad_setting(self):
+        self.assertTrue(plus.validar_opciones({"journal":True})["raton"])
+        self.assertFalse(plus.validar_opciones({"mando":False,"raton":False})["raton"])
+        with self.assertRaises(ValueError):
+            plus.validar_opciones({"mando":"no"})
+
+    def test_new_steam_language_inherits_layout_but_not_disabled_devices(self):
+        previous=self.base/"versions/es/Game"
+        previous.mkdir(parents=True)
+        (previous/steam.MARKER).write_text("{}")
+        (previous/plus.ARCHIVO).write_text('{"raton":false,"mando":false,"perfil":"playstation"}')
+        (self.source/"settings.txt").write_bytes(b"fixture")
+        info=dict(app=steam.APP,language="en",data=steam.GOG_DATA)
+        folder=steam.game_for(info).parent
+        folder.mkdir()
+        with patch.object(steam,"WINDOWS",True), patch.object(plus,"HUELLAS",plus.HUELLAS*3), \
+                patch.object(configurar,"mod",return_value={"ejecutar":lambda *_:None}), \
+                patch.object(plus,"preparar") as prepare:
+            steam.build(self.source,info,folder)
+        cfg=prepare.call_args.args[2]
+        self.assertTrue(cfg["raton"])
+        self.assertNotIn("mando",cfg)
+        self.assertEqual(cfg["perfil"],"playstation")
+
     def test_portable_gog_uses_its_own_wine_prefix_and_renderer(self):
         game=self.base/"Game"
         game.mkdir(parents=True)

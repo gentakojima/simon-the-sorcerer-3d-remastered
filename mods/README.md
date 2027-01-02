@@ -194,6 +194,19 @@ especially near obstacles, doorways and changes of camera.
 Click, press Enter or use the bottom face button to reveal the main menu.
 Press Esc or Start / Options to hide it. Select **Settings** to open the book.
 
+Mouse, keyboard and controller input are available together. To review the
+controls, open **Options → Control guide** at the top of **Controls & game**.
+During play you can also press **F2**, then **Enter**. Choose Mouse, Keyboard
+or Controller to compare bindings on the same page. Use Left and Right to
+change tabs, Up and Down or the wheel to turn pages, and Back or Esc to
+return to Options.
+
+The title screen shows the basic controls. During play the guide checks
+the current save each time it opens. Sprint, Look and Crouch appear after
+their lessons. The Fairy Godmother shortcut appears from Chapter Two.
+The Chakara and metal detector instructions appear while Simon carries
+the corresponding item, including when it is in his hand.
+
 | During play | Keyboard | Mouse | Controller |
 | --- | --- | --- | --- |
 | Move | Arrows | Click to run, double-click to walk by default | Left stick or D-pad |
@@ -357,6 +370,9 @@ two posts and enough connected floor on both sides, then aims past the
 opening. A visible object takes priority. A closed door still needs its
 normal interaction. In the starting chamber, 055 uses the camera triggers
 on both sides of the open doorway to carry Simon clear of the threshold.
+After the boulder chase, clicks through the open doorway take Simon onto
+the landing in the Chamber of Faith. The far side of the lava becomes a
+separate destination once the camera changes.
 
 In the first temple corridor, 046 extends floor clicks near the edge of
 the screen. The closer you click to the edge, the farther Simon tries
@@ -502,7 +518,7 @@ during dialogue or on the title screen.
 | When changes from the book take effect | Settings |
 | --- | --- |
 | During this session | Subtitles, text size, text background, Show FPS, FPS limit, control hints, button layout, Movement and Run on single click |
-| On the next launch (`*`) | Resolution, full screen, HD textures, mouse, controller, on launch and loading audio |
+| On the next launch (`*`) | Resolution, full screen, HD textures, on launch and loading audio |
 
 **HD textures** controls the 3D surface replacements in 047, 049, 050,
 054, 057, 063–068, 071–076, 086, 088, 089, 094–099, 101, 104, 111 and 115, plus
@@ -584,12 +600,12 @@ Use the in-game book for preferences on both platforms.
 | 025 | Lets you tap to advance a line or hold to skip a scene. |
 | 026 | Connects the inventory, save and settings pages. |
 | 027 | Maps Esc to Saves and Space to Inventory. |
-| 028 | Shows compact bottom-right hints with device-specific button colors. |
+| 028 | Shows compact bottom-right hints with device-specific button colors. Movement hints follow the tutorial. |
 | 029 | Adds the Remastered logo to the high-resolution loading artwork. |
 | 030 | Adds the Remastered credits in the installed game language. |
 | 031 | Records up to 200 recent dialogue lines in memory, including skips. |
 | 032 | Turns Simon faster only during mouse navigation. |
-| 033 | Replaces the original book with the four-tab journal. Includes 026 and 027 at runtime. |
+| 033 | Replaces the original book with the four-tab journal and a [control guide](previews/control-guide.jpg) that follows the current save. Includes 026 and 027 at runtime. |
 | 034 | Keeps each loading screen visible for at least 500 ms after its first successful frame. |
 | 035 | Uses the object, wall or floor under a click and turns toward the target. Requires 014 and 023. |
 | 036 | Adds a live frame rate limit and reduces the cost of blending interface elements. |
@@ -611,7 +627,7 @@ Use the in-game book for preferences on both platforms.
 | 052 | Uses a high-resolution hat cursor anchored at its tip. |
 | 053 | Keeps the title flyby synchronized when you return from the book. |
 | 054 | Replaces six textures on the walls, mural and doorway of the first room. |
-| 055 | Extends routes through the opening room's door past the camera change. |
+| 055 | Extends routes past the camera change in the opening room and through the doorway after the boulder chase. |
 | 056 | Enables camera-relative movement in third person with a keyboard or controller. Crouching always uses tank controls. |
 | 057 | Matches the [pyramid steps](previews/pyramid.jpg) in the title flyby to the six flights at the Temple Grounds. |
 | 058 | Loads the localized panoramic Chapter One page with a working glass indicator. |

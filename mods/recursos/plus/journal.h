@@ -2,6 +2,7 @@
    Its existing serializers, held-item code and combination scripts remain
    authoritative. Changing a tab never invokes a native page turn. */
 #include "journal_draw.h"
+#include "journal_controls.h"
 #include "journal_pages.h"
 #include "journal_items.h"
 #include "journal_saves.h"
@@ -36,7 +37,8 @@ static int paintJournal(void) {
     SetBkMode(dc,TRANSPARENT);
     jb.count=0;
     journalIndex(dc);
-    if (jb.page==SETTINGS) journalSettings(dc);
+    if (jb.guideTab) journalControls(dc);
+    else if (jb.page==SETTINGS) journalSettings(dc);
     else if (jb.page==HISTORY) journalHistory(dc);
     else if (jb.page==INVENTORY) journalItems(dc);
     else journalSaves(dc);
@@ -74,6 +76,17 @@ static int journalKeys(void) {
 static int journalKeyCommand(int p) {
     int naming=jb.modal==NAMING;
     int shift=!!(GetAsyncKeyState(VK_SHIFT)&0x8000);
+    if (p && jb.guideTab) {
+        if (p&32) return journalAction(hitJournal(),1);
+        jb.mouse=0;jb.dirty=1;
+        if (p&(64|128|256|1024|131072|262144)) switchJournal(SETTINGS);
+        else if (p&(4|8|2048|65536)) {
+            int previous=(p&4) || (shift && (p&(2048|65536)));
+            selectGuideTab(JMOUSE+(jb.guideTab-JMOUSE+(previous?2:1))%3);
+        } else if (p&(1|2|16|4096|16384|32768))
+            turnJournal(p&(1|16384)?-1:1);
+        return KEEP_READING;
+    }
     if (p&(64|1024|131072)) {
         if (jb.modal) return journalAction(JCANCEL,0);
         if ((p&131072) && jb.page==INVENTORY && jb.items && jb.object[jb.item]!=jb.hand)
@@ -196,6 +209,7 @@ static void openJournal(int page,int backend) {
     benchmarkPaused=1;
     if (!prepareJournal()) return;
     memset(&jb,0,sizeof jb);
+    jb.option=guidePosition();
     jb.backend=backend;jb.inGame=gameBook();jb.reading=jb.inGame&&!backend;
     jb.mouse=dispositivo==RATON && raton;
     jb.canSave=indexJournal(1) && backend && jb.inGame && CAMPO(BYTE,0x82);

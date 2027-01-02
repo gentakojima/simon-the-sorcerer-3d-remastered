@@ -2,7 +2,7 @@
    The extra tabletop on wide monitors is strictly decorative. */
 enum {
     JNONE=0, JPREV=10, JNEXT, JHOLD, JCOMBINE, JSAVE, JLOAD, JQUIT,
-    JYES, JNO, JCANCEL, JENTER, JDEL,
+    JYES, JNO, JCANCEL, JENTER, JDEL, JMOUSE, JKEYBOARD, JPAD,
     JITEM=32, JSLOT=48, JOPTION=56
 };
 enum { BROWSE, NAMING, OVERWRITE, LOADING_SLOT, QUITTING };
@@ -18,6 +18,8 @@ typedef struct {
     int page,focus,hover,mouse,modal,dirty,backend,inGame,reading,canSave;
     int slot,number,slotAction,editLen,replace,changed,notice;
     int item,items,option,historyPage;
+    int guideTab,guidePage,guidePad;
+    unsigned learned;
     BYTE *object[JB_LIMIT],*hand;
     WCHAR edit[JB_NAME+1];
     JournalSlot saves[JB_SLOTS];
@@ -167,9 +169,14 @@ static int journalTabAllowed(int tab) {
 }
 static void journalIndex(HDC dc) {
     const char *names[]={"Inventory","Saves","History","Options"};
+    const char *devices[]={"Mouse","Keyboard","Controller","Back"};
     const int centers[]={216,399,601,784};
     for (int i=0;i<4;i++) {
         int action=tabOrder[i],x=centers[i],selected=jb.page==action,enabled=journalTabAllowed(action);
+        if (jb.guideTab) {
+            action=i==3?SETTINGS:JMOUSE+i;
+            names[i]=devices[i];selected=jb.guideTab==action;enabled=1;
+        }
         int hot=highlighted(action) && enabled;
         if (paperTabs) {
             RECT r=paperTabBounds(i,selected);

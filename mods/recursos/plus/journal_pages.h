@@ -1,11 +1,20 @@
+/* Insert a link at the top of the right page without allocating a setting
+   or changing the indices used by the standalone settings book. */
+static int guidePosition(void) {return optionRows(0);}
+static int settingPosition(int row) {return row-(row>guidePosition());}
 static void journalSettings(HDC dc) {
     for (int i=0;i<2;i++) {
         int x=i?535:139;
         journalHeading(dc,i,i?"Controls & game":"Display & text");
-        int rows=optionRows(i),height=510/rows;
+        int rows=optionRows(i)+i,height=510/rows;
         for (int row=0;row<rows;row++) {
-            int index=optionRows(0)*i+row,k=optionKey(index),y=246+row*510/rows;
-            int hot=highlighted(JOPTION+index);
+            int index=optionRows(0)*i+row,y=246+row*510/rows;
+            if (index==guidePosition()) {
+                journalLink(dc,x,y,326,height-5,"Control guide",JOPTION+index,1);
+                ornament(dc,x+8,y+height-2,310,4,inkGold);
+                continue;
+            }
+            int k=optionKey(settingPosition(index)),hot=highlighted(JOPTION+index);
             jot(cajaLibro(x,y,326,height),JOPTION+index);
             if (hot) {
                 ornament(dc,x-10,y+height/2,13,7,inkRed);
@@ -22,7 +31,7 @@ static void journalSettings(HDC dc) {
     }
 }
 static void adjustSetting(int pos,int delta) {
-    changeOption(pos,delta);
+    changeOption(settingPosition(pos),delta);
     jb.changed=1;
 }
 static void journalHistory(HDC dc) {

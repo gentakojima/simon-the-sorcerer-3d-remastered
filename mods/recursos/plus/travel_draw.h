@@ -140,7 +140,7 @@ static void travelButton(HDC dc,RECT rect,int backButton,int enabled,int hot) {
             HFONT font=CreateFontW(-u/36,0,0,0,FW_BOLD,FALSE,FALSE,FALSE,DEFAULT_CHARSET,
                 OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,ANTIALIASED_QUALITY,DEFAULT_PITCH,L"Arial");
             HGDIOBJ old=SelectObject(dc,font);
-            faceKey(dc,key,backButton?2:0);
+            faceKey(dc,key,backButton?2:0,dispositivo);
             SelectObject(dc,old);DeleteObject(font);
         } else {
             shape(dc,key,k/3,RGB(34,24,33),RGB(175,133,69));
