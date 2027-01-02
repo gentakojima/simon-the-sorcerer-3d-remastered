@@ -36,6 +36,10 @@ static const char *hintButterfly(int full) {
         "Equip the net in the meadow opposite the collector. Swing as a butterfly crosses the hoop. Sell one at a time. Smaller catches pay too.";
 }
 
+static int hintCoinsLeft(void) {
+    return !hintBit(424) || !hintBit(425) || !hintBit(426) || !hintBit(478);
+}
+
 static void hintMoney(HintList *list,int net,int jar,int butterfly,int detector) {
     /* The jar is lost for good when it becomes the fishing bomb. Each
        of the four coin deposits works just once, for a variable sum. */
@@ -45,7 +49,7 @@ static void hintMoney(HintList *list,int net,int jar,int butterfly,int detector)
                 hintButterfly(butterfly));
     }
     int west=!hintBit(424) || !hintBit(425);
-    if (detector && (west || !hintBit(426) || !hintBit(478))) {
+    if (detector && hintCoinsLeft()) {
         const char *find;
         int field;
         if (!hintBit(478) && (FLAG(242)==1 || (!west && hintBit(426))))
@@ -53,7 +57,7 @@ static void hintMoney(HintList *list,int net,int jar,int butterfly,int detector)
         else if (!hintBit(426)) {field=GUIDE_FIELD;find="Sweep the ploughed field near the man in the hole with the detector. Switch it back on after each find.";}
         else {field=hintBit(424)?GUIDE_HAY_EAST:GUIDE_HAY_WEST;find="Search the hayfield beyond the Lonely Hut with the detector. There are two separate caches. Switch it back on after each find.";}
         hintAdd(list,TASK_FIND,field,
-                "Butterflies aren’t your only income. People drop money in fields and by the water.",
+                "People drop money in fields and by the water. Lucky for you, Simon.",
                 find);
     } else if (detector && !jar && !butterfly && (FLAG(205)>0 || !FLAG(227))) {
         hintAdd(list,TASK_CASH,FLAG(205)>0?GUIDE_TEMPLE:GUIDE_ACRE,
@@ -62,14 +66,25 @@ static void hintMoney(HintList *list,int net,int jar,int butterfly,int detector)
     }
 }
 
-static void hintRegistration(HintList *list) {
+static void hintRegistration(HintList *list,int sell,int canAskForWork) {
     /* Once inside the grounds don't send Simon back out to the road
        when he asks where to enter the contest without the full fee. */
     int desk=hintGroats()>=50 || hintBit(369) || hintBit(330) || FLAG(234)>0;
+    /* Bit 256 is set before Simon actually picks up the detector. Only
+       recommend equipment he can use with his current inventory. */
+    const char *answer;
+    if (hintGroats()>=50)
+        answer="At Acre Gap, enter the big red tent and speak to the clerk at the desk. Pay 50 groats to enter and keep the bowl.";
+    else if (sell)
+        answer="Entry costs 50 groats. Sell butterflies to the collector until you have enough, then pay the clerk in the big red tent.";
+    else if (hintOwn("MetalDetector") && hintCoinsLeft())
+        answer="Entry costs 50 groats. Use your detector to find buried coins, then pay the clerk in the big red tent.";
+    else if (canAskForWork)
+        answer="Entry costs 50 groats. Try looking for work through the little gate by the big tree at the crossroads. Then pay the clerk in the big red tent.";
+    else
+        answer="Entry costs 50 groats. Once you have enough, pay the clerk in the big red tent at Acre Gap.";
     hintAdd(list,TASK_JOIN,desk?GUIDE_DESK:GUIDE_ACRE,
-            "Stealing the trophy will just set off the alarm. Ask the clerk in the big tent how to win it.",
-        hintGroats()>=50?"At Acre Gap, enter the big red tent and speak to the clerk at the desk. Pay 50 groats to enter and keep the bowl.":
-            "Entry costs 50 groats. Find coins with the detector or sell butterflies if you still have the jar. Then pay the clerk in the big red tent at Acre Gap.");
+            "Stealing the trophy will just set off the alarm. Ask the clerk in the big tent how to win it.",answer);
 }
 
 static void hintObjectives(HintList *list) {
@@ -146,7 +161,9 @@ static void hintObjectives(HintList *list) {
                 hintBit(378)?"Quick! Use the bell on the gnome before he gets away. If he escapes, use the washers on the same house again.":"Crouch and open the door of the biggest tree by the river. Crawl in. Use the shiny washers on the mushroom house immediately to your right, then quickly put the bell over the gnome.");
     }
     int contest=hintBit(369) || hintBit(315) || hintGroats()>=50;
-    if (!entered && contest) hintRegistration(list);
+    int sell=butterfly || (net && jar);
+    int canAskForWork=!net && !jar && !butterfly && !bomb && !hintBit(301) && !hintBit(302);
+    if (!entered && contest) hintRegistration(list,sell,canAskForWork);
     if (entered && !chilli && !brewed)
         hintAdd(list,TASK_CHILLI,GUIDE_CHILLI,
                 "The entry fee includes lunch. I seem to remember there’s something you hate in it.",
@@ -180,7 +197,7 @@ static void hintObjectives(HintList *list) {
                 "The butterfly collector needs an assistant. You’ll want his jar even if you’re rich.",
                 "At the big crossroads tree, go through the little gate and left into the collector’s field. Ask what he’ll pay you for catching butterflies.");
     if (needCash) hintMoney(list,net,jar,butterfly,detector);
-    if (!entered && !contest) hintRegistration(list);
+    if (!entered && !contest) hintRegistration(list,sell,canAskForWork);
 
     /* The witch, cow and gnome branches interact. The book can be read
        too early, and the cauldron tracks each ingredient independently. */

@@ -79,10 +79,22 @@ static void treasure(void) {
 }
 static void money(void) {
     reset();
+    refresh();
+    expect(TASK_JOIN,GUIDE_ACRE,"work");
+    assert(!strstr(topic(TASK_JOIN)->answer,"detector") && !strstr(topic(TASK_JOIN)->answer,"butterfl"));
     bits[369]=1;refresh();
-    expect(TASK_JOIN,GUIDE_DESK,"50");
-    bits[369]=0;
+    expect(TASK_JOIN,GUIDE_DESK,"work");
+    /* A conversation or the pickup animation is not an inventory item. */
+    FLAG(213)=1;bits[256]=1;refresh();
+    assert(!strstr(topic(TASK_JOIN)->answer,"detector"));
+    items[0]="MetalDetector";refresh();
+    expect(TASK_JOIN,GUIDE_DESK,"detector");
+    bits[424]=bits[425]=bits[426]=bits[478]=1;refresh();
+    assert(!strstr(topic(TASK_JOIN)->answer,"detector"));
+    reset();
     items[0]="ButterflyNet";items[1]="EmperorJar";refresh();
+    expect(TASK_JOIN,GUIDE_ACRE,"Sell butterflies");
+    assert(!strstr(topic(TASK_JOIN)->answer,"detector"));
     assert(!topic(TASK_JAR));
     expect(TASK_COINS,GUIDE_BOOK,"pocket");
     bits[422]=1;refresh();expect(TASK_COINS,GUIDE_NONE,"book");
@@ -97,12 +109,17 @@ static void money(void) {
     expect(TASK_JOIN,GUIDE_DESK,"50");
     /* With the jar gone, the detector still works in either forest. */
     items[1]="DynamiteJar";bits[454]=1;FLAG(500)=10;refresh();
+    expect(TASK_JOIN,GUIDE_ACRE,"50");
+    assert(!strstr(topic(TASK_JOIN)->answer,"butterfl") && !strstr(topic(TASK_JOIN)->answer,"detector"));
+    items[3]="MetalDetector";refresh();
+    expect(TASK_JOIN,GUIDE_ACRE,"detector");
     assert(!topic(TASK_COINS) && !topic(TASK_JAR));
     expect(TASK_FIND,GUIDE_RESERVOIR,"Bridge");
     FLAG(242)=2;refresh();expect(TASK_FIND,GUIDE_FIELD,"ploughed");
     bits[426]=bits[478]=1;refresh();expect(TASK_FIND,GUIDE_HAY_WEST,"hayfield");
     bits[424]=1;refresh();expect(TASK_FIND,GUIDE_HAY_EAST,"hayfield");
     bits[425]=1;refresh();
+    assert(!strstr(topic(TASK_JOIN)->answer,"detector"));
     assert(!topic(TASK_FIND));
     expect(TASK_CASH,GUIDE_ACRE,"Fnar");
     FLAG(205)=1;refresh();expect(TASK_CASH,GUIDE_TEMPLE,"cans");

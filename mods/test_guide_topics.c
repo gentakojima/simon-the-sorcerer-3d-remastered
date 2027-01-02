@@ -50,6 +50,16 @@ int main(void) {
     choose(&t,3,FAIRY_OFFER);
     assert(t.selected==2 && talkReply(&t,t.count-1)==TALK_DONE);
 
+    /* Reading a contest notice with the starting purse and no equipment
+       must never reveal the detector, net or jar, even in the full answer. */
+    talkOpen(&t,guideVisit(GUIDE_ACRE));
+    choose(&t,2,FAIRY_TASKS);
+    choose(&t,findRow(&t,"The contest at Acre Gap"),FAIRY_CLUE);
+    assert(!strstr(t.row[0],"detector"));
+    choose(&t,1,FAIRY_ANSWER);
+    assert(strstr(t.row[0],"50") && !strstr(t.row[0],"detector") &&
+           !strstr(t.row[0],"jar") && !strstr(t.row[0],"butterfl"));
+
     cash=100;
     talkOpen(&t,guideVisit(GUIDE_SIGN));
     assert(!hasTask(&t,TASK_JOIN) && hasTask(&t,TASK_SIGN));
