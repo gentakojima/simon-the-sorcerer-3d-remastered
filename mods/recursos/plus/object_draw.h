@@ -1,52 +1,86 @@
-/* 091. Show only the pointer target in the engine's icon rectangle.
-   Use the icon alpha directly, including holes and translucent edges. */
-static DWORD iconMix(DWORD a,DWORD b,unsigned weight) {
-    DWORD rb=((a&0xff00ff)*(256-weight)+(b&0xff00ff)*weight)>>8;
-    DWORD ag=(((a>>8)&0xff00ff)*(256-weight)+((b>>8)&0xff00ff)*weight);
-    return (rb&0xff00ff)|(ag&0xff00ff00);
-}
-static DWORD iconSample(const ItemIcon *icon,int x,int y,int w,int h) {
-    int u=limitar((2*x+1)*128*icon->w/w-128,0,(icon->w-1)*256);
-    int v=limitar((2*y+1)*128*icon->h/h-128,0,(icon->h-1)*256);
-    int x0=u>>8,x1=min(x0+1,icon->w-1),y0=v>>8,y1=min(y0+1,icon->h-1);
-    const DWORD *a=icon->pixels+(icon->h-1-y0)*icon->w;
-    const DWORD *b=icon->pixels+(icon->h-1-y1)*icon->w;
-    return iconMix(iconMix(a[x0],a[x1],u&255),iconMix(b[x0],b[x1],u&255),v&255);
+/* 091, 108. Render the icon without a decorative backing. Use the same
+   screen rectangle and fade as its native NiScreenPolygon. */
+static OverlayBuffer iconBuffers[3];
+static int iconSurfaceFailed;
+static int drawHudItem(int slot,float *v,int offset,const ItemIcon *icon,int symbol) {
+    int x=(int)lroundf(ancho*(v[0]-offset)),y=(int)lroundf(alto*(1.f-v[7]));
+    int w=(int)lroundf(ancho*(v[3]-offset))-x,h=(int)lroundf(alto*(1.f-v[1]))-y;
+    if (w<8 || h<8 || w>ancho/4 || h>alto/4) return 0;
+    if (!icon) {
+        /* A few objects have verbs but no usable icon. */
+        HDC dc;
+        if (SUCCEEDED(IDirectDrawSurface4_GetDC(back,&dc))) {
+            actionSymbol(dc,symbol,x+w/2,y+h/2,min(w,h)/3);
+            IDirectDrawSurface4_ReleaseDC(back,dc);
+        }
+        return 1;
+    }
+    int side=min(w,h),scale=max(icon->w,icon->h);
+    int dx=max(1,side*icon->w/scale),dy=max(1,side*icon->h/scale);
+    x+=(w-dx)/2;y+=(h-dy)/2;
+    RECT rect={x,y,x+dx,y+dy};
+    DDSURFACEDESC2 ds={0};ds.dwSize=sizeof ds;
+    OverlayBuffer *area=&iconBuffers[slot-3];
+    if (!lockOverlay(area,&rect,&ds)) return 0;
+    int fade=limitar((int)lroundf(CAMPO(float,0x2b0c)*256),0,256);
+    if (slot==4) fade/=2;
+    if (ds.ddpfPixelFormat.dwRGBBitCount==32) for (int j=0;j<dy;j++) {
+        DWORD *row=(DWORD*)((BYTE*)ds.lpSurface+j*ds.lPitch);
+        for (int i=0;i<dx;i++) {
+            DWORD p=iconSample(icon,i,j,dx,dy);
+            if (fade!=256) p=attenuate(p,fade);
+            DWORD a=p>>24;
+            if (a) row[i]=(p&0xffffff)+attenuate(row[i],256-a);
+        }
+    }
+    unlockOverlay(area,&rect);
+    return ds.ddpfPixelFormat.dwRGBBitCount==32;
 }
 static void drawPointedObject(void) {
-    static OverlayBuffer area;
-    static ItemIcon icon;
-    static char name[86];
-    static int loaded;
     const PointedObject *object=previewObject();
     if (!object || !(CAMPO(float,0x2b0c)>0)) return;
     float *v=hudVertices(3);
     if (!v || !(v[0]>=2 && v[3]<=3 && v[1]>=0 && v[7]<=1)) return;
-    int x=(int)lroundf(ancho*(v[0]-2)),y=(int)lroundf(alto*(1.f-v[7]));
-    int w=(int)lroundf(ancho*(v[3]-2))-x,h=(int)lroundf(alto*(1.f-v[1]))-y;
-    if (w<8 || h<8 || w>ancho/4 || h>alto/4) return;
-    if (strcmp(name,object->icon)) {
-        strcpy(name,object->icon);
-        loaded=readItemIcon(name,&icon);
+    drawHudItem(3,v,2,lookupIcon(object->icon,0),object->verbs&VERB_ACTION?ACT_INTERACT:ACT_EXAMINE);
+}
+
+/* The camera's screen polygon list is authoritative during cutscenes
+   and camera changes. Never keep scene pointers between frames. */
+static const char *hudItemName(int slot) {
+    BYTE *cam=CAMPO(BYTE*,0x294);
+    if (!cam || !*(BYTE*)(0x66ceac+slot-3)) return NULL;
+    BYTE *quad=CAMPO(BYTE*,0x2960+slot*4);
+    BYTE **list=*(BYTE***)(cam+0x190);
+    unsigned n=*(unsigned*)(cam+0x198);
+    if (!list || !n || n>4096) return NULL;
+    while (n && list[n-1]!=quad) --n;
+    if (!n) return NULL;
+    if (slot==5) {
+        if (CAMPO(BYTE,0x2fc) || CAMPO(BYTE,0x80)) return "no_inv";
+        BYTE *item=CAMPO(BYTE*,0x28c8);
+        return item?*(char**)(item+4):NULL;
     }
-    if (!loaded) {
-        /* A few objects have verbs but no usable icon. */
-        HDC dc;
-        if (SUCCEEDED(IDirectDrawSurface4_GetDC(back,&dc))) {
-            actionSymbol(dc,object->verbs&VERB_ACTION?ACT_INTERACT:ACT_EXAMINE,x+w/2,y+h/2,min(w,h)/3);
-            IDirectDrawSurface4_ReleaseDC(back,dc);
-        }
-        return;
+    BYTE *object=CAMPO(BYTE*,0x2b00+4*(slot-3));
+    if (!object || (object!=CAMPO(BYTE*,0xc08) && object!=CAMPO(BYTE*,0xc0c))) return NULL;
+    return objectIcon(object);
+}
+
+/* Move only the replaced quads for the next render. If an item changes
+   while its quad is off screen, draw the new original for one frame
+   before returning control to the engine. */
+static void inventoryHud(int prepare,int loading) {
+    if (!hdIcons) return;
+    int visible=!loading && !libro && FLAG(512) && FLAG(512)!=14 &&
+                !CAMPO(BYTE,0x6c8) && CAMPO(float,0x2b0c)>0;
+    for (int slot=3;slot<=5;slot++) {
+        float *v=hudVertices(slot);
+        if (!v || (!prepare && !replaceHudIcon(v,0)) || !visible) continue;
+        const char *id=hudItemName(slot);
+        if (!id) continue;
+        const ItemIcon *icon=lookupIcon(id,prepare);
+        if (!icon) continue;
+        if (prepare) {
+            if (!iconSurfaceFailed) replaceHudIcon(v,1);
+        } else if (!drawHudItem(slot,v,0,icon,0)) iconSurfaceFailed=1;
     }
-    RECT rect={x,y,x+w,y+h};
-    DDSURFACEDESC2 ds={0};ds.dwSize=sizeof ds;
-    if (!lockOverlay(&area,&rect,&ds)) return;
-    if (ds.ddpfPixelFormat.dwRGBBitCount==32) for (int j=0;j<h;j++) {
-        DWORD *row=(DWORD*)((BYTE*)ds.lpSurface+j*ds.lPitch);
-        for (int i=0;i<w;i++) {
-            DWORD p=iconSample(&icon,i,j,w,h),a=p>>24;
-            if (a) row[i]=(p&0xffffff)+attenuate(row[i],256-a);
-        }
-    }
-    unlockOverlay(&area,&rect);
 }

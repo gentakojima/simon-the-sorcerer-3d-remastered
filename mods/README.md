@@ -505,8 +505,9 @@ during dialogue or on the title screen.
 | On the next launch (`*`) | Resolution, full screen, HD textures, mouse, controller, on launch and loading audio |
 
 **HD textures** controls the 3D surface replacements in 047, 049, 050,
-054, 057, 063–068, 071–076, 086, 088, 089, 094–099, 101 and 104. Turning it off keeps each individual selection for the next
-time you turn it on. HUD, menus, subtitles and loading illustrations
+054, 057, 063–068, 071–076, 086, 088, 089, 094–099, 101 and 104, plus the
+inventory icons in 108. Turning it off keeps each individual selection for the
+next time you turn it on. HUD frames, menus, subtitles and loading illustrations
 keep their own settings.
 
 ### Loading audio
@@ -663,6 +664,7 @@ Use the in-game book for preferences on both platforms.
 | 105 | Adds a [sight and aiming assistance](#telephone-boxes-and-the-chakara) for the treasure hunter’s metal detector in Chapter Two. |
 | 106 | Extends the [Chakara sight](#telephone-boxes-and-the-chakara) to active targets throughout the game. |
 | 107 | Shows the [metal detector’s signal strength](#metal-detector) and pulses while Simon searches. |
+| 108 | Redraws [inventory icons](recursos/plus/Art.md#inventory-icons) for the book, item combinations and HUD. Printed labels follow the installed language. |
 
 To prepare without launching, run `./steam.sh --install-only` for Steam or
 `./gog.sh "/path/to/game" --install-only` for GOG. The Windows equivalents

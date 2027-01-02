@@ -101,6 +101,7 @@ NAMES = (
     "Help the Chakara reach the metal detector from the rim of the hole",
     "Show a sight that turns gold over active Chakara targets",
     "Show the metal detector’s signal strength and pulses while searching",
+    "High-resolution inventory icons",
 )
 
 

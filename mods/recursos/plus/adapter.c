@@ -235,9 +235,11 @@ static HRESULT WINAPI presentar(Surf *s,Surf *alt,DWORD flags) {
         if (!libro || ancho!=baseX || alto!=baseY) camara();
         if (libro && (ancho!=baseX || alto!=baseY)) componer();
         if (paintedDesk && desk) extendDesk();
+        inventoryHud(0,loading);
         controles();
         fitHud();
         mouseEye(objectActions && dispositivo==RATON && !libro);
+        inventoryHud(1,loading);
         if ((chakaraSight || detectorAim) && !loading) drawChakaraSight();
         if (detectorSignal) drawDetectorMeter(loading);
         if (!loading && skipFrame!=KEEP_SKIP_FRAME) drawCounter();
@@ -331,6 +333,8 @@ static HRESULT WINAPI crear(IDirectDraw4 *d,DDSURFACEDESC2 *ds,Surf **r,IUnknown
         releaseBuffer(&fairyBuffer);
         releaseBuffer(&sightBuffer);
         releaseBuffer(&meterBuffer);
+        for (int i=0;i<3;i++) releaseBuffer(&iconBuffers[i]);
+        iconSurfaceFailed=0;
         driver=d;
         if (copia) { IDirectDrawSurface4_Release(copia); copia=NULL; }
         if (desk) {IDirectDrawSurface4_Release(desk);desk=NULL;}

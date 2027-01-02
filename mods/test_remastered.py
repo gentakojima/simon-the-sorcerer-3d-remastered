@@ -1,4 +1,4 @@
-"""Isolated round-trip and binary compatibility tests for mods 008–107."""
+"""Isolated round-trip and binary compatibility tests for mods 008–108."""
 from pathlib import Path
 import hashlib
 import json
@@ -83,6 +83,32 @@ class Remastered(unittest.TestCase):
         self.assertIn(b"s3dfx.dll",exe)
         self.assertEqual(exe[0x2c7b1:0x2c7b7],self.base[0x2c7b1:0x2c7b7])
         self.assertEqual(list((self.juego/"Data").iterdir()),[])
+
+    def test_inventory_atlases_follow_language_without_changing_original_icons(self):
+        source = plus.RECURSOS/"inventory"
+        icons = self.juego/"Icons"
+        icons.mkdir()
+        (icons/"Butter.rgba").write_bytes(b"original")
+        self.cfg["inventory_hd"] = True
+        plus.preparar(self.juego,"1280x720",dict(self.cfg,hd_textures=False))
+        self.assertNotIn(b"s3dfx.dll",(self.juego/"SimonPlus.exe").read_bytes())
+        self.assertFalse(list(self.juego.glob("Inventory*")))
+        for lang in (None, *plus.LANGUAGES):
+            with self.subTest(language=lang or "GOG"):
+                if lang:
+                    data = ("Steam "+lang).encode()
+                    (self.juego/"Data/Data.sim").write_bytes(data)
+                    (self.juego/".steam-edition.json").write_text(json.dumps(
+                        {"language":lang,"data":hashlib.sha256(data).hexdigest()}))
+                plus.preparar(self.juego,"1280x720",self.cfg)
+                self.assertIn(b"s3dfx.dll",(self.juego/"SimonPlus.exe").read_bytes())
+                for name in ("InventoryHD.png","InventoryHD.txt","InventoryText.txt","InventoryText.png"):
+                    asset = f"InventoryText.{lang or 'en'}.png" if name=="InventoryText.png" else name
+                    self.assertEqual((self.juego/name).read_bytes(),(source/asset).read_bytes())
+        self.assertEqual(len(list(self.juego.glob("Inventory*"))),4)
+        self.assertEqual(list(icons.iterdir()),[icons/"Butter.rgba"])
+        self.assertEqual((icons/"Butter.rgba").read_bytes(),b"original")
+        self.assertEqual((self.juego/"Simon3D.exe").read_bytes(),self.base)
 
     def test_hud_assets_and_original_icons(self):
         self.assertEqual(len(plus.HUD_TEXTURES),13)
@@ -661,7 +687,7 @@ class Remastered(unittest.TestCase):
             folder = next((plus.MODS.parent / "originales").glob(f"{item:03}_*"))
             shutil.copytree(folder, self.juego, dirs_exist_ok=True)
         plus.instalar(self.juego, 8, "aplicar", medida="1920x1080")
-        for item in (16, 17, 18, 19, 20, 21):
+        for item in (16, 17, 18, 19, 20, 21, 108):
             plus.instalar(self.juego, item, "aplicar")
         cfg = plus.leer(self.juego)
         encoded = plus.codificar_libro(self.juego, cfg)
@@ -701,9 +727,13 @@ class Remastered(unittest.TestCase):
         pending.write_text("-"*21+"0")
         plus.importar_libro(self.juego)
         self.assertFalse(plus.leer(self.juego)["hd_textures"])
+        self.assertFalse(plus.scene_options(plus.leer(self.juego))["inventory_hd"])
         pending.write_text("-"*20+"0")
         plus.importar_libro(self.juego)
         self.assertFalse(plus.leer(self.juego)["hd_textures"])
+        pending.write_text("-"*21+"1")
+        plus.importar_libro(self.juego)
+        self.assertTrue(plus.scene_options(plus.leer(self.juego))["inventory_hd"])
         pending.write_text("-"*18+"6")
         with self.assertRaises(ValueError):
             plus.importar_libro(self.juego)
@@ -880,6 +910,43 @@ class Remastered(unittest.TestCase):
 
 
 class Standalone(unittest.TestCase):
+    def test_inventory_lettering(self):
+        source = plus.RECURSOS/"inventory"
+        header, *lines = (source/"labels.tsv").read_text(encoding="utf-8").splitlines()
+        self.assertEqual(header.split("\t"), ["key", *plus.LANGUAGES])
+        lettering = {}
+        for line in lines:
+            key, *values = line.split("\t")
+            self.assertNotIn(key, lettering)
+            self.assertEqual(len(values), len(plus.LANGUAGES))
+            self.assertTrue(all(v.strip() for v in values))
+            lettering[key] = dict(zip(plus.LANGUAGES, values))
+        self.assertEqual(lettering["cover"]["es"], "MONJAS")
+        self.assertEqual(lettering["cover"]["en"], "NUNS")
+        original = (source/"InventoryHD.txt").read_text(encoding="ascii").splitlines()
+        printed = (source/"InventoryText.txt").read_text(encoding="ascii").splitlines()
+        self.assertIn("Nunmag", printed)
+        self.assertTrue(set(printed) <= set(original))
+
+    def test_inventory_atlases_and_indexes(self):
+        source = plus.RECURSOS/"inventory"
+        for stem, columns, rows, suffixes in (
+                ("InventoryHD", 12, 14, ("",)),
+                ("InventoryText", 5, 4, tuple("."+lang for lang in plus.LANGUAGES))):
+            index = (source/(stem+".txt")).read_bytes()
+            self.assertNotIn(b"\r", index)
+            names = index.decode("ascii").splitlines()
+            self.assertTrue(names)
+            self.assertLessEqual(len(names), columns*rows)
+            self.assertEqual(len(names), len({name.lower() for name in names}))
+            self.assertTrue(all(name.strip() and "." not in name for name in names))
+            for suffix in suffixes:
+                sheet = source/(stem+suffix+".png")
+                with self.subTest(sheet=sheet.name), sheet.open("rb") as stream:
+                    header = stream.read(24)
+                    self.assertEqual(header[:8], b"\x89PNG\r\n\x1a\n")
+                    self.assertEqual(struct.unpack_from(">II", header, 16), (256*columns, 256*rows))
+
     def test_inventory_labels_have_translations(self):
         catalog=localization.read_table()
         source=(plus.RECURSOS/"journal_items.h").read_text(encoding="utf-8")
@@ -1231,12 +1298,14 @@ class Standalone(unittest.TestCase):
         cfg = plus.validar_opciones({"journal":True,"altar_mask":False})
         self.assertTrue(cfg["hd_textures"])
         self.assertTrue(cfg["temple_walls"])
+        self.assertTrue(cfg["inventory_hd"])
         cfg.update(hd_textures=False,subtitulos=True)
         effective = plus.scene_options(cfg)
         self.assertFalse(any(effective[k] for k in plus.SCENE_TEXTURES))
         self.assertTrue(all(effective[k] for k in ("chapter_one","hud_hd","subtitulos","journal")))
         cfg["hd_textures"]=True
         self.assertTrue(plus.scene_options(cfg)["temple_walls"])
+        self.assertTrue(plus.scene_options(cfg)["inventory_hd"])
         self.assertFalse(plus.scene_options(cfg)["altar_mask"])
 
     def test_virtual_desktop_does_not_replace_a_concurrent_change(self):
@@ -1274,7 +1343,7 @@ class Standalone(unittest.TestCase):
                      "test_depth","test_travel","test_chakara","test_actions","test_orbit","test_wall_slide",
                      "test_window","test_eye_light","test_guide_actor","test_guide_places","test_guide_path",
                      "test_guide_depth","test_hint_state","test_hints","test_guide_topics","test_pad_shortcut",
-                     "test_detector_signal","test_journal_pair"):
+                     "test_detector_signal","test_journal_pair","test_inventory_icons"):
             with self.subTest(test=test):
                 binary=self.juego/test
                 subprocess.run(["cc","-std=c11","-O2","-Wall","-Wextra","-Werror",

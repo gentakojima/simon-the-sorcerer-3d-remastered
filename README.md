@@ -167,6 +167,7 @@ Press **G**, hold **RT** and tap **View** on a controller (**R2 + Create/Share**
 - **Faster menu fades** shorten the wait when you open the title menu or select an entry.
 - **The title menu** stays open until you choose an entry or dismiss it. Settings opens the book's Options tab.
 - **A redesigned book** brings Inventory, Saves, History and Options together in four tabs.
+- **[Redrawn inventory icons](mods/recursos/plus/Art.md#inventory-icons)** make it easier to tell similar items apart. You can see which cans are open and which jars hold each species of butterfly, both in the book and in Simon’s hand.
 - **Drag and drop** one inventory item onto another to combine them. If Simon is already holding the first item, right-click the second.
 - **Combination results** show the original pair above the items they produced. Green check marks identify each new item in the inventory.
 - **Book shortcuts** open Inventory with Space or take you straight to Saves with Esc.
@@ -199,6 +200,7 @@ Replacement artwork is being added in groups as development progresses. The [art
 | --- | --- |
 | Loading illustrations | The title screen and all six chapter pages have panoramic artwork with the main scene kept in the original 4∶3 area. Chapter titles follow the installed language. |
 | Interface | The main menu lettering, four-tab book, wizard-hat pointer and HUD frames and digits have been redrawn for higher resolutions. |
+| Inventory | Every collectible has a 256 × 256 icon. Magazine covers, packaging, letters and other inscriptions follow the installed language. |
 | Maps | New illustrations cover the forest and city telephone networks. |
 | Simon | Higher-resolution faces cover his expressions and blinks. His clothes, hat, hair and shoes have also been redrawn. |
 | Opening flyby | The entrance gate carries the Remastered logo. The [pyramid steps](mods/previews/pyramid.jpg) match those at the Temple Grounds. The camera passes through restored arches and flies over the warrior's stone circle and the pillars of the rope bridge. Other work covers the hedges, church, ravine and mountains. |
@@ -214,7 +216,7 @@ Replacement artwork is being added in groups as development progresses. The [art
 
 **Planned artwork** will prioritize textures that look blurry in close-ups and surfaces that carry text, directions or clues. The plan is to translate readable in-world text into every language the game supports. Fictional writing that forms part of a puzzle, such as the gnomish sign, will keep its original script.
 
-To use the original 3D textures, set **Settings → HD textures** to **Off** and restart. This keeps the new interface and loading illustrations in place.
+To use the original 3D textures and inventory icons, set **Settings → HD textures** to **Off** and restart. The new book, HUD frames and loading illustrations stay in place.
 
 ## Improvements by chapter
 

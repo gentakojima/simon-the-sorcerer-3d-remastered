@@ -77,6 +77,17 @@ The chapter artwork uses the [Remastered wordmark](Remastered.png) and its [orig
 | 097–099 | Sordid’s tower, the ceremony on the pyramid and animated fire | [Paintings and prompts](prologue/Prompts.md) · [Opening text](prologue/recap.h) · [Texture packer](pack-prologue.sh) |
 | 101 | Acre Gap meadow and firing range | [Paintings and prompts](meadow/Prompts.md) · [Ground mapping](meadow/mesh.py) · [Texture packer](pack-meadow.sh) |
 | 104 | Landscape and vegetation | [Paintings and prompts](nature/Prompts.md) · [Texture packer](nature/pack.sh) · [Temple paths and island](nature/pack-paths.sh) |
+| 108 | [Inventory icons](#inventory-icons) | [Artwork](inventory/InventoryHD.png) · [Prompts](inventory/Prompts.txt) · [Lettering](inventory/labels.tsv) |
+
+## Inventory icons
+
+The [inventory sheet](inventory/InventoryHD.png) contains 154 drawings and variants, including all 132 distinct icon files referenced by pickup scripts. [InventoryHD.txt](inventory/InventoryHD.txt) lists the 256 × 256 cells in reading order. Related items keep their own visual cues, including the drilled conker, the different butterfly species and the washers before and after cleaning.
+
+The installer selects a second sheet for the [13 items with translated labels](inventory/InventoryText.txt). Each sheet contains the complete icons so the lettering stays aligned in the book, while dragging and on the HUD. The game reads the original icons for anything outside the two sheets.
+
+[English](inventory/InventoryText.en.png) · [Deutsch](inventory/InventoryText.de.png) · [Français](inventory/InventoryText.fr.png) · [Italiano](inventory/InventoryText.it.png) · [Español](inventory/InventoryText.es.png) · [Polski](inventory/InventoryText.pl.png) · [Русский](inventory/InventoryText.ru.png)
+
+To change an inscription, edit [labels.tsv](inventory/labels.tsv) and run [inventory/pack.sh](inventory/pack.sh) from the artwork folder with Bash 4 or later, ImageMagick 7 and the DejaVu Sans Condensed and Serif Condensed fonts. Both launchers use the included PNG files directly.
 
 ## Opening cinematics
 

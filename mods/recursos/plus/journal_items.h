@@ -67,39 +67,31 @@ static int selectInventory(int index,int combine,int twice) {
     jb.hand=CAMPO(BYTE*,0x28c8);
     return 0;
 }
-/* Original SGI images are bottom-up. Share the premultiplied pixels,
-   keeping the decorative backing exclusive to the book and its menus. */
-typedef struct { int w,h;DWORD pixels[64*64]; } ItemIcon;
-static int readItemIcon(const char *name,ItemIcon *image) {
-    if (!name || !*name || strpbrk(name,"/\\:") || strlen(name)>85) return 0;
-    char path[112];snprintf(path,sizeof path,"Icons\\%s.rgba",name);
-    FILE *f=fopen(path,"rb");
-    if (!f) return 0;
-    BYTE header[512],planes[4][4096];
-    int ok=fread(header,1,512,f)==512 && header[0]==1 && header[1]==218 && !header[2] &&
-        header[3]==1 && header[6]==0 && header[8]==0 && header[11]==4;
-    int w=ok?header[7]:0,h=ok?header[9]:0;
-    if (!w || !h || w>64 || h>64 || header[10]) ok=0;
-    for (int i=0;ok && i<4;i++) ok=fread(planes[i],1,w*h,f)==(unsigned)(w*h);
-    fclose(f);
-    if (!ok) return 0;
-    image->w=w;image->h=h;
-    for (int k=0;k<w*h;k++) {
-        DWORD a=planes[3][k];
-        image->pixels[k]=(a<<24)|((planes[0][k]*a/255)<<16)|((planes[1][k]*a/255)<<8)|(planes[2][k]*a/255);
-    }
-    return 1;
-}
+#include "inventory_icons.h"
 static ItemIcon draggedIcon;
 static int drawBadge(HDC dc,const ItemIcon *item,int cx,int cy,int w) {
+    /* A single reusable top-down DIB suffices for all badges. Keep its
+       pixels while dragging the same icon across successive frames. */
+    static HDC src;
+    static DWORD *data;
+    static const DWORD *last;
     if (!item->w) return 0;
-    BITMAPINFO b={0};b.bmiHeader.biSize=sizeof(BITMAPINFOHEADER);
-    b.bmiHeader.biWidth=item->w;b.bmiHeader.biHeight=item->h;
-    b.bmiHeader.biPlanes=1;b.bmiHeader.biBitCount=32;
-    DWORD *data=NULL;
-    HBITMAP image=CreateDIBSection(dc,&b,DIB_RGB_COLORS,(void**)&data,NULL,0);
-    if (!image) return 0;
-    memcpy(data,item->pixels,item->w*item->h*sizeof *data);
+    if (!src) {
+        BITMAPINFO b={0};b.bmiHeader.biSize=sizeof(BITMAPINFOHEADER);
+        b.bmiHeader.biWidth=ICON_SIDE;b.bmiHeader.biHeight=-ICON_SIDE;
+        b.bmiHeader.biPlanes=1;b.bmiHeader.biBitCount=32;
+        src=CreateCompatibleDC(dc);
+        if (!src) return 0;
+        HBITMAP image=CreateDIBSection(dc,&b,DIB_RGB_COLORS,(void**)&data,NULL,0);
+        if (!image) {DeleteDC(src);src=NULL;return 0;}
+        SelectObject(src,image);
+    }
+    if (item->pixels!=last) {
+        GdiFlush();
+        for (int i=0;i<item->h;i++)
+            memcpy(data+i*ICON_SIDE,item->pixels+i*item->stride,item->w*sizeof *data);
+        last=item->pixels;
+    }
     /* Dark enamel beneath the icon keeps a gold key or pale jewel
        legible against the cream paper. */
     int r=w*53/100;
@@ -111,13 +103,9 @@ static int drawBadge(HDC dc,const ItemIcon *item,int cx,int cy,int w) {
         Ellipse(dc,cx-a,cy-a,cx+a,cy+a);
     }
     SelectObject(dc,border);SelectObject(dc,fill);
-    HDC src=CreateCompatibleDC(dc);
-    if (!src) {DeleteObject(image);return 0;}
-    HGDIOBJ old=SelectObject(src,image);
-    int drawn=AlphaBlend(dc,cx-w/2,cy-w/2,w,w,src,0,0,item->w,item->h,
+    int scale=max(item->w,item->h),dx=max(1,w*item->w/scale),dy=max(1,w*item->h/scale);
+    return AlphaBlend(dc,cx-dx/2,cy-dy/2,dx,dy,src,0,0,item->w,item->h,
                (BLENDFUNCTION){AC_SRC_OVER,0,255,AC_SRC_ALPHA});
-    SelectObject(src,old);DeleteDC(src);DeleteObject(image);
-    return drawn;
 }
 static int namedBadge(HDC dc,const char *name,int cx,int cy,int w) {
     ItemIcon item;
@@ -281,7 +269,14 @@ static void journalItems(HDC dc) {
     const char *description=*(char**)(obj+0x14);
     WCHAR text[512]={0};
     if (!description || !*description) description=*(char**)(obj+4);
-    if (description) MultiByteToWideChar(scriptEncoding(),0,description,-1,text,512);
+    if (description) {
+        int n=MultiByteToWideChar(scriptEncoding(),0,description,-1,text,512);
+        /* Correct the Spanish magazine's article in the displayed copy only. */
+        if (n>11 && n<512 && !wcsncmp(text,L"Un revista ",11)) {
+            memmove(text+3,text+2,(n-2)*sizeof *text);
+            text[2]=L'a';
+        }
+    }
     inscription(dc,cajaLibro(543,486,310,147),text,33,inkBrown,0,DT_WORDBREAK|DT_CENTER);
     ornament(dc,557,650,282,5,inkGold);
     if (dragging) {

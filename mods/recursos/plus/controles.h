@@ -1163,6 +1163,8 @@ static void controles(void) {
         publisherEmblem=opcion("SIMON_PUBLISHER_EMBLEM");
         showFPS=opcion("SIMON_FPS");
         hudHD=opcion("SIMON_HUD_HD");
+        inventoryHD=opcion("SIMON_INVENTORY_HD");
+        if (inventoryHD) loadInventoryIcons();
         hudInventory=opcion("SIMON_HUD_INVENTORY");
         hudExamine=opcion("SIMON_HUD_EXAMINE");
         minimumLoad=opcion("SIMON_MINIMUM_LOAD");

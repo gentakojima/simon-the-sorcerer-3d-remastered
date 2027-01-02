@@ -2,11 +2,15 @@
    the game camera. Size all nine native quads in units of screen height
    and anchor to the right. The engine still owns in-game fades, item
    choice and the animated currency counter. */
+#include <string.h>
 static int hudHD;
 static float *hudVertices(int index) {
     BYTE *quad=CAMPO(BYTE*,0x2960+4*index);
     if (!quad || *(DWORD*)quad!=0x5bbdfc) return NULL;
-    return *(float**)(quad+0x1c);
+    /* A 32-bit scene node may be only four-byte aligned on test hosts. */
+    float *vertices;
+    memcpy(&vertices,quad+0x1c,sizeof vertices);
+    return vertices;
 }
 /* The mouse uses the same eye frame and the same icon rectangle. Keep
    both native focus icons outside the viewport for that input device.
@@ -19,6 +23,15 @@ static void mouseEye(int active) {
                     !active && v[0]>=2 && v[3]<=3?-2.f:0.f;
         if (delta) for (int k=0;k<12;k+=3) v[k]+=delta;
     }
+}
+/* 108. A replacement gets a distinct off-screen range from mouseEye.
+   Restore the quad before input, including a clickable second focus. */
+static int replaceHudIcon(float *v,int hide) {
+    float x=hide?0.f:4.f;
+    if (!v || !(v[0]>=x && v[0]<v[3] && v[3]<=x+1 &&
+                v[1]>=0 && v[1]<v[7] && v[7]<=1)) return 0;
+    for (int k=0;k<12;k+=3) v[k]+=hide?4.f:-4.f;
+    return 1;
 }
 static void fitHud(void) {
     if (!hudHD || !ancho || !alto) return;
