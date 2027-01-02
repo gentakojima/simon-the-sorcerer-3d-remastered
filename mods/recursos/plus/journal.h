@@ -53,6 +53,14 @@ static void displayJournal(int cursorOn) {
         ss.Blt(back,NULL,NULL,NULL,DDBLT_WAIT|DDBLT_COLORFILL,&fx);
     }
     ss.Blt(back,&dst,spread,NULL,DDBLT_WAIT,NULL);
+    if (cursorOn && jb.drag.moved) {
+        int size=libroH/14;
+        HDC dc;
+        if (SUCCEEDED(IDirectDrawSurface4_GetDC(back,&dc))) {
+            drawBadge(dc,&draggedIcon,px+size*2/3,py+size*2/3,size);
+            IDirectDrawSurface4_ReleaseDC(back,dc);
+        }
+    }
     if (cursorOn) puntero();
 }
 static int journalKeys(void) {
@@ -123,7 +131,10 @@ static int browseJournal(void) {
         DWORD pid=0,now=GetTickCount();
         GetWindowThreadProcessId(GetForegroundWindow(),&pid);
         int keys=journalKeys(),press=keys&~previous;
-        if (pid!=GetCurrentProcessId()) {refresh=1;previous=keys;Sleep(35);continue;}
+        if (pid!=GetCurrentProcessId()) {
+            if (jb.drag.source) cancelItemDrag();
+            refresh=1;previous=keys;Sleep(35);continue;
+        }
         if (done) {
             if (!keys || now-released>950) return done;
             Sleep(8);continue;
@@ -131,8 +142,10 @@ static int browseJournal(void) {
         if (keys!=previous) repeat=now+350;
         else if ((keys&15) && (LONG)(now-repeat)>=0) {press|=keys&15;repeat=now+125;}
         previous=keys;
-        moveJournalMouse(press&32);
-        done=journalKeyCommand(press);
+        moveJournalMouse(press&(32|1024));
+        if (jb.page==INVENTORY && raton && jb.items)
+            done=inventoryMouse(keys,&press);
+        if (!done) done=journalKeyCommand(press);
         if (done) {released=now;continue;}
         /* A stationary spread needs no continuous full-screen copies. Keep
            polling input and repaint at once on changes or focus return. */
@@ -209,8 +222,13 @@ static void openJournal(int page,int backend) {
     jb.pagination.font=journalFont(28,0);
     if (!journalTabAllowed(page)) page=jb.reading?SETTINGS:DISK;
     switchJournal(page);
+    if (jb.page==INVENTORY && backend && jb.inGame) {
+        readPairResult();journalFocus();
+    }
+    else inventoryPair.pending=0;
     if (!paintJournal()) {leaveJournal(FINISH_BOOK);return;}
     if (jb.mouse) moveJournalMouse(1);
+    jb.previewPending=0; /* The pointer may still be over the old drop slot. */
     Surf *scene=NULL;
     if (pauseFlyby && !jb.inGame && !backend) {
         scene=lienzo(ancho,alto);
@@ -250,6 +268,7 @@ static int journalBackend(void) {
         return 1;
     }
     if (!CAMPO(BYTE,0x6c8)) {
+        if (mundo || menu) inventoryPair.pending=0;
         if (mundo) heldBeforeBook=CAMPO(BYTE*,0x28c8);
         else if (menu) heldBeforeBook=NULL;
         leavingJournal=0;return 0;

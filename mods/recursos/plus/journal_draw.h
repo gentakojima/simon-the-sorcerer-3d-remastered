@@ -7,6 +7,7 @@ enum {
 };
 enum { BROWSE, NAMING, OVERWRITE, LOADING_SLOT, QUITTING };
 enum { JB_SLOTS=42, JB_ROWS=6, JB_NAME=28, JB_ICONS=9, JB_LIMIT=512 };
+#include "journal_pair.h"
 typedef struct {
     char name[82];
     int used,available;
@@ -24,7 +25,11 @@ typedef struct {
     struct {RECT r; int action;} hits[64];
     int count;
     DWORD lastClick;
-    int clicked,canDouble;
+    int clicked,doubleSource,previewPending;
+    DWORD hoverTime,resultTime;
+    ItemDrag drag;
+    InventoryProducts products;
+    int result;
 } Journal;
 static Journal jb;
 static int journalOn,paperTabs,wideJournal,deskSpan;

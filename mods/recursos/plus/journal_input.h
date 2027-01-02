@@ -11,6 +11,8 @@ static void journalFocus(void) {
 }
 static void switchJournal(int page) {
     if (!journalTabAllowed(page)) return;
+    jb.drag=(ItemDrag){0};
+    jb.previewPending=jb.result=jb.products.count=0;
     jb.page=page;jb.modal=jb.clicked=jb.notice=jb.hover=0;
     journalFocus();jb.dirty=1;
 }
@@ -21,6 +23,7 @@ static void turnJournal(int delta) {
         jb.slot=limitar(jb.slot/6+delta,0,6)*6+jb.slot%6;jb.notice=0;
     } else if (jb.page==INVENTORY && jb.items)
         jb.item=min(jb.items-1,limitar(jb.item/9+delta,0,(jb.items-1)/9)*9+jb.item%9);
+    jb.previewPending=jb.result=jb.clicked=0;
     journalFocus();
 }
 static void saveResult(void) {
@@ -62,12 +65,13 @@ static int journalAction(int action,int click) {
     if (jb.page==SETTINGS && action>=JOPTION && action<JOPTION+optionCount()) {
         jb.option=action-JOPTION;adjustSetting(jb.option,1);journalFocus();
     } else if (jb.page==INVENTORY && jb.items) {
+        jb.previewPending=jb.result=jb.products.count=0;
         if (action>=JITEM && action<JITEM+9) {
             int target=jb.item/9*9+action-JITEM;
             if (target>=jb.items) return KEEP_READING;
             jb.item=target;journalFocus();
-            if (twice && jb.canDouble && selectInventory(jb.item,1,1)) return FINISH_COMBINE;
-            jb.canDouble=jb.hand && jb.hand!=jb.object[jb.item];
+            if (twice && jb.doubleSource && selectInventory(jb.item,1,1)) return FINISH_COMBINE;
+            jb.doubleSource=jb.hand!=jb.object[jb.item]?carriedIndex(jb.hand)+1:0;
             selectInventory(jb.item,0,0);
         } else if (action==JHOLD) selectInventory(jb.item,0,0);
         else if (action==JCOMBINE && selectInventory(jb.item,1,0)) return FINISH_COMBINE;
@@ -94,6 +98,7 @@ static void journalDirection(int dx,int dy) {
     } else if (jb.modal) jb.focus=jb.focus==JNO?JYES:JNO;
     else if (jb.page==HISTORY) turnJournal(dx?dx:dy);
     else if (jb.page==INVENTORY && jb.items) {
+        jb.previewPending=jb.result=0;
         jb.item=limitar(jb.item+dx+3*dy,0,jb.items-1);journalFocus();
     } else if (jb.page==DISK) {
         if (dx<0) journalFocus();
@@ -129,11 +134,75 @@ static void moveJournalMouse(int force) {
     if (!force && x==px && y==py) return;
     px=x;py=y;
     int next=hitJournal();
+    if (jb.previewPending) jb.hoverTime=GetTickCount();
     if (next!=jb.hover || !jb.mouse) {
         jb.dirty=1;jb.mouse=1;jb.hover=next;
-        if (next>=JITEM && next<JITEM+9) {
-            int item=jb.item/9*9+next-JITEM;
-            if (item<jb.items) jb.item=item;
-        } else if (next>=JOPTION && next<JOPTION+optionCount()) jb.option=next-JOPTION;
+        /* Don't replace the preview with every icon crossed on the way
+           to the link. Clicks and drops always use the live hit test. */
+        jb.previewPending=next>=JITEM && next<JITEM+9 && !jb.drag.source;
+        jb.hoverTime=GetTickCount();
+        if (next>=JOPTION && next<JOPTION+optionCount()) jb.option=next-JOPTION;
     }
+}
+static int itemUnderPointer(void) {
+    int action=hitJournal();
+    if (action<JITEM || action>=JITEM+9) return -1;
+    int index=jb.item/9*9+action-JITEM;
+    return index<jb.items?index:-1;
+}
+static void cancelItemDrag(void) {
+    jb.drag=(ItemDrag){0};jb.clicked=0;jb.dirty=1;
+    jb.previewPending=jb.hover>=JITEM && jb.hover<JITEM+9;
+    jb.hoverTime=GetTickCount();
+}
+static int inventoryMouse(int keys,int *press) {
+    int index=itemUnderPointer();
+    DWORD now=GetTickCount();
+    if (jb.previewPending && now-jb.hoverTime>=145 && (!jb.result || now-jb.resultTime>=1800)) {
+        jb.previewPending=0;
+        if (index>=0) {
+            jb.item=index;jb.result=0;jb.dirty=1;journalFocus();
+        }
+    }
+    if (jb.drag.source && *press) {
+        cancelItemDrag();
+        *press&=~(64|1024); /* Back cancels the gesture without closing. */
+        return KEEP_READING;
+    }
+    if ((*press&1024) && index>=0) {
+        *press&=~1024;
+        if (!jb.hand || jb.hand==jb.object[index]) return KEEP_READING;
+        jb.item=index;journalFocus();
+        return journalAction(JCOMBINE,0);
+    }
+    if ((*press&32) && index>=0) {
+        *press&=~32;
+        jb.result=jb.previewPending=jb.products.count=0;
+        jb.drag=(ItemDrag){index+1,px,py,0};
+        jb.dirty=1;
+    }
+    if (!jb.drag.source) return KEEP_READING;
+    int moving=jb.drag.moved;
+    trackItemDrag(&jb.drag,px,py,max(5,libroH/110));
+    if (jb.drag.moved!=moving) {
+        /* Read the sprite only once, not every frame the cursor moves. */
+        if (!readItemIcon(*(char**)(jb.object[jb.drag.source-1]+4),&draggedIcon)) draggedIcon.w=0;
+        jb.dirty=1;
+    }
+    if (keys&32) return KEEP_READING;
+    ItemDrag drag=jb.drag;
+    jb.drag=(ItemDrag){0};
+    jb.dirty=1;
+    int action=itemRelease(drag,index);
+    if (action==ITEM_CLICK) return journalAction(JITEM+index%9,1);
+    cancelItemDrag();
+    if (action==ITEM_COMBINE) {
+        int source=drag.source-1;
+        selectInventory(source,0,0);
+        if (jb.hand==jb.object[source]) {
+            jb.item=index;journalFocus();
+            return journalAction(JCOMBINE,0);
+        }
+    }
+    return KEEP_READING;
 }
