@@ -261,7 +261,9 @@ mods/recursos/plus/pack-chapter.sh
 
 [pack-door.sh](pack-door.sh) splits the painted door into the two faces used by the original animation. [pack-hud.sh](pack-hud.sh) converts the frames and digits to SGI textures. [pack-surfaces.sh](pack-surfaces.sh) prepares the other temple, village, forest and flyby textures.
 
-[pack-simon.c](pack-simon.c) combines the eyes and mouths into the facial expressions used by the game. [pack-simon.sh](pack-simon.sh) also packs the costume tiles. [pack-signs.c](pack-signs.c) draws localized directions and preserves the gnomish puzzle. [pack-chapter.c](pack-chapter.c) combines the book, extensions, wordmark and each language's lettering. Pass one language code to [pack-chapter.sh](pack-chapter.sh) to build all six pages in that language.
+[pack-simon.c](pack-simon.c) combines the eyes and mouths into the facial expressions used by the game. [pack-simon.sh](pack-simon.sh) takes the red fabric for the hat and the top left of the jeans sheet from [SimonRobe](SimonRobe.png). It matches opposite edges of the hat texture where they meet at the back and along the brim. The game lights the folds in the robe as Simon moves.
+
+[pack-signs.c](pack-signs.c) draws localized directions and preserves the gnomish puzzle. [pack-chapter.c](pack-chapter.c) combines the book, extensions, wordmark and each language's lettering. Pass one language code to [pack-chapter.sh](pack-chapter.sh) to build all six pages in that language.
 
 The travel maps load the saved illustrations directly. [travel_map.h](travel_map.h) reads each destination's coordinates, name and availability from the running game. [travel_draw.h](travel_draw.h) adds the pins, destination strip and moving marker.
 
