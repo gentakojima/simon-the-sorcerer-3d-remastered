@@ -190,16 +190,24 @@ static void inventoryCheck(HDC dc,int x,int y) {
     if (tick) DeleteObject(tick);
 }
 static void pairResult(HDC dc) {
-    int ok=jb.result>0,y=ok?345:432;
-    if (ok) {
+    int waiting=inventoryPair.pending,ok=jb.result>0,y=ok || waiting?345:432;
+    if (waiting) journalHeading(dc,1,"Combining...");
+    else if (ok) {
         ink(dc,550,157,296,67,"It worked!",42,inkEmerald,1);
         ornament(dc,549,231,298,6,inkGold);
     } else journalHeading(dc,1,"No change");
     int ingredients[]={inventoryPair.source,inventoryPair.target};
     for (int i=0;i<2;i++)
         namedBadge(dc,inventoryPair.ids[ingredients[i]],(636+124*i)*libroW/1000,
-                   y*libroH/1000,libroH*(ok?126:153)/1000);
+                   y*libroH/1000,libroH*(ok || waiting?126:153)/1000);
     inscription(dc,cajaLibro(671,y-46,54,92),L"+",64,inkBrown,1,DT_CENTER);
+    if (waiting) {
+        ornament(dc,584,449,228,7,inkGold);
+        inscription(dc,cajaLibro(543,468,310,266),jb.pairLine,28+sizeIndex*4,inkBrown,0,
+                    DT_WORDBREAK|DT_CENTER);
+        if (jb.pairSpeaking && canSkip) ink(dc,548,755,300,65,"Skip line",30,inkRed,1);
+        return;
+    }
     if (!ok) {
         ornament(dc,584,566,228,7,inkGold);
         ink(dc,541,590,314,84,"Try another pair.",32,inkBrown,1);
@@ -238,6 +246,14 @@ static void journalItems(HDC dc) {
     int pair=target>=0 && target<jb.items && target!=source;
     for (int i=0;i<9;i++) {
         int n=first+i,x=155+(i%3)*106,y=254+(i/3)*169;
+        /* UseItem may have freed either object before its dialogue ends.
+           Only use the copied inventory IDs during that time. */
+        if (inventoryPair.pending) {
+            itemFrame(dc,x,y,145,n==inventoryPair.target,n==inventoryPair.source);
+            if (n<inventoryPair.pending)
+                namedBadge(dc,inventoryPair.ids[n],(x+41)*libroW/1000,(y+72)*libroH/1000,115*libroH/1000);
+            continue;
+        }
         int available=n<jb.items;
         BYTE *obj=available?jb.object[n]:NULL;
         int select=dragging?target==n:jb.item==n;
@@ -249,6 +265,7 @@ static void journalItems(HDC dc) {
                 if (jb.products.indices[j]==n) inventoryCheck(dc,x+75,y+13);
         }
     }
+    if (inventoryPair.pending) {pairResult(dc);return;}
     int pages=(jb.items+8)/9;
     if (pages>1) journalPager(dc,0,page,pages,"Previous","Next");
     else {

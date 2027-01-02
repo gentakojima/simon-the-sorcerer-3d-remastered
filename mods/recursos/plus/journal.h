@@ -255,6 +255,38 @@ static void requestJournal(int page) {
         openPage(page);pulsar(VK_SPACE);emitir();
     } else openJournal(page,0);
 }
+/* Some unsuccessful attempts play a spoken reply. The script owns the
+   book until InteractionOn, so keep its contents visible without entering
+   browseJournal again or accepting a second inventory action. */
+static void waitForPair(void) {
+    BYTE *line=CAMPO(BYTE,0x6bc)?CAMPO(BYTE*,0x624):NULL;
+    WCHAR text[LINE_LEN]={0};
+    if (line && textos) decodeLine(text,line);
+    if (jb.pairSpeaking!=!!line || lstrcmpW(jb.pairLine,text)) {
+        jb.pairSpeaking=!!line;
+        lstrcpyW(jb.pairLine,text);
+        jb.dirty=1;
+    }
+    if (jb.dirty) paintJournal();
+    int click=raton && (GetAsyncKeyState(VK_LBUTTON)&0x8000) && cursorOverGame();
+    int down=click || ((GetAsyncKeyState(VK_RETURN)|GetAsyncKeyState(VK_LCONTROL))&0x8000);
+    if (canSkip && line && down && !skip.previous) {
+        finishLine(0);
+        /* Stop just the active voice sample using the game's own method.
+           Ending the script wait alone leaves the audio playing. */
+        BYTE *audio=*(BYTE**)0x67c0c8;
+        if (audio) ((BookMethod)0x476fb0)(audio);
+    }
+    skip.previous=down;
+    if (raton && line && canSkip) {
+        POINT pt;
+        if (gameCursor(&pt) && (pt.x!=px || pt.y!=py)) {
+            px=limitar(pt.x,0,ancho-1);py=limitar(pt.y,0,alto-1);
+            jb.mouse=1;
+        }
+    }
+    displayJournal(line && canSkip && jb.mouse);
+}
 static int journalBackend(void) {
     if (pendingLoad && (ahora-loadRequested>8000 || gameBook())) pendingLoad=0;
     if (pendingLoad && !CAMPO(BYTE,0x6c8)) {
@@ -276,6 +308,7 @@ static int journalBackend(void) {
     if (!prepareJournal()) return 0;
     if (leavingJournal || !canTurn()) {
         if (leavingJournal) displayJournal(0);
+        else if (inventoryPair.pending) waitForPair();
         else {
             ss.Blt(spread,NULL,paper,NULL,DDBLT_WAIT,NULL);
             displayJournal(0);

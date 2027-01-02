@@ -30,6 +30,8 @@ typedef struct {
     ItemDrag drag;
     InventoryProducts products;
     int result;
+    int pairSpeaking;
+    WCHAR pairLine[LINE_LEN];
 } Journal;
 static Journal jb;
 static int journalOn,paperTabs,wideJournal,deskSpan;

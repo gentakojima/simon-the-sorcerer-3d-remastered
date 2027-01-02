@@ -488,7 +488,8 @@ during dialogue or on the title screen.
   the second. The **Combine with** link still shows the item in Simon's hand.
   With the keyboard, press Enter to hold an item, highlight the second with
   the arrow keys and press X. The right page shows what the pair produced.
-  Each new item gets a green check mark in the grid.
+  Each new item gets a green check mark in the grid. If Simon comments on a
+  pair, both items stay visible. Click or press Enter to skip his line.
 - **Saves** lists all 42 slots in groups of six. Keep the suggested name or type
   your own. Overwriting, loading during play and quitting ask for confirmation.
   Quit returns to the desktop. On launch, the saved-games setting opens this tab

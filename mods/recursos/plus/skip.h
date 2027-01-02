@@ -41,11 +41,16 @@ static void finishLine(int advance) {
         *(float*)(line+0x4c)=now-1.f;
         if (speaker) skip.owner=speaker;
     }
-    BYTE **entry=CAMPO(BYTE**,0x2650);
+    /* The engine queues procedures started inside the book separately
+       (437968). End the speaking task's wait in that same queue, or the
+       caption will vanish while the inventory still waits for the voice. */
+    int inBook=CAMPO(BYTE,0x6c8);
+    BYTE **entry=CAMPO(BYTE**,inBook?0x2668:0x2650);
     for (int i=0;entry && i<512;i++,entry=(BYTE**)entry[1]) {
         BYTE *task=entry[0];
         if (!task || task[0x15]) continue;
-        if ((speaking && task==speaker) || ((advance || (speaking && !speaker)) && cinematicTask(task))) {
+        if ((speaking && task==speaker) ||
+            (!inBook && (advance || (speaking && !speaker)) && cinematicTask(task))) {
             float *deadline=(float*)(task+4);
             const char *name=*(char**)(task+0x1c);
             if (advance && FLAG(512)==5 && name && !stricmp(name,"Z1R1CutScene"))
