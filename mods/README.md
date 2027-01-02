@@ -330,7 +330,8 @@ Keyboard and controller input restore Simon's own focus icons. Click to
 perform **Action**, or **Examine** if that is the only available verb.
 For example, clicking the carved altar examines it. Clicking the lever by
 the gate pulls it. Hold the left button for 350 ms to choose a verb first.
-**Use** appears with the held item's icon when available. Click a row or
+The brass frame, eye and hand match the HUD. The Fairy Godmother appears
+in her own portrait, and **Use** shows the item Simon is holding. Click a row or
 drag to it and release. Right-click, click outside or use Esc to dismiss
 the list. Holding over empty ground shows actions if Simon is looking at
 a nearby target. From Chapter Two you can also [call the Fairy Godmother](#objectives-and-puzzle-hints)

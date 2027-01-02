@@ -54,6 +54,14 @@ int main(void) {
                 assert(a.left>=0 && a.left+a.w<=w && a.top>=0 && a.top+a.h<=h);
                 assert(actionHit(&a,x,h-1)==-1);
                 assert(actionHit(&a,a.left+a.w/2,a.top+a.h-a.pad-1)==ACT_FAIRY);
+                a=verbLayout(w,h,x,h/2,mask|VERB_FAIRY);
+                assert(actionHit(&a,x,h/2)==-1);
+                int fy=a.top+a.pad+(a.count-1)*a.row+a.row/2;
+                /* The portrait, text and ruby all select the same action. */
+                assert(actionHit(&a,a.left+a.pad+a.row/2,fy)==ACT_FAIRY);
+                assert(actionHit(&a,a.left+a.w/2,fy)==ACT_FAIRY);
+                assert(actionHit(&a,a.left+a.w-a.pad-a.row/2,fy)==ACT_FAIRY);
+                assert(actionHit(&a,a.left+a.w-a.pad,fy)==-1);
             }
         }
         for (int mask=1;mask<8;mask++) {

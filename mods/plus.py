@@ -1407,6 +1407,9 @@ def preparar(juego, medida, opciones):
                 repeats = {**FLYBY_COPIES, **BELL_COPIES}
         recursos[f"{folder}/{target}"] = model_textures(data,textures,repeats,image_ids)
         replacements[f"{folder}/{source}"] = f"{folder}/{target}"
+    if opciones.get("compact_actions"):
+        recursos["ActionInlay.png"] = (RECURSOS/"ActionInlay.png").read_bytes()
+        recursos["ActionHud.png"] = (RECURSOS/"Hud.png").read_bytes()
     if opciones.get("hud_hd"):
         folder = juego / "HUD-HD"
         if folder.is_symlink():

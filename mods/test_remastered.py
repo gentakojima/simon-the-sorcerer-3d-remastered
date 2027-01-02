@@ -143,6 +143,18 @@ class Remastered(unittest.TestCase):
         self.assertNotIn(b"HUD-HD/",(self.juego/"SimonPlus.exe").read_bytes())
         self.assertEqual(self.base,(self.juego/"Simon3D.exe").read_bytes())
 
+    def test_action_menu_has_its_own_hud_art(self):
+        self.cfg.update(compact_actions=True, hud_hd=False, hd_textures=False)
+        plus.preparar(self.juego,"1280x720",self.cfg)
+        for src, dst, size in (("Hud.png", "ActionHud.png", (1774,887)),
+                               ("ActionInlay.png", "ActionInlay.png", (2172,724))):
+            image=(self.juego/dst).read_bytes()
+            self.assertEqual(image,(plus.RECURSOS/src).read_bytes())
+            self.assertEqual(struct.unpack_from(">II",image,16),size)
+        self.assertIn("fairy",(plus.RECURSOS/"world/WorldHD.txt").read_text().splitlines())
+        self.assertFalse((self.juego/"HUD-HD").exists())
+        self.assertEqual(self.base,(self.juego/"Simon3D.exe").read_bytes())
+
     def test_silent_loading_only_for_silent_mode(self):
         chapter=configurar.mod(6)["transformar"](self.base,True)
         (self.juego/"Simon3D.exe").write_bytes(chapter)

@@ -1,3 +1,32 @@
+/* Only used for interactive scenery without a world icon. */
+static void missingWorldIcon(HDC dc,int action,int x,int y,int r) {
+    HGDIOBJ pen=SelectObject(dc,GetStockObject(DC_PEN));
+    HGDIOBJ brush=SelectObject(dc,GetStockObject(DC_BRUSH));
+    SetDCPenColor(dc,RGB(246,202,119));
+    SetDCBrushColor(dc,RGB(230,150,60));
+    int q=r/2;
+    if (action==ACT_EXAMINE) {
+        POINT eye[]={{x-r,y},{x-q,y-q},{x,y-q-1},{x+q,y-q},{x+r,y},
+                     {x+q,y+q},{x,y+q+1},{x-q,y+q}};
+        SetDCBrushColor(dc,RGB(255,235,174));
+        Polygon(dc,eye,8);
+        SetDCPenColor(dc,RGB(43,27,30));SetDCBrushColor(dc,RGB(34,141,130));
+        Ellipse(dc,x-q,y-q,x+q+1,y+q+1);
+        SetDCBrushColor(dc,RGB(37,24,30));
+        int p=max(1,q/2);
+        Ellipse(dc,x-p,y-p,x+p+1,y+p+1);
+        SetPixelV(dc,x-p,y-p,RGB(255,254,232));
+    } else {
+        int p=max(1,r/4);
+        POINT star[]={{x,y-r},{x+p,y-p},{x+r,y},{x+p,y+p},
+                      {x,y+r},{x-p,y+p},{x-r,y},{x-p,y-p}};
+        Polygon(dc,star,8);
+        SetDCBrushColor(dc,RGB(255,251,189));
+        Ellipse(dc,x-p,y-p,x+p+1,y+p+1);
+    }
+    SelectObject(dc,brush);SelectObject(dc,pen);
+}
+
 /* 091, 108. Render the icon without a decorative backing. Use the same
    screen rectangle and fade as its native NiScreenPolygon. */
 static OverlayBuffer iconBuffers[3];
@@ -10,7 +39,7 @@ static int drawHudItem(int slot,float *v,int offset,const ItemIcon *icon,int sym
         /* A few objects have verbs but no usable icon. */
         HDC dc;
         if (SUCCEEDED(IDirectDrawSurface4_GetDC(back,&dc))) {
-            actionSymbol(dc,symbol,x+w/2,y+h/2,min(w,h)/3);
+            missingWorldIcon(dc,symbol,x+w/2,y+h/2,min(w,h)/3);
             IDirectDrawSurface4_ReleaseDC(back,dc);
         }
         return 1;

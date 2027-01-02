@@ -10,15 +10,14 @@ typedef struct {
     int left,top,w,h,row,pad,count,first,verbs;
 } ActionLayout;
 static ActionLayout verbLayout(int w,int h,int x,int y,int verbs) {
-    int row=h/19;
+    int row=h/18;
     if (row<28) row=28;
     if (row>w/12) row=w/12;
-    int pad=(row+6)/8,offset=row/4;
-    int width=row*9/2,rows=0,first=-1;
-    if (verbs&VERB_FAIRY) {
-        width=row*7;
-        if (width>w/2-offset-pad) width=w/2-offset-pad;
-    }
+    int pad=(row+4)/7,offset=row/4;
+    /* A medallion and a jewelled finial flank the label. Keep the whole
+       frame on the same side of the cursor even on a narrow display. */
+    int width=row*(verbs&VERB_FAIRY?8:5),rows=0,first=-1;
+    if (width>w/2-offset-pad) width=w/2-offset-pad;
     for (int id=ACT_INTERACT;id<ACT_COUNT;id++) if (verbs&(1<<id)) {
         if (first<0) first=id;
         rows++;

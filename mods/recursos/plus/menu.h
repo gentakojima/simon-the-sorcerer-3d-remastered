@@ -23,25 +23,27 @@ static int menuHit(int x,int y) {
 static DWORD attenuate(DWORD src, unsigned k) {
     return (((src&0xff00ff)*k)>>8&0xff00ff)|((((src>>8&0xff00ff)*k)&0xff00ff00));
 }
+/* Average premultiplied colours and coverage together, staying inside
+   the source rectangle even if it is just one cell of a larger atlas. */
+static DWORD sampleArt(const DWORD *src,int stride,int sw,int sh,int x,int y,int w,int h) {
+    unsigned rb=0,ag=0;
+    for (int j=0;j<4;j++) {
+        const DWORD *row=src+((8*y+2*j+1)*sh/(8*h))*stride;
+        for (int i=0;i<4;i++) {
+            DWORD p=row[(8*x+2*i+1)*sw/(8*w)];
+            rb+=p&0xff00ff;ag+=(p>>8)&0xff00ff;
+        }
+    }
+    return ((rb>>4)&0xff00ff)|((ag<<4)&0xff00ff00);
+}
 static int makeLetter(Picture *out,const Picture *art,RECT r,int height) {
     int w=(r.right-r.left)*height/(r.bottom-r.top),h=height;
     if (w<=0 || h<=0) return 0;
     *out=(Picture){w,h,calloc(w*h,4)};
     if (!out->pixels) return 0;
-    /* Supersample into a permanently cached label. Avoid sampling adjacent
-       rows in the atlas, in particular the descender in "Settings". */
-    for (int y=0;y<h;y++) for (int x=0;x<w;x++) {
-        unsigned rb=0,ag=0;
-        for (int j=0;j<4;j++) {
-            int v=r.top+(y*8+2*j+1)*(r.bottom-r.top)/(8*h);
-            for (int i=0;i<4;i++) {
-                int u=r.left+(x*8+2*i+1)*(r.right-r.left)/(8*w);
-                DWORD p=art->pixels[v*art->w+u];
-                rb+=p&0xff00ff;ag+=(p>>8)&0xff00ff;
-            }
-        }
-        out->pixels[y*w+x]=((rb>>4)&0xff00ff)|((ag<<4)&0xff00ff00);
-    }
+    const DWORD *src=art->pixels+r.top*art->w+r.left;
+    for (int y=0;y<h;y++) for (int x=0;x<w;x++)
+        out->pixels[y*w+x]=sampleArt(src,art->w,r.right-r.left,r.bottom-r.top,x,y,w,h);
     return 1;
 }
 static void drawMenu(void) {

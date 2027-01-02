@@ -24,6 +24,8 @@ These files were made with the built-in image generator using local game artwork
 | 058 | Chapter One, extended landscape | [ChapterWide.png](ChapterWide.png) | [ChapterWide.txt](ChapterWide.txt) |
 | 059 | Background behind the publisher | [EmblemSky.png](EmblemSky.png) | [EmblemSky.txt](EmblemSky.txt) |
 | 059 | Adventure Soft emblem | [EmblemHD.png](EmblemHD.png) | [EmblemHD.txt](EmblemHD.txt) |
+| 081 | Tooled leather and ruby inlays for the mouse action menu | [ActionInlay.png](ActionInlay.png) | [ActionInlay.txt](ActionInlay.txt) |
+| 081 | Brass rails, rivets, hand and eye from the HUD | [Hud.png](Hud.png) | [Hud.txt](Hud.txt) |
 
 ## Chapter One
 
