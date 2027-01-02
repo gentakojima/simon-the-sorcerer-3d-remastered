@@ -4,6 +4,7 @@ import io
 import json
 import os
 from pathlib import Path
+import struct
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -155,6 +156,27 @@ class InstallationTests(unittest.TestCase):
             self.assertTrue(prep.call_args.args[2]["inventory_hd"])
             self.assertEqual(os.environ["SIMON_INVENTORY_HD"],"1")
             self.assertEqual(os.environ["SIMON_WORLD_ICONS"],"1")
+
+    def test_control_guide_follows_the_journal_even_without_hd_textures(self):
+        game=self.base/"Game"
+        (game/"Data").mkdir(parents=True)
+        (game/"Data/Data.sim").write_bytes(b"data")
+        (game/"Simon3D.exe").write_bytes(b"original")
+        (game/"settings.txt").write_bytes(b"driver\r\n800 * 600 * 32\r\n")
+        cfg=dict(plus.INICIAL,adaptador=True,hd_textures=False)
+        guide=game/"GuideBook.png"
+        art=(plus.RECURSOS/"GuideBook.png").read_bytes()
+        self.assertEqual(struct.unpack_from(">II",art,16),(1944,809))
+        with patch.object(plus,"variante",return_value=b"patched"), \
+                patch.object(plus,"journal_script",return_value=b"journal"):
+            plus.preparar(game,"1280x720",cfg)
+            self.assertFalse(guide.exists())
+            for wide,size in ((False,"1280x720"),(True,"2560x1080")):
+                with self.subTest(wide=wide):
+                    plus.preparar(game,size,dict(cfg,journal=True,wide_journal=wide))
+                    self.assertEqual(guide.read_bytes(),art)
+                    self.assertEqual((game/"JournalWide.png").is_file(),wide)
+                    guide.unlink()  # An existing install may lack the new book.
 
     def test_retired_input_switches_cannot_disable_devices_on_upgrade(self):
         game=self.base/"Game"

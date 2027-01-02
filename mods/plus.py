@@ -1437,6 +1437,7 @@ def preparar(juego, medida, opciones):
         if journal:
             data = journal_script(data)
             recursos["JournalHD.png"] = (RECURSOS/"Journal.png").read_bytes()
+            recursos["GuideBook.png"] = (RECURSOS/"GuideBook.png").read_bytes()
             if opciones.get("wide_journal"):
                 recursos["JournalWide.png"] = (RECURSOS/"JournalWide.png").read_bytes()
         if opening_enabled:

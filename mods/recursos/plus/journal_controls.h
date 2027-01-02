@@ -24,6 +24,7 @@ static void openControlGuide(int click) {
     jb.learned=controlProgress(jb.inGame);
     if (!fairyGuide && !fairyHints) jb.learned&=~CONTROL_FAIRY;
     jb.guidePage=0;
+    prepareGuideDesk();
     selectGuideTab(tab);
 }
 

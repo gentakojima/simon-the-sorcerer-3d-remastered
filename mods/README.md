@@ -188,18 +188,16 @@ measurements and can differ on another desktop.
 
 ## Controls
 
-Mouse and controller support are experimental. Both still need work,
-especially near obstacles, doorways and changes of camera.
-
 Click, press Enter or use the bottom face button to reveal the main menu.
 Press Esc or Start / Options to hide it. Select **Settings** to open the book.
 
 Mouse, keyboard and controller input are available together. To review the
 controls, open **Options → Control guide** at the top of **Controls & game**.
-During play you can also press **F2**, then **Enter**. Choose Mouse, Keyboard
+During play you can also press **F2**, then **Enter**. The camera moves to
+a second book on the desk. Choose Mouse, Keyboard
 or Controller to compare bindings on the same page. Use Left and Right to
-change tabs, Up and Down or the wheel to turn pages, and Back or Esc to
-return to Options.
+change tabs and Up and Down or the wheel to turn pages. Click the arrow
+on the seal or press Esc to return to the first book.
 
 The title screen shows the basic controls. During play the guide checks
 the current save each time it opens. Sprint, Look and Crouch appear after
@@ -784,7 +782,8 @@ triggers rollback. If the OS cannot restore a file, keep any
 [Adapter source](recursos/plus/adapter.c) · [Mouse targets](recursos/plus/picking.h) ·
 [Route planner](recursos/plus/pathfinding.h) · [Temple ramps](recursos/plus/corridor.h) · [Dialogue](recursos/plus/dialogue.h) ·
 [Book](recursos/plus/journal.h) · [Artwork](recursos/plus/Journal.png) ·
-[Book art prompt](recursos/plus/Journal.txt) · [Languages](recursos/plus/strings.tsv)
+[Book art prompt](recursos/plus/Journal.txt) · [Control guide](recursos/plus/GuideBook.png) ·
+[Guide art prompt](recursos/plus/GuideBook.txt) · [Languages](recursos/plus/strings.tsv)
 
 [Frame limiter](recursos/plus/frame_limit.h) · [HUD layout](recursos/plus/hud.h) ·
 [HUD artwork](recursos/plus/Hud.png) · [HUD art prompt](recursos/plus/Hud.txt) ·

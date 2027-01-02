@@ -4,6 +4,7 @@ These files were made with the built-in image generator using local game artwork
 
 | Mod | Illustration | Source | Prompt |
 | --- | --- | --- | --- |
+| 033 | Control guide on the wizard’s desk | [GuideBook.png](GuideBook.png) | [GuideBook.txt](GuideBook.txt) |
 | 044 | Desk beyond the book | [JournalWide.png](JournalWide.png) | [JournalWide.txt](JournalWide.txt) |
 | 045 | Panoramic sky and temple | [LoadingWide.png](LoadingWide.png) | [LoadingWide.txt](LoadingWide.txt) |
 | 047 | Two animated gate panels | [FlybyDoor.png](FlybyDoor.png) | [FlybyDoor.txt](FlybyDoor.txt) |

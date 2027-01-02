@@ -1,6 +1,7 @@
-/* Mod 033. A single modal book. The engine is suspended during browsing.
+/* Mod 033. Both books share one modal session. The engine is suspended during browsing.
    Its existing serializers, held-item code and combination scripts remain
    authoritative. Changing a tab never invokes a native page turn. */
+#include "desk_pan.h"
 #include "journal_draw.h"
 #include "journal_controls.h"
 #include "journal_pages.h"
@@ -30,9 +31,11 @@ static int prepareJournal(void) {
     return readSettings() && journalAssets();
 }
 static int paintJournal(void) {
-    if (FAILED(ss.Blt(spread,NULL,paper,NULL,DDBLT_WAIT,NULL))) return 0;
+    int manual=jb.guideTab && guideSpread;
+    Surf *target=manual?guideSpread:spread;
+    if (FAILED(ss.Blt(target,NULL,manual?guidePaper:paper,NULL,DDBLT_WAIT,NULL))) return 0;
     HDC dc;
-    if (FAILED(IDirectDrawSurface4_GetDC(spread,&dc))) return 0;
+    if (FAILED(IDirectDrawSurface4_GetDC(target,&dc))) return 0;
     SetViewportOrgEx(dc,(deskSpan-libroW)/2,0,NULL);
     SetBkMode(dc,TRANSPARENT);
     jb.count=0;
@@ -43,18 +46,24 @@ static int paintJournal(void) {
     else if (jb.page==INVENTORY) journalItems(dc);
     else journalSaves(dc);
     SetViewportOrgEx(dc,0,0,NULL);
-    IDirectDrawSurface4_ReleaseDC(spread,dc);
+    IDirectDrawSurface4_ReleaseDC(target,dc);
     jb.dirty=0;
     return 1;
 }
-static void displayJournal(int cursorOn) {
-    int left=(ancho-deskSpan)/2;
-    RECT dst={left,libroY,left+deskSpan,libroY+libroH};
+static void deskStrip(Surf *source,int sx,int x,int width) {
+    if (!width) return;
+    RECT from={sx,0,sx+width,libroH},to={x,libroY,x+width,libroY+libroH};
+    ss.Blt(back,&to,source,&from,DDBLT_WAIT,NULL);
+}
+static void displayDesk(int cursorOn,unsigned elapsed) {
+    int left=(ancho-deskView)/2;
     if (left || libroY) {
         DDBLTFX fx={0};fx.dwSize=sizeof fx;fx.dwFillColor=0x100b0b;
         ss.Blt(back,NULL,NULL,NULL,DDBLT_WAIT|DDBLT_COLORFILL,&fx);
     }
-    ss.Blt(back,&dst,spread,NULL,DDBLT_WAIT,NULL);
+    DeskWindow view=deskWindow(deskSpan,deskView,elapsed,jb.guideTab && guideSpread);
+    deskStrip(spread,view.journalX,left,view.journalWidth);
+    deskStrip(guideSpread,view.guideX,left+view.journalWidth,view.guideWidth);
     if (cursorOn && jb.drag.moved) {
         int size=libroH/14;
         HDC dc;
@@ -64,6 +73,16 @@ static void displayJournal(int cursorOn) {
         }
     }
     if (cursorOn) puntero();
+}
+static void displayJournal(int cursorOn) {
+    displayDesk(cursorOn,DESK_TRAVEL_MS);
+}
+static DWORD deskTime(void) {
+    static LARGE_INTEGER frequency;
+    LARGE_INTEGER tick;
+    if (!frequency.QuadPart) QueryPerformanceFrequency(&frequency);
+    if (!frequency.QuadPart || !QueryPerformanceCounter(&tick)) return GetTickCount();
+    return (DWORD)(tick.QuadPart*1000/frequency.QuadPart);
 }
 static int journalKeys(void) {
     return entradaLibro()|(historyDown()<<13)|
@@ -122,6 +141,8 @@ static int journalKeyCommand(int p) {
 }
 static int browseJournal(void) {
     int previous=journalKeys(),done=0;
+    int travelling=0;
+    DWORD departure=0;
     DWORD released=0,repeat=0,presented=0;
     int refresh=1,lastX=0,lastY=0,lastMouse=0,prime=0;
     for (;;) {
@@ -132,7 +153,7 @@ static int browseJournal(void) {
             if (msg.message==WM_PAINT || msg.message==WM_DISPLAYCHANGE) refresh=1;
             if (done && msg.message>=WM_KEYFIRST && msg.message<=WM_KEYLAST) continue;
             if (msg.message==WM_MOUSEWHEEL && raton && !jb.modal) {
-                turnJournal(GET_WHEEL_DELTA_WPARAM(msg.wParam)>0?-1:1);jb.dirty=1;
+                if (!travelling) {turnJournal(GET_WHEEL_DELTA_WPARAM(msg.wParam)>0?-1:1);jb.dirty=1;}
             } else if (msg.message>=WM_KEYFIRST && msg.message<=WM_KEYLAST) {
                 if (jb.modal==NAMING && msg.message==WM_KEYDOWN) TranslateMessage(&msg);
                 if (jb.modal==NAMING && msg.message==WM_CHAR && msg.wParam>=32) {
@@ -152,12 +173,32 @@ static int browseJournal(void) {
             if (!keys || now-released>950) return done;
             Sleep(8);continue;
         }
+        /* Reuse the two painted surfaces for the entire camera move.
+           Keep polling focus, quit and key releases. Don't let a click
+           on a passing page select something on the destination page. */
+        if (travelling) {
+            DWORD tick=deskTime(),elapsed=tick-departure;
+            previous=keys;repeat=now+350;
+            if (elapsed<DESK_TRAVEL_MS) {
+                if (jb.guideTab && (press&(64|128|256|1024|131072|262144))) {
+                    switchJournal(SETTINGS);
+                    elapsed=DESK_TRAVEL_MS-elapsed;
+                    departure=tick-elapsed;
+                }
+                displayDesk(0,elapsed);
+                if (FAILED(flipFrame(primaria,NULL,DDFLIP_WAIT))) return FINISH_BOOK;
+                Sleep(1);continue;
+            }
+            travelling=0;refresh=1;press=0;
+            if (!jb.guideTab) releaseGuideDesk();
+        }
         if (keys!=previous) repeat=now+350;
         else if ((keys&15) && (LONG)(now-repeat)>=0) {press|=keys&15;repeat=now+125;}
         previous=keys;
         moveJournalMouse(press&(32|1024));
         if (jb.page==INVENTORY && raton && jb.items)
             done=inventoryMouse(keys,&press);
+        int wasGuide=!!jb.guideTab;
         if (!done) done=journalKeyCommand(press);
         if (done) {released=now;continue;}
         /* A stationary spread needs no continuous full-screen copies. Keep
@@ -169,6 +210,10 @@ static int browseJournal(void) {
         if (!prime && !moved && now-presented<500) {Sleep(8);continue;}
         if (prime) --prime;
         if (jb.dirty && !paintJournal()) return FINISH_BOOK;
+        if (guideSpread && wasGuide!=!!jb.guideTab) {
+            travelling=1;departure=deskTime();
+            continue;
+        }
         refresh=0;lastX=px;lastY=py;lastMouse=jb.mouse;presented=now;
         displayJournal(jb.mouse);
         if (FAILED(flipFrame(primaria,NULL,DDFLIP_WAIT))) return FINISH_BOOK;
@@ -176,6 +221,7 @@ static int browseJournal(void) {
     }
 }
 static void leaveJournal(int result) {
+    releaseGuideDesk();
     if (jb.changed) guardarLibro();
     if (jb.pagination.font) DeleteObject(jb.pagination.font);
     jb.pagination.font=NULL;

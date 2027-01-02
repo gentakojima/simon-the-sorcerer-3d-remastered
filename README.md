@@ -4,7 +4,7 @@
 
 Play Simon 3D in widescreen with a mouse, a controller or the original keyboard controls. The launcher builds a separate, playable copy from **your installed game**. It leaves the original installation and its saves alone.
 
-**Mouse and controller support are experimental.** Both still need improvement. There is also [no fix yet for the final puzzle](#game-ending).
+The [final puzzle](#game-ending) still works as it does in the original game.
 
 ![The Remastered title screen in ultrawide](mods/previews/loading.jpg)
 
@@ -91,7 +91,13 @@ The gameplay clips were recorded at 1280 × 720 (16∶9). Each pair starts from 
 - **Automatic input switching** lets you move between mouse, keyboard and controller during play. Pick up a controller or move the mouse to use it.
 - **Camera-relative movement** makes Simon follow the direction you press on screen. Hold a direction through a fixed camera cut to keep moving along the same path. Release it or change direction to use the new view.
 - **Tank controls** apply automatically while Simon is crouching. Left and right turn him in place. Up and down move him forward and backward. Choose **Options → Movement → Tank** to use them while standing too.
+- **Instant steering** lets Simon reverse direction in a single step with the left stick or D-pad in camera-relative mode. With the arrow keys, he turns quickly towards the new heading.
 - **Wall sliding** guides Simon along walls and railings when you approach at an angle with the keyboard or a controller.
+
+| Original collision response | Instant steering and wall sliding |
+| --- | --- |
+| ![Simon turns slowly and stops against the railing](mods/previews/steering-off.gif) | ![Holding the same direction sends Simon along the railing and down the stairs](mods/previews/steering-on.gif) |
+
 - **Faster running** lets Simon cover ground 50% faster with the keyboard, mouse, D-pad or a fully tilted stick. Walking and crawling keep their original speeds.
 - **Sprint** reaches 60% above the original sprint speed. Use Caps Lock on a keyboard, middle-click a destination with the mouse or press the left stick on a controller. Simon slows down as he approaches a mouse destination.
 - **On-screen prompts** follow the device you last used. New movement shortcuts appear as Simon learns them. The prompts disappear during conversations and scripted scenes.
@@ -99,7 +105,7 @@ The gameplay clips were recorded at 1280 × 720 (16∶9). Each pair starts from 
 
 ![The white sight turns gold over a peach. Simon throws the Chakara and the peach falls from the tree.](mods/previews/chakara.gif)
 
-### Point-and-click controls · Experimental
+### Point-and-click controls
 
 - **Click to move** sends Simon to the spot you choose. He runs on a single click and walks on a double-click by default. You can swap the two in Options.
 - **Pathfinding** guides Simon around obstacles such as the altar in the first room and through open doorways.
@@ -120,19 +126,11 @@ The gameplay clips were recorded at 1280 × 720 (16∶9). Each pair starts from 
 - **First-person view** hides the pointer and follows the mouse as you look around or aim the Chakara. When crouching, drag with the right button to turn and look up or down. Release to point and click from that angle. Middle-click to stand up.
 - **HUD shortcuts** let you click the eye to examine a nearby target, click the hand to open Inventory or right-click the hand to use an item. Scroll over either frame to cycle through targets or items.
 
-### Controller support · Experimental
+### Controller support
 
 - **Gamepad input** works through XInput. Button prompts use the detected controller layout. You can choose Xbox, PlayStation, Nintendo or generic labels manually.
-- **Instant steering** lets you reverse direction in a single step with the left stick or D-pad while using camera-relative movement.
-
-| Original collision response | Instant steering and wall sliding |
-| --- | --- |
-| ![Simon turns slowly and stops against the railing](mods/previews/steering-off.gif) | ![Holding the same direction sends Simon along the railing and down the stairs](mods/previews/steering-on.gif) |
-
 - **Analog speed** lets you ease from a walk into a run by tilting the stick further. Hold the right trigger to walk.
 - **Independent outdoor camera** lets you move Simon with the left stick and turn the camera with the right, even while walking. Choose **Camera relative** to use it in the temple grounds and the open world.
-
-Watch the original automatic camera swing around when Simon changes direction. The circles show the stick inputs for movement (L) and camera control (R).
 
 | Classic camera | Right-stick camera |
 | --- | --- |
@@ -168,7 +166,7 @@ Press **G**, hold **RT** and tap **View** on a controller (**R2 + Create/Share**
 - **Faster menu fades** shorten the wait when you open the title menu or select an entry.
 - **The title menu** stays open until you choose an entry or dismiss it. Settings opens the book's Options tab.
 - **A redesigned book** brings Inventory, Saves, History and Options together in four tabs.
-- **The in-game control guide** explains each action on separate Mouse, Keyboard and Controller tabs. Open **Options → Control guide** to review what Simon has learned in the current save. The instructions reflect your movement settings and button layout.
+- **A second book on the desk** explains the controls Simon has learned in your current save. Choose **Options → Control guide** to move across to it. Its Mouse, Keyboard and Controller tabs reflect your movement settings and button layout.
 - **[Redrawn inventory icons](mods/recursos/plus/Art.md#inventory-icons)** make it easier to tell similar items apart. You can see which cans are open and which jars hold each species of butterfly, both in the book and in Simon’s hand.
 - **New items** fly from Simon to the inventory frame, which lights up as they arrive. If you collect several items at once, their icons appear one after another.
 - **Drag and drop** one inventory item onto another to combine them. If Simon is already holding the first item, right-click the second.
@@ -273,7 +271,7 @@ No fix for the game's final puzzle has been implemented yet.
 
 ## Controls
 
-Press **F2** and **Enter** to open the control guide during play. Switch devices with Left and Right and turn pages with Up and Down or the mouse wheel. **Back** returns to Options.
+Press **F2** and **Enter** to open the control guide during play. Switch tabs with Left and Right and turn pages with Up and Down or the mouse wheel. Click the arrow on the wax seal or press **Esc** to return to Options.
 
 | Action | Keyboard | Mouse or controller |
 | --- | --- | --- |

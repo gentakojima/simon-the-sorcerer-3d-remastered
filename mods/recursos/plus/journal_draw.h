@@ -36,45 +36,100 @@ typedef struct {
     WCHAR pairLine[LINE_LEN];
 } Journal;
 static Journal jb;
-static int journalOn,paperTabs,wideJournal,deskSpan;
-static Picture cover;
-static Surf *paper,*spread;
+static int journalOn,paperTabs,wideJournal,deskSpan,deskView;
+static Picture cover,guideCover;
+static Surf *paper,*spread,*guidePaper,*guideSpread;
 static const int tabOrder[]={INVENTORY,DISK,HISTORY,SETTINGS};
 static const COLORREF inkBrown=RGB(64,31,16),inkRed=RGB(126,33,23),
     inkGold=RGB(171,103,34),inkFaint=RGB(134,99,69),inkLight=RGB(255,235,180);
 
 #include "paper_tabs.h"
 
+/* Retain the hidden margins at 16:9 so the candle, quill and key pass
+   through the frame intact when the desk scrolls. Hitboxes stay relative
+   to the centred, visible book. */
+static Surf *paintPaper(const Picture *image,int manual) {
+    Surf *surface=lienzo(deskSpan,libroH);
+    if (!surface) return NULL;
+    HDC dc;
+    if (FAILED(IDirectDrawSurface4_GetDC(surface,&dc))) {
+        IDirectDrawSurface4_Release(surface);return NULL;
+    }
+    BITMAPINFO b={0};b.bmiHeader.biSize=sizeof(BITMAPINFOHEADER);
+    b.bmiHeader.biWidth=image->w;b.bmiHeader.biHeight=-image->h;
+    b.bmiHeader.biPlanes=1;b.bmiHeader.biBitCount=32;
+    SetStretchBltMode(dc,HALFTONE);SetBrushOrgEx(dc,0,0,NULL);
+    int w=max(deskSpan,MulDiv(image->w,libroH,image->h));
+    int drawn=StretchDIBits(dc,(deskSpan-w)/2,0,w,libroH,0,0,image->w,image->h,
+                            image->pixels,&b,DIB_RGB_COLORS,SRCCOPY);
+    if (paperTabs || manual) {
+        SetViewportOrgEx(dc,(deskSpan-libroW)/2,0,NULL);
+        for (int i=0;i<(manual?3:4);i++) tabPaper(dc,i,0,manual);
+        SetViewportOrgEx(dc,0,0,NULL);
+    }
+    IDirectDrawSurface4_ReleaseDC(surface,dc);
+    if (drawn<=0) {IDirectDrawSurface4_Release(surface);return NULL;}
+    return surface;
+}
 static int journalAssets(void) {
     if (spread && paper) return 1;
     libroW=min(ancho,alto*16/9);libroH=min(alto,ancho*9/16);
     libroX=(ancho-libroW)/2;libroY=(alto-libroH)/2;
-    if (!cover.pixels && wideJournal && libroX>1)
+    if (!cover.pixels && wideJournal)
         cover=loadPicture(L"JournalWide.png",1942,809);
     if (!cover.pixels) cover=loadPicture(L"JournalHD.png",1672,941);
     if (!cover.pixels) return 0;
-    deskSpan=cover.w==1942?ancho:libroW;
-    if (!spread) spread=lienzo(deskSpan,libroH);
-    if (!paper) paper=lienzo(deskSpan,libroH);
-    if (!spread || !paper) return 0;
-    HDC dc;
-    if (FAILED(IDirectDrawSurface4_GetDC(paper,&dc))) return 0;
-    BITMAPINFO b={0};b.bmiHeader.biSize=sizeof(BITMAPINFOHEADER);
-    b.bmiHeader.biWidth=cover.w;b.bmiHeader.biHeight=-cover.h;
-    b.bmiHeader.biPlanes=1;b.bmiHeader.biBitCount=32;
-    SetStretchBltMode(dc,HALFTONE);SetBrushOrgEx(dc,0,0,NULL);
-    /* 044. Center-crop the painted desk at its natural aspect. Never widen
-       the pages to fill the display. */
-    int width=deskSpan>libroW?max(deskSpan,MulDiv(cover.w,libroH,cover.h)):libroW;
-    StretchDIBits(dc,(deskSpan-width)/2,0,width,libroH,0,0,cover.w,cover.h,cover.pixels,&b,DIB_RGB_COLORS,SRCCOPY);
-    if (paperTabs) {
-        SetViewportOrgEx(dc,(deskSpan-libroW)/2,0,NULL);
-        for (int i=0;i<4;i++) tabPaper(dc,i,0);
-        SetViewportOrgEx(dc,0,0,NULL);
+    deskView=cover.w==1942?ancho:libroW;
+    if (!spread) {
+        deskSpan=max(deskView,MulDiv(cover.w,libroH,cover.h));
+        spread=lienzo(deskSpan,libroH);
+        if (!spread && deskSpan>deskView) {
+            deskSpan=deskView;spread=lienzo(deskSpan,libroH);
+        }
     }
-    IDirectDrawSurface4_ReleaseDC(paper,dc);
-    if (!paperTabs) {free(cover.pixels);cover.pixels=NULL;}
-    return 1;
+    if (!spread) return 0;
+    paper=paintPaper(&cover,0);
+    return paper!=NULL;
+}
+static void releaseGuideDesk(void) {
+    if (guideSpread) IDirectDrawSurface4_Release(guideSpread);
+    if (guidePaper) IDirectDrawSurface4_Release(guidePaper);
+    guideSpread=guidePaper=NULL;
+}
+/* The first panel ends a few pixels short of the rolled map's tip.
+   Continue the grain into the second panel, round off the parchment
+   and fade its shadow before reaching the key. Source coordinates in
+   the two 809-pixel paintings, independent of the display resolution. */
+static void joinDesk(void) {
+    if (cover.w!=1942 || !guideCover.pixels) return;
+    for (int y=0;y<809;y++) {
+        const DWORD *edge=cover.pixels+(y+1)*cover.w-1;
+        DWORD *wood=guideCover.pixels+y*guideCover.w;
+        for (int x=0;x<28;x++) {
+            float t=x/28.f;
+            int amount=(int)(256*(1-t*t*(3-2*t)));
+            /* Don't mirror the curved edge of the scroll into the wood. */
+            DWORD sample=edge[y>528 && y<650?0:-x];
+            if (y>=573 && y<=619) {
+                float v=(y-596)/23.f;
+                float rim=8.f*(1-v*v)-x;
+                int shade=limitar(240-(int)(rim*28),0,256);
+                sample=over(tint(0x0b0300,shade),edge[-x/2]);
+            }
+            wood[x]=over(tint(sample,amount),wood[x]);
+        }
+    }
+}
+static void prepareGuideDesk(void) {
+    if (guideSpread) return;
+    if (!guideCover.pixels) {
+        guideCover=loadPicture(L"GuideBook.png",1944,809);
+        joinDesk();
+    }
+    if (!guideCover.pixels) return;
+    guidePaper=paintPaper(&guideCover,1);
+    if (guidePaper) guideSpread=lienzo(deskSpan,libroH);
+    if (!guideSpread) releaseGuideDesk();
 }
 static void jot(RECT r,int action) {
     if (!action || jb.count>=(int)(sizeof jb.hits/sizeof *jb.hits)) return;
@@ -168,19 +223,24 @@ static int journalTabAllowed(int tab) {
     return tab==SETTINGS;
 }
 static void journalIndex(HDC dc) {
-    const char *names[]={"Inventory","Saves","History","Options"};
-    const char *devices[]={"Mouse","Keyboard","Controller","Back"};
+    const char *pages[]={"Inventory","Saves","History","Options"};
+    const char *devices[]={"Mouse","Keyboard","Controller"};
+    int manual=!!jb.guideTab;
+    const char **names=manual?devices:pages;
     const int centers[]={216,399,601,784};
-    for (int i=0;i<4;i++) {
-        int action=tabOrder[i],x=centers[i],selected=jb.page==action,enabled=journalTabAllowed(action);
-        if (jb.guideTab) {
-            action=i==3?SETTINGS:JMOUSE+i;
-            names[i]=devices[i];selected=jb.guideTab==action;enabled=1;
-        }
+    if (manual && !guideSpread) {
+        /* Missing art or insufficient offscreen memory. Keep the guide
+           readable on the first book without its old index showing. */
+        fondo(dc,cajaLibro(104,0,792,115),RGB(53,28,13));
+    }
+    for (int i=0;i<(manual?3:4);i++) {
+        int action=manual?JMOUSE+i:tabOrder[i],x=centers[i];
+        int selected=(manual?jb.guideTab:jb.page)==action;
+        int enabled=manual || journalTabAllowed(action);
         int hot=highlighted(action) && enabled;
-        if (paperTabs) {
-            RECT r=paperTabBounds(i,selected);
-            if (selected) tabPaper(dc,i,1);
+        if (paperTabs || manual) {
+            RECT r=paperTabBounds(i,selected,manual);
+            if (selected || (manual && !guideSpread)) tabPaper(dc,i,selected,manual);
             if (enabled) jot(r,action);
             WCHAR text[64];localized(text,64,names[i]);
             InflateRect(&r,-libroW/90,0);
@@ -206,10 +266,11 @@ static void journalIndex(HDC dc) {
         } else if (hot) ornament(dc,x-38,101,76,4,inkLight);
     }
     /* A circular wax seal on the outer cover serves as the book clasp. */
-    int hot=highlighted(CLOSE_BOOK),r=libroH*(hot?42:38)/1000;
+    int link=manual?SETTINGS:CLOSE_BOOK;
+    int hot=highlighted(link),r=libroH*(hot?42:38)/1000;
     const int clasp=926;
     int x=libroW*clasp/1000,y=libroH*71/1000;
-    jot(cajaLibro(clasp-30,13,60,117),CLOSE_BOOK);
+    jot(cajaLibro(clasp-30,13,60,117),link);
     HGDIOBJ pen=SelectObject(dc,GetStockObject(NULL_PEN)),brush=SelectObject(dc,GetStockObject(DC_BRUSH));
     const COLORREF layers[]={RGB(51,19,6),RGB(239,185,76),RGB(91,25,11),RGB(236,156,56),
                                hot?RGB(178,49,26):RGB(129,31,21)};
@@ -221,8 +282,14 @@ static void journalIndex(HDC dc) {
     HPEN cross=CreatePen(PS_SOLID,max(2,r/8),RGB(255,235,157));
     pen=SelectObject(dc,cross);
     int u=r*36/100;
-    MoveToEx(dc,x-u,y-u,NULL);LineTo(dc,x+u,y+u);
-    MoveToEx(dc,x-u,y+u,NULL);LineTo(dc,x+u,y-u);
+    if (manual) {
+        int l=x-r/2;
+        MoveToEx(dc,x+r/2,y,NULL);LineTo(dc,l,y);
+        MoveToEx(dc,l+u,y-u,NULL);LineTo(dc,l,y);LineTo(dc,l+u,y+u);
+    } else {
+        MoveToEx(dc,x-u,y-u,NULL);LineTo(dc,x+u,y+u);
+        MoveToEx(dc,x-u,y+u,NULL);LineTo(dc,x+u,y-u);
+    }
     SelectObject(dc,pen);DeleteObject(cross);
-    if (hot) ink(dc,400,934,200,49,"Close Book",29,inkLight,1);
+    if (hot) ink(dc,400,934,200,49,manual?"Back":"Close Book",29,inkLight,1);
 }
