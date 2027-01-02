@@ -4,7 +4,7 @@
 typedef void *(__attribute__((thiscall)) *SceneReader)(void *,const char *,int);
 static SceneReader readModel;
 static int useTomb,useGrounds,useSimon,useLowerForest,useRavine,useTrader,useSummit,useFlames;
-static int useFairy;
+static int useFairy,useThrone;
 /* 100, 104. Both the script reader and StreamNif use the same immutable
    list. Each of the two indexes can supply up to 256 models. Compare
    the whole relative path, including the zone. */
@@ -56,6 +56,16 @@ static const char *sceneReplacement(const char *original) {
         return "Data\\Zone2Forest\\vendorHD.nif";
     if (useSummit && !_stricmp(path,"data\\Zone2Forest\\Z2SUB2BELLPRIEST.nif"))
         return "Data\\Zone2Forest\\ringerHD.nif";
+    if (useThrone) {
+        if (!_stricmp(path,"Data\\Zone2Forest\\Z2SUB2HIGHPRIEST1.nif"))
+            return "Data\\Zone2Forest\\priestHD.nif";
+        if (!_stricmp(path,"Data\\Zone2Forest\\Z2SUB2CUTSCENE2B.nif"))
+            return "Data\\Zone2Forest\\handoffHD.nif";
+        if (!_stricmp(path,"Data\\Zone2Forest\\Z2CSCENE2CLETTER.nif"))
+            return "Data\\Zone2Forest\\letterHD.nif";
+        if (!_stricmp(path,"Icons\\HighPriestLetter.nif"))
+            return "Icons\\CalypsoHD.nif";
+    }
     if (useFlames) {
         static const char *const fires[][2]={
             {"Data\\Z1Temple\\flames.nif","Data\\Z1Temple\\candleHD.nif"},
@@ -109,7 +119,8 @@ static void selectTempleModel(void) {
                    opcion("SIMON_ACRE_GAP") || opcion("SIMON_ACRE_FLOOR");
     useTrader=opcion("SIMON_TOMB_TRADER");
     useSummit=opcion("SIMON_TEMPLE_SUMMIT");
-    useGrounds=signs || useRavine || useTrader || useSummit ||
+    useThrone=opcion("SIMON_THRONE");
+    useGrounds=signs || useRavine || useTrader || useSummit || useThrone ||
                opcion("SIMON_TREE_FLOOR") || opcion("SIMON_TEMPLE_GROUNDS") ||
                opcion("SIMON_TREE_STAIRS") || opcion("SIMON_JUDAS_HUT") || opcion("SIMON_VILLAGE_HUTS");
     useSimon=opcion("SIMON_SIMON_FACES") || opcion("SIMON_SIMON_OUTFIT");
@@ -121,7 +132,7 @@ static void selectTempleModel(void) {
     if (memcmp((void*)0x4d80b3,"\x8b\xcf\xff\x15\xc0\xa1\x5b\x00",8)) return;
     ModelStat *size=(ModelStat*)0x5ba218;
     ModelStream *stream=(ModelStream*)0x5ba0f8;
-    int indexed=cameras || nature || useFairy;
+    int indexed=cameras || nature || useFairy || useThrone;
     if (indexed && (!*size || !*stream ||
         memcmp((void*)0x4d862d,"\xff\x15\x18\xa2\x5b\x00",6) ||
         memcmp((void*)0x4d86f0,"\x6a\x21\x52\xff\x15\xf8\xa0\x5b\x00",9))) indexed=0;

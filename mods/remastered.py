@@ -106,6 +106,9 @@ NAMES = (
     "Tighten the opening ceremony and refine Sordid’s awakening, rain and particle effects",
     "Restore the Fairy Godmother’s costume, wings and facial animation",
     "High-resolution icons for characters and interactive objects in the world",
+    "Show new items flying into the inventory",
+    "Time Simon’s reaction to the High Priest’s greeting",
+    "The High Priest, his throne and Calypso’s letter in HD",
 )
 
 

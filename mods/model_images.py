@@ -50,3 +50,17 @@ def replace(source, ranges, pixels):
         last = image.end
     output.append(src[last:])
     return b"".join(output)
+
+
+def replace_groups(source, frames, model, groups, pixels):
+    """Map packed sheets to image ordinals, including repeated animation frames."""
+    ranges = {}
+    for name,w,h,strip in groups:
+        for i,records in enumerate(strip):
+            if records is None:
+                continue
+            for n in (records if isinstance(records,tuple) else (records,)):
+                if n in ranges or not 0 <= n < len(frames):
+                    raise ValueError(f"Invalid frame assignment in {model}")
+                ranges[n] = (frames[n],name,w,h,i,len(strip))
+    return replace(source, (ranges[n] for n in sorted(ranges)), pixels)

@@ -82,6 +82,8 @@ The chapter artwork uses the [Remastered wordmark](Remastered.png) and its [orig
 | 108 | [Inventory icons](#inventory-icons) | [Artwork](inventory/InventoryHD.png) · [Prompts](inventory/Prompts.txt) · [Lettering](inventory/labels.tsv) |
 | 111 | [Fairy Godmother](#fairy-godmother) | [Artwork and prompts](fairy/Prompts.md) · [Texture packer](fairy/pack.sh) |
 | 112 | [World icons](#world-icons) | [Artwork](world/WorldHD.png) · [Prompts](world/Prompts.txt) · [Lettering](world/labels.tsv) |
+| 115 | [High Priest and dais](#temple-grounds) | [Throne](throne/Seat.png) ([prompt](throne/Seat.txt)) · [Mosaic](throne/Dais.png) ([prompt](throne/Dais.txt)) · [Columns](throne/Columns.png) ([prompt](throne/Columns.txt)) · [Beard and fabric](throne/Details.png) ([prompt](throne/Details.txt)) |
+| 115 | Calypso’s letter | [Parchment](throne/Paper.png) ([prompt](throne/Paper.txt)) · [Text](throne/letters.tsv) · [Texture packer](throne/pack.sh) |
 
 ## Fairy Godmother
 
@@ -136,6 +138,8 @@ Mod 099 replaces two eleven-frame fire animations. The same candles appear in th
 [Mod 100](../../README.md#camera-motion) handles the camera paths independently of these paintings.
 
 ## Temple Grounds
+
+The [High Priest](../../throne.py) shares the nine expressions, robes and headdress from the opening ceremony. His stone seat, the decorated columns and the mosaic under his feet share the same palette as the temple interiors. Calypso’s letter appears in the priest’s hand, in a close-up and as an inventory model. All three use the same localized front and back. To revise a translation, edit [letters.tsv](throne/letters.tsv) and run [throne/pack.sh](throne/pack.sh) with Bash, ImageMagick 7 and DejaVu Serif Condensed. The display lettering uses the bundled Uncial Antiqua and Triodion fonts.
 
 | Arches and stairways | Summit and telescope | Bell ringer |
 | --- | --- | --- |

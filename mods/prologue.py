@@ -303,16 +303,7 @@ def scene(source, model, groups, pixels, aspect=4/3, clips=None, *, edit=False):
         source = camera_tracks.smooth(source, clips, refine=refine)
         # Track length changes. Image ordinals and object IDs stay fixed.
         frames = list(model_images.images(source))
-    ranges = {}
-    for name,w,h,strip in groups:
-        for i,records in enumerate(strip):
-            if records is None:
-                continue
-            for n in (records if isinstance(records,tuple) else (records,)):
-                if n in ranges or not 0 <= n < len(frames):
-                    raise ValueError(f"Invalid frame assignment in {model}")
-                ranges[n] = (frames[n],name,w,h,i,len(strip))
-    return model_images.replace(source, (ranges[n] for n in sorted(ranges)), pixels)
+    return model_images.replace_groups(source, frames, model, groups, pixels)
 
 
 def story_files(game, data, config, aspect, sim, pixels, textures):

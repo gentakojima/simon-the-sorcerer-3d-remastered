@@ -116,7 +116,7 @@ The gameplay clips were recorded at 1280 × 720 (16∶9). Each pair starts from 
 
 - **Wall targeting** lets you click a wall to approach the floor beneath it.
 - **Mouse camera** lets you drag with the right button to look around outdoors, even while Simon follows a route.
-- **First-person view** hides the pointer and follows the mouse as you look around or aim the Chakara. When crouching, drag with the right button to turn and look up or down. Release to point and click from that angle.
+- **First-person view** hides the pointer and follows the mouse as you look around or aim the Chakara. When crouching, drag with the right button to turn and look up or down. Release to point and click from that angle. Middle-click to stand up.
 - **HUD shortcuts** let you click the eye to examine a nearby target, click the hand to open Inventory or right-click the hand to use an item. Scroll over either frame to cycle through targets or items.
 
 ### Controller support · Experimental
@@ -168,6 +168,7 @@ Press **G**, hold **RT** and tap **View** on a controller (**R2 + Create/Share**
 - **The title menu** stays open until you choose an entry or dismiss it. Settings opens the book's Options tab.
 - **A redesigned book** brings Inventory, Saves, History and Options together in four tabs.
 - **[Redrawn inventory icons](mods/recursos/plus/Art.md#inventory-icons)** make it easier to tell similar items apart. You can see which cans are open and which jars hold each species of butterfly, both in the book and in Simon’s hand.
+- **New items** fly from Simon to the inventory frame, which lights up as they arrive. If you collect several items at once, their icons appear one after another.
 - **Drag and drop** one inventory item onto another to combine them. If Simon is already holding the first item, right-click the second.
 - **Combination results** show the original pair above the items they produced. Green check marks identify each new item in the inventory.
 - **Book shortcuts** open Inventory with Space or take you straight to Saves with Esc.
@@ -214,7 +215,7 @@ Replacement artwork is being added in groups as development progresses. The [art
 | [Fairy Godmother](mods/recursos/plus/Art.md#fairy-godmother) | Sixteen redrawn expressions animate her speech and reactions. Her hair, dress, wings, trainers and wand have new textures both in the temple and when she guides Simon through the forest. |
 | Animated fire | Redrawn candle flames and fire retain their original animation timing in the opening, the menu flyby and other locations that use the same flames. |
 | Temple interiors | The Chamber of Rebirth has a new floor, carved altar and doorway. Restored stonework continues through the corridors, stairs and other chambers, including the floor mosaics and carved wall panels. Torchlight flickers across the four carved pillars in the Chamber of Faith. |
-| [Temple Grounds](mods/recursos/plus/Art.md#temple-grounds) | Restored stonework covers the walls, paving and steps around the Tree of Life. Carved columns frame the arches below the pyramid. Closely spaced steps lead to the bell ringer and telescope at the summit. At [Tomb Trader](mods/recursos/plus/Art.md#tomb-trader), the shopkeeper, carved entrance, miniature pyramids, postcards and Choker Cola cans have new artwork. The shop sign, labels and till display follow the installed language. |
+| [Temple Grounds](mods/recursos/plus/Art.md#temple-grounds) | Restored stonework covers the walls, paving and steps around the Tree of Life. The High Priest wears the robes from the opening ceremony, seated on a carved throne above a turquoise mosaic. Calypso’s letter follows the installed language. Carved columns frame the arches below the pyramid. Closely spaced steps lead to the bell ringer and telescope at the summit. At [Tomb Trader](mods/recursos/plus/Art.md#tomb-trader), the shopkeeper, carved entrance, miniature pyramids, postcards and Choker Cola cans have new artwork. The shop sign, labels and till display follow the installed language. |
 | Village and forest | Reworked hut façades include doors, windows and nameplates. The forest has new rock and waterfall textures. |
 | [Landscape and vegetation](mods/recursos/plus/Art.md#landscape-and-vegetation) | Redrawn grass covers both halves of the forest and follows the worn paths through the Temple Grounds. The lane by the Acre Gap telephone box has new earthen banks and a leafy bush by the gate. Other work covers tree bark and canopies, flowering hedges, wheat fields and wetland plants. |
 | [Acre Gap](mods/recursos/plus/Art.md#acre-gap) | New grass and patches of worn earth run from the telephone box through the entrance to the Gnome Firing Contest. The meadow blends into the striped lawn at the firing range. The contest has new fences, bunting, tents, prizes and a redrawn target. The invitation, banners and scoreboard use the installed language. The clerk chalks up the name Simon gives when he enters. |
@@ -229,6 +230,8 @@ To use the original 3D textures, inventory icons and world icons, set **Settings
 ### Chapter One
 
 - In the **Chamber of Rebirth**, one click on the open doorway takes Simon through to the next camera angle.
+- In the **Chamber of Faith**, Simon walks along the invisible path when you click near it. You can click ahead without tracing each turn over the lava.
+- At the **Life Pad**, click near the bottom or right edge of the view to head back into the corridor.
 - On the **temple ramps**, click the floor near the bottom of the screen to keep walking towards the camera, uphill or downhill. At the blind bend, Simon follows the corridor around the corner so you can see where to go next.
 - In the **boulder chase**, the boulder rolls **20% more slowly**, giving you more time to escape.
 - In the **eye room**, mouse clicks and camera-relative movement follow the view when Simon stands up behind a pillar, respawns or loads a save.
@@ -243,6 +246,7 @@ To use the original 3D textures, inventory icons and world icons, set **Settings
 ### Chapter Two
 
 - Entering **Judas's hut** no longer leaves the sides of the room black or flickering on widescreen displays.
+- Click the **High Priest** or the paving beside his throne to walk up the steps. His first greeting gives you a moment to see him lunge towards Simon before Simon jumps.
 - At the **treasure hunter’s pit**, Simon can reach the metal detector with the Chakara from the rim more easily.
 - **A visual signal for the metal detector** lets you search with the sound off. A jewel pulses with each beep, and more segments light up as you get closer to metal.
 
@@ -274,7 +278,7 @@ No fix for the game's final puzzle has been implemented yet.
 | Interact | Enter, X or Alt | Click an object for its default action. Hold the left button to choose an action. |
 | Orbit outdoors | — | Drag with the right mouse button or move the right stick in camera-relative mode |
 | Look in first person | Hold Tab | Hold the left mouse button over the eye and choose Look. Move the mouse to look around and click to finish. On a controller, hold LT / L2. |
-| Crouch or stand up | Z | Hold the left mouse button over the eye and choose Crouch. Hold again to stand. On a controller, press the right stick (R3 / RS). |
+| Crouch or stand up | Z | Hold the left mouse button over the eye and choose Crouch. Middle-click to stand up. On a controller, press the right stick (R3 / RS). |
 | Throw the Chakara | Alt to aim, arrows, Enter | Right-click the equipped Chakara in the hand frame, move the mouse to aim, click to throw and right-click to finish |
 | Inventory | Space | Click the hand frame or press the top face button |
 | Change item | C or Shift+C | Scroll over the hand frame or press LB or RB |

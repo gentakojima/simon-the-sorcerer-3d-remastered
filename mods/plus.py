@@ -19,6 +19,8 @@ import fairy_art
 import model_images
 import nature
 import prologue
+import temple_timing
+import throne
 
 from acre_gap import ACRE_GAP, ACRE_IMAGES, ACRE_LETTERING, banner_lettering, standings
 from localization import LANGUAGES, chamber_wall, translator
@@ -1264,7 +1266,7 @@ SCENE_TEXTURES = ("flyby_door", "gate_garden", "pyramid_stairs", "altar_mask", "
                   "way_signs", "chamber_es", "tower_sky", "village_huts", "church_walls", "ravine_rock",
                   "contest_poster", "temple_interiors", "flyby_arches", "tomb_trader", "temple_summit",
                   "acre_gap", "prologue", "ceremony", "flames", "acre_floor", "nature", "inventory_hd",
-                  "fairy_hd", "world_icons")
+                  "fairy_hd", "world_icons", "throne")
 
 
 def scene_options(opciones):
@@ -1318,6 +1320,10 @@ def preparar(juego, medida, opciones):
         grounds += TREE_STAIRS[1:]  # The same torch posts stand on the roof.
     if summit:
         grounds += summit_textures(lang, spanish_revision=revision)
+    if opciones.get("throne"):
+        grounds += throne.DAIS
+        if not opciones.get("tree_floor"):
+            grounds += TREE_FLOOR[1:]  # The stair edge shares the tree coping.
     if opciones.get("judas_hut"):
         grounds += JUDAS_HUT
     if opciones.get("village_huts"):
@@ -1352,7 +1358,7 @@ def preparar(juego, medida, opciones):
             or opciones.get("intro_cameras") or opciones.get("fairy_guide")
             or opciones.get("fairy_hints") or opciones.get("detector_aim") or opciones.get("chakara_sight")
             or opciones.get("detector_signal") or opciones.get("inventory_hd") or opciones.get("world_icons")
-            or fairy or opciones.get("intro_edit")
+            or fairy or opciones.get("intro_edit") or opciones.get("pickup_flight") or opciones.get("temple_timing")
             or (lang=="es" and revision)):
         opciones["adaptador"] = True
     exe = variante(original, medida, opciones, custom_data)
@@ -1449,6 +1455,14 @@ def preparar(juego, medida, opciones):
                                                 sim, texture_bytes, model_textures)
             recursos.update(intro)
         recursos["Data/plus.sim"] = data
+    if opciones.get("temple_timing"):
+        folder = juego/"Data/Zone2Forest"
+        script = folder/"Zone2Forest.sim"
+        if (juego/"Data").is_symlink() or folder.is_symlink() or script.is_symlink():
+            raise ValueError(f"Unexpected link at {script}")
+        recursos["Data/Zone2Forest/Welcome.sim"] = temple_timing.welcome(script.read_bytes())
+    if opciones.get("throne"):
+        throne.prepare(juego, lang, recursos, replacements, texture_bytes)
     if outdoors:
         nature.prepare(juego,RECURSOS,recursos,replacements,texture_bytes)
     if opciones.get("intro_cameras"):
@@ -1538,7 +1552,8 @@ CLAVES = {8: "hd", 9: "completa", 10: "guia", 11: "salir", 12: "partidas",
           97: "prologue", 98: "ceremony", 99: "flames", 100: "intro_cameras",
           101: "acre_floor", 102: "fairy_guide", 103: "fairy_hints", 104: "nature",
           105: "detector_aim", 106: "chakara_sight", 107: "detector_signal", 108: "inventory_hd",
-          109: "spanish_revision", 110: "intro_edit", 111: "fairy_hd", 112: "world_icons"}
+          109: "spanish_revision", 110: "intro_edit", 111: "fairy_hd", 112: "world_icons",
+          113: "pickup_flight", 114: "temple_timing", 115: "throne"}
 INICIAL = {**dict.fromkeys(CLAVES.values(), False), "resolucion": "1280x720",
            "perfil": "auto", "silencio": False, "mando": True, "fps": False, "fps_limit": 60,
            "subtitle_size": "large", "subtitle_background": "dark", "hd_textures": True}
@@ -1808,7 +1823,8 @@ def lanzar(juego, original, prueba=False):
                   "smooth_routes", "temple_interiors", "flyby_arches", "mouse_camera", "object_actions",
                   "mouse_look", "eye_light", "tomb_trader", "temple_summit", "acre_gap", "acre_floor", "flames",
                   "intro_cameras", "fairy_guide", "fairy_hints", "nature", "detector_aim", "chakara_sight",
-                  "detector_signal", "inventory_hd", "spanish_revision", "intro_edit", "fairy_hd", "world_icons"):
+                  "detector_signal", "inventory_hd", "spanish_revision", "intro_edit", "fairy_hd", "world_icons",
+                  "pickup_flight", "temple_timing", "throne"):
         os.environ["SIMON_"+clave.upper()] = str(int(active[clave]))
     os.environ["SIMON_CHAMBER_ES"] = str(int(active["chamber_es"] and language(juego)=="es"))
     os.environ["SIMON_LOAD_SILENCE"] = str(int(cfg["load_silence"] and cfg["silencio"]))

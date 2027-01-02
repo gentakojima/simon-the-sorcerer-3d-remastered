@@ -63,8 +63,8 @@ directory. The engine supplies the animated count, item icons and fades.
 Click the hand frame to open Inventory, right-click to use a held item or
 scroll over it to cycle items. Click the eye to examine Simon's nearby
 target. When two objects are available, use the wheel away from the hand to
-switch focus. Hold the left button over the eye for Look and Crouch. Hold it again
-while crouching to stand up.
+switch focus. Hold the left button over the eye for Look and Crouch. While
+crouching, middle-click to stand up or hold the left button over the eye again.
 
 ### Frame rate
 
@@ -205,7 +205,7 @@ Press Esc or Start / Options to hide it. Select **Settings** to open the book.
 | Use | Alt | Use in the panel or right-click the hand frame | Right face button |
 | Cycle items | Shift+C or C | Scroll over the hand frame | LB or RB |
 | Look around | Tab and arrows | Hold the left button over the eye, choose Look, move the mouse and click to finish | Hold LT or L2 and move a stick |
-| Crouch or stand up | Z | Hold the left button over the eye, then choose Crouch. Hold again to stand | Press the right stick (R3 / RS) |
+| Crouch or stand up | Z | Hold the left button over the eye, then choose Crouch. Middle-click to stand up | Press the right stick (R3 / RS) |
 | Inventory | Space | Click the hand frame | Top face button |
 | Saved games | Esc | Open Inventory and select Saves | Start or Options |
 | Dialogue history | H | Hold the middle button during play or tap it during dialogue | View / Share |
@@ -257,8 +257,8 @@ ends. In tank mode he keeps facing along the wall until you turn.
 Mouse routes use their own pathfinding.
 
 L3 (LS on Xbox) toggles sprint for this session. R3 (RS on Xbox)
-lets Simon crouch or stand up. A middle-click starts
-one sprint route and slows Simon down near the destination. Holding the
+lets Simon crouch or stand up. A middle-click while crouched stands Simon up.
+While standing, it starts a sprint and slows Simon down near the destination. Holding the
 middle button for 430 ms opens History instead. These controls leave
 the keyboard's Caps Lock state alone.
 
@@ -505,7 +505,7 @@ during dialogue or on the title screen.
 | On the next launch (`*`) | Resolution, full screen, HD textures, mouse, controller, on launch and loading audio |
 
 **HD textures** controls the 3D surface replacements in 047, 049, 050,
-054, 057, 063–068, 071–076, 086, 088, 089, 094–099, 101, 104 and 111, plus
+054, 057, 063–068, 071–076, 086, 088, 089, 094–099, 101, 104, 111 and 115, plus
 the inventory and world icons in 108 and 112. Turning it off keeps each individual selection for the
 next time you turn it on. HUD frames, menus, subtitles and loading illustrations
 keep their own settings.
@@ -669,6 +669,9 @@ Use the in-game book for preferences on both platforms.
 | 110 | [Re-edits the opening scenes](#opening-scenes) and improves the robot’s eyes, fire, sparks and rain. |
 | 111 | Restores the [Fairy Godmother](recursos/plus/Art.md#fairy-godmother) in the temple and forest, including all 16 speaking and blinking frames. |
 | 112 | Redraws [world icons](recursos/plus/Art.md#world-icons) for people and objects that Simon looks at or you point to with the mouse. Localizes signs and notices in seven languages. |
+| 113 | Shows new items flying into the inventory frame. Multiple pickups arrive in sequence, waiting for the HUD to return after dialogue. |
+| 114 | Gives the High Priest time to lunge before Simon reacts in their first conversation. |
+| 115 | Restores the [High Priest and his throne](recursos/plus/Art.md#temple-grounds), with a new edition of Calypso’s letter for each language. |
 
 To prepare without launching, run `./steam.sh --install-only` for Steam or
 `./gog.sh "/path/to/game" --install-only` for GOG. The Windows equivalents
