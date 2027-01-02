@@ -929,6 +929,19 @@ TEMPLE_INTERIORS = (
      "TempleFrieze",256,1024,2),
     (64,128,"24f23e0f4150feaa5b1d27b8d8a183dcade59928024d7b0faf3138b3ed33e60a",
      "TempleColumn",512,1024,0),
+    (64,64,"71880c899dedd1ab2c8e7ec01f5a2cc966d2be7e03bd613fbc95a531f76328aa",
+     "TempleColumnCap",512,512,0),
+    # Z1R3STATUE1–4 share a four-frame cycle, bright, medium, dim, medium.
+    (64,128,"44ccae6ca75671cdc6b86faf32b73d0633c2038a51c672639b5a722d6ea829ae",
+     "TempleTorches",512,1024,0),
+    (64,128,"766cb87d552840944c7edbccdd566792e258ff905e60cc28abc2d5744c9d6a10",
+     "TempleTorches",512,1024,1),
+    (64,128,"2756853338f6c0e983fda058970bff3af01dd36dd98c68c2f68812267da76ab3",
+     "TempleTorches",512,1024,2),
+    (32,16,"c767b6e73141ea95a57b3521661e8e5ca46aa0d5bf7a46fab625ceacd6ea6e61",
+     "TempleBrazier",512,256,0),
+    (64,32,"68c68a5794019899ab43423433ea0f979c96232989635c200c322f29b79e3369",
+     "TempleBrazier",512,256,1),
     (128,64,"fb4c809ab448dfccab0e61ab4870973fe84ebc5420abae837b82c97430617af7",
      "TempleLintels",512,256,0),
     (128,64,"38d55604b367aa94f4e43cb5b18453a8926afab913ada9723b3cda0116bf731a",
@@ -1048,9 +1061,10 @@ FLYBY_ARCHES = (
 )
 # Both a temple arch and the village keystone embed the same mask.
 FLYBY_COPIES = {FLYBY_ARCHES[2][2]:2}
-# The same relief appears on a Wisdom pedestal and a Faith door pillar.
+# A Wisdom pedestal and a Faith door pillar share one relief. The two
+# medium torch frames also use separate copies of the same pixels.
 TEMPLE_COPIES = {sha:2 for _,_,sha,name,_,_,i in TEMPLE_INTERIORS
-                 if name=="TempleCorners" and i==0}
+                 if (name,i) in {("TempleCorners",0), ("TempleTorches",1)}}
 # The outdoor model reuses a subset of the opening's panels. Both stair
 # materials can also use the same four treads without duplicating the file.
 SHARED_FRAMES = {"FlybyPillars":2, "FlybyStones":4, "FlybyCaps":4, "TreeStair":1,

@@ -70,6 +70,7 @@ The chapter artwork uses the [Remastered wordmark](Remastered.png) and its [orig
 | 088 | Door panels and side walls | [TempleDoors](TempleDoors.png) ([prompt](TempleDoors.txt)) · [TempleSides](TempleSides.png) ([prompt](TempleSides.txt)) |
 | 088 | Arch surrounds, beams and ceilings | [TempleBeams](TempleBeams.png) ([prompt](TempleBeams.txt)) · [TempleCorners](TempleCorners.png) ([prompt](TempleCorners.txt)) · [TempleSlabs](TempleSlabs.png) ([prompt](TempleSlabs.txt)) |
 | 088 | Faith, Wisdom and Death murals | [TempleFaith](TempleFaith.png) ([prompt](TempleFaith.txt)) · [TempleWisdom](TempleWisdom.png) ([prompt](TempleWisdom.txt)) · [TempleDeath](TempleDeath.png) ([prompt](TempleDeath.txt)) |
+| 088 | Chamber of Faith torch bearers, braziers and pillar caps | [TempleTorches](TempleTorches.png) ([prompt](TempleTorches.txt)) · [TempleTorchTrim](TempleTorchTrim.png) ([prompt](TempleTorchTrim.txt)) |
 | 089 | Archways and suspension bridge pillars | [FlybyPillars](FlybyPillars.png) ([prompt](FlybyPillars.txt)) · [FlybyCaps](FlybyCaps.png) ([prompt](FlybyCaps.txt)) · [FlybyLintels](FlybyLintels.png) ([prompt](FlybyLintels.txt)) |
 | 089 | The warrior's stone circle | [FlybyCircle](FlybyCircle.png) ([prompt](FlybyCircle.txt)) · [FlybyStones](FlybyStones.png) ([prompt](FlybyStones.txt)) |
 | 094 | Tomb Trader, shopkeeper and merchandise | [Paintings and prompts](trader/Prompts.md) · [Lettering](trader/labels.h) · [Texture packer](trader/pack.c) |
@@ -188,6 +189,8 @@ The woodland paintings supply the bark, canopies and hedgerows. Separate paintin
 The [temple packer](pack-temple.sh) cuts the paintings into the panels used by the game. Where the model repeats a wall horizontally, it blends the narrow painted margins that would otherwise leave black lines across the stonework. This covers the [corridors](TempleDado.png), [brickwork](TempleBands.png), [chamber walls](TempleChambers.png) around the golem and the eye, and selected [friezes](TempleFrieze.png), [trim](TempleTrim.png), [corners](TempleCorners.png), [lintels](TempleLintels.png) and [plinths](TemplePlinths.png). The original masonry joints remain visible.
 
 The packer keeps straight sections of the temple paths separate from their corners. The arch and the village keystone reuse one mask in the flyby. The eye, doors, pressure pads and animated parts of the puzzles keep their original movement.
+
+The four torch bearers in the Chamber of Faith share one [carved stone face](TempleTorches.png). The packer lights the turquoise mask and gold pendant at three intensities for the original four-frame cycle. The masonry stays still as the torchlight flickers. [TempleTorchTrim](TempleTorchTrim.png) supplies the sides and tops of the braziers and the caps of the fourteen moving pillars.
 
 The [mural lettering](pack-murals.c) uses the same painted stone across languages. It stores just the 128 rows containing each inscription. At launch the installer combines the matching rows with the wall before building the private temple model. The English and Spanish Chamber of Rebirth murals retain their full paintings from 054 and 072.
 

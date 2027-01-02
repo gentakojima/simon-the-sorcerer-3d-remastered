@@ -1260,6 +1260,21 @@ class Standalone(unittest.TestCase):
         self.assertLess(len(pcm)/176400,.330)
         self.assertFalse(any(pcm))
 
+    def test_faith_torchlight_stays_on_the_carving(self):
+        atlas = plus.texture_bytes("TempleTorches",1)
+        stride = 512*3
+        size = 1024*stride
+        self.assertEqual(len(atlas),3*size)
+        bright, medium, dim = (atlas[i:i+size] for i in range(0,len(atlas),size))
+        # The middle level occurs twice in the four-frame NiFlipTextures.
+        levels = [plus.TEMPLE_COPIES.get(sha,1) for _,_,sha,name,_,_,_ in plus.TEMPLE_INTERIORS
+                  if name=="TempleTorches"]
+        self.assertEqual(levels,[1,2,1])
+        for high,low in ((bright,medium),(medium,dim)):
+            self.assertGreater(sum(high[:248*stride]),sum(low[:248*stride]))
+            self.assertGreater(sum(high[256*stride:560*stride]),sum(low[256*stride:560*stride]))
+            self.assertEqual(high[560*stride:],low[560*stride:])
+
     def test_temple_panels_wrap_without_dark_vertical_lines(self):
         # A wrap should be a smooth transition with no dip darker than
         # the clean columns on either side. None marks a separate panel
@@ -1272,6 +1287,8 @@ class Standalone(unittest.TestCase):
                 ("TempleFrieze",[None,None,(4,6)]),
                 ("TempleLintels",[None,None,None,(2,2)]),
                 ("TemplePlinths",[(5,5),None,None,None]),
+                ("TempleTorches",[(5,5)]*3),
+                ("TempleBrazier",[(5,5),None]),
                 ("TempleCorners",[(3,3),None,(3,3),None])):
             sizes={(w,h) for _,_,_,sheet,w,h,_ in plus.TEMPLE_INTERIORS if sheet==name}
             (width,height),=sizes

@@ -11,6 +11,20 @@ pack() {
     count=$4
     shift 4
     set -- "$@" -alpha off -filter Lanczos -resize "${width}x${height}!"
+    if [ "$dest" = TempleTorches ]; then
+        # Light the same carving at all three levels. Coordinates use the
+        # original 64 x 128 grid. The glow narrows towards the pendant,
+        # leaving the masonry below row 69 unchanged in every frame.
+        set -- "$@" -evaluate multiply 0.85 -duplicate 2 -append -fx '
+            phase = floor(3*j/h);
+            dx = abs((i+.5)*64/w-32);
+            dy = (j+.5)*384/h-128*phase;
+            spread = min(18-.07*dy,min(27-.28*dy,49-.70*dy));
+            mask = clamp((spread-dx)/3+.5)*clamp((70-dy)/2);
+            shine = phase==0 ? .17+.0045*dy+.09*max(0,3-abs(34-dy))+.02*max(0,dy-52)
+                             : phase==1 ? .15 : 0;
+            u+(u+.035)*mask*shine'
+    fi
     # Stack the panels in material order. For horizontal repeats, measure
     # the painted margin on each side in output pixels. Leave the continuous
     # mortar joints in the original stonework and all separate panels alone.
@@ -23,6 +37,8 @@ pack() {
         TempleLintels)  edges='lhs = j>=3*h/4 ? 2 : 0; rhs = lhs;' ;;
         TemplePlinths)  edges='lhs = j<h/4 ? 5 : 0; rhs = lhs;' ;;
         TempleCorners)  edges='lhs = floor(4*j/h)%2==0 ? 3 : 0; rhs = lhs;' ;;
+        TempleTorches)  edges='lhs = 5; rhs = lhs;' ;;
+        TempleBrazier)  edges='lhs = j<h/2 ? 5 : 0; rhs = lhs;' ;;
         *) edges='' ;;
     esac
     if [ -n "$edges" ]; then
@@ -59,6 +75,10 @@ pack TemplePaths 512 256 2 TempleInlays.png -crop 2x2@ +repage -delete 0,1 \
 pack TempleMosaics 1024 1024 2 TempleMosaics.png -crop 2x1@ +repage
 pack TempleFrieze 256 1024 3 TempleFrieze.png -crop 4x1@ +repage -delete 3
 pack TempleColumn 512 1024 1 TempleFrieze.png -crop 4x1@ +repage -delete 0-2
+pack TempleColumnCap 512 512 1 TempleTorchTrim.png -crop 2x1@ +repage -delete 1
+pack TempleBrazier 512 256 2 TempleTorchTrim.png -crop 2x1@ +repage -delete 0 \
+    -crop 1x2@ +repage
+pack TempleTorches 512 1024 3 TempleTorches.png
 pack TempleEye 1024 512 1 TempleDeath.png -crop 1x2@ +repage -delete 1
 pack TempleDeath 1024 512 1 TempleDeath.png -crop 1x2@ +repage -delete 0
 pack TempleWisdom 1024 1024 1 TempleWisdom.png
