@@ -18,9 +18,14 @@ while read -r id; do
     ((i+=1))
 done <WorldHD.txt
 
-# Move the line break to the space nearest the middle of the translation.
+# Keep a compound's hyphen at the end of the first line (KROKO-LANDEPLATZ).
+# For phrases, use the space nearest the middle of the translation.
 pair() {
     local phrase=$1
+    if [[ $phrase != *' '* && $phrase == *-* ]]; then
+        printf '%s-\n%s' "${phrase%%-*}" "${phrase#*-}"
+        return
+    fi
     local mid=$((${#phrase}/2))
     local i
     for ((i=0; i<=mid; ++i)); do
