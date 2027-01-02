@@ -38,6 +38,24 @@ static BYTE *juego;
 static BYTE *sceneNode(const char *name) {
     return ((BYTE* (__attribute__((thiscall)) *)(BYTE*,const char*))0x411540)(juego,name);
 }
+
+/* 110. NiAutoNormalParticles uses square, camera-facing billboards even
+   when looking down along the path of a raindrop. Foreshorten the streak
+   with the projection of world Z onto the current view plane. */
+static int introEdit;
+static void projectRain(const BYTE *cam) {
+    BYTE *node=sceneNode("OPEN_Spray01");
+    if (!node || *(DWORD*)node!=0x5bd040 || *(DWORD*)(node+0x8c)!=1) return;
+    BYTE **kids=*(BYTE***)(node+0x84);
+    if (!kids || !*kids || *(DWORD*)*kids!=0x5bd40c) return;
+    BYTE *emitter=*kids,*drops=*(BYTE**)(emitter+0x17c);
+    if (!drops || *(DWORD*)drops!=0x5bc1a0 || *(WORD*)(drops+0x80)!=800) return;
+    float z=*(const float*)(cam+0x128);
+    float radius=.5f * *(float*)(emitter+0xf0);
+    /* A small, nonzero footprint avoids degenerate quads straight down. */
+    *(float*)(drops+0xb4)=radius*sqrtf(fmaxf(.025f*.025f,1.f-z*z));
+}
+
 static BYTE *sceneLight(const char *name) {
     BYTE *node=sceneNode(name);
     if (!node || *(DWORD*)node!=0x5bba70 || *(DWORD*)(node+0x8c)!=1) return NULL;
@@ -121,6 +139,7 @@ static void WINAPI beforeCamera(BYTE *cam) {
     const float *viewport=(const float*)(cam+0x178);
     if (viewport[0]!=0 || viewport[1]!=1 || viewport[2]!=1 || viewport[3]!=0) return;
     if (cameraClip) fitWorldCamera(cam);
+    if (introEdit && game==juego && FLAG(512)==2) projectRain(cam);
     if (eyeLight && !eyeLit && game==juego && FLAG(512)==5) templeLights(0);
     if (chakaraEnabled) readyChakara(game,cam);
     if (!peekView && (freeCamera || mouseCamera || crawlPitch || peek.x || peek.y)) {
@@ -386,8 +405,9 @@ HRESULT WINAPI SimonCreate(GUID *id,IDirectDraw **r,IUnknown *u) {
             !memcmp((void*)0x5b9fb0,"\xa1\x80\x04\x69\x00\x85\xc0\x74\x02\xff\xe0\xe9",12);
         if (detectorAim) *(void (__attribute__((thiscall)) **)(BYTE*))0x690480=updateThrow;
         deepBuffer=opcion("SIMON_DEPTH_BUFFER");
+        introEdit=opcion("SIMON_INTRO_EDIT");
         eyeLight=opcion("SIMON_EYE_LIGHT");
-        if ((eyeLight || opcion("SIMON_CAMERA_CLIP") || opcion("SIMON_CAMERA_PEEK") ||
+        if ((eyeLight || introEdit || opcion("SIMON_CAMERA_CLIP") || opcion("SIMON_CAMERA_PEEK") ||
              opcion("SIMON_FREE_CAMERA") || opcion("SIMON_MOUSE_CAMERA") ||
              opcion("SIMON_MOUSE_LOOK") || opcion("SIMON_CHAKARA"))
             && *(BYTE*)0x4a691f==0xe8 &&

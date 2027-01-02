@@ -4,6 +4,7 @@
 typedef void *(__attribute__((thiscall)) *SceneReader)(void *,const char *,int);
 static SceneReader readModel;
 static int useTomb,useGrounds,useSimon,useLowerForest,useRavine,useTrader,useSummit,useFlames;
+static int useFairy;
 /* 100, 104. Both the script reader and StreamNif use the same immutable
    list. Each of the two indexes can supply up to 256 models. Compare
    the whole relative path, including the zone. */
@@ -39,6 +40,10 @@ static const char *sceneReplacement(const char *original) {
         if (!_stricmp(path,sceneFiles[i].source)) return sceneFiles[i].copy;
     if (useSimon && !_stricmp(path,"data\\simon.nif"))
         return "Data\\simonHD.nif";
+    if (useFairy && !_stricmp(path,"Data\\fairy.nif"))
+        return "Data\\fairyHD.nif";
+    if (useFairy && !_stricmp(path,"Data\\Z1Temple\\TombFairy.nif"))
+        return "Data\\Z1Temple\\TombFairyHD.nif";
     if (useLowerForest && !_stricmp(path,"data\\Zone2Forest\\Z2LOWERLAND.nif"))
         return "Data\\Zone2Forest\\lowerHD.nif";
     if (useRavine && !_stricmp(path,"data\\Zone2Forest\\Z2UPPERLAND.nif"))
@@ -109,13 +114,14 @@ static void selectTempleModel(void) {
                opcion("SIMON_TREE_STAIRS") || opcion("SIMON_JUDAS_HUT") || opcion("SIMON_VILLAGE_HUTS");
     useSimon=opcion("SIMON_SIMON_FACES") || opcion("SIMON_SIMON_OUTFIT");
     useFlames=opcion("SIMON_FLAMES");
+    useFairy=opcion("SIMON_FAIRY_HD");
     int cameras=opcion("SIMON_INTRO_CAMERAS");
-    if (!useTomb && !useGrounds && !useLowerForest && !useSimon && !useFlames && !cameras) return;
+    if (!useTomb && !useGrounds && !useLowerForest && !useSimon && !useFlames && !cameras && !useFairy) return;
     SceneReader *entry=(SceneReader*)0x5ba1c0;
     if (memcmp((void*)0x4d80b3,"\x8b\xcf\xff\x15\xc0\xa1\x5b\x00",8)) return;
     ModelStat *size=(ModelStat*)0x5ba218;
     ModelStream *stream=(ModelStream*)0x5ba0f8;
-    int indexed=cameras || nature;
+    int indexed=cameras || nature || useFairy;
     if (indexed && (!*size || !*stream ||
         memcmp((void*)0x4d862d,"\xff\x15\x18\xa2\x5b\x00",6) ||
         memcmp((void*)0x4d86f0,"\x6a\x21\x52\xff\x15\xf8\xa0\x5b\x00",9))) indexed=0;

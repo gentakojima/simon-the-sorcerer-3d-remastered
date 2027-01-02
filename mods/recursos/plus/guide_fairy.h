@@ -190,7 +190,10 @@ static void drawGuideFairy(NavPoint ground,int leading,float opacity) {
     static ItemIcon icon;
     static int loaded;
     if (!juego || !back || !(opacity>0) || !ancho || !alto || !CAMPO(BYTE*,0x59c)) return;
-    if (!loaded) loaded=loadFairy(&actor,"Data\\fairy.nif")?1:-1;
+    if (!loaded) {
+        loaded=loadFairy(&actor,"Data\\fairy.nif")?1:-1;
+        if (loaded>0 && opcion("SIMON_FAIRY_HD")) fairyPaintLoad(&actor,"Data\\fairyHD.nif");
+    }
     if (loaded<0 && !icon.w && !readItemIcon("fairy",&icon)) return;
     opacity=navMin(1,opacity);
     /* Keep her eyes level with Simon's and her feet above the replies.

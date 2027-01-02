@@ -505,8 +505,8 @@ during dialogue or on the title screen.
 | On the next launch (`*`) | Resolution, full screen, HD textures, mouse, controller, on launch and loading audio |
 
 **HD textures** controls the 3D surface replacements in 047, 049, 050,
-054, 057, 063–068, 071–076, 086, 088, 089, 094–099, 101 and 104, plus the
-inventory icons in 108. Turning it off keeps each individual selection for the
+054, 057, 063–068, 071–076, 086, 088, 089, 094–099, 101, 104 and 111, plus
+the inventory icons in 108. Turning it off keeps each individual selection for the
 next time you turn it on. HUD frames, menus, subtitles and loading illustrations
 keep their own settings.
 
@@ -666,6 +666,8 @@ Use the in-game book for preferences on both platforms.
 | 107 | Shows the [metal detector’s signal strength](#metal-detector) and pulses while Simon searches. |
 | 108 | Redraws [inventory icons](recursos/plus/Art.md#inventory-icons) for the book, item combinations and HUD. Printed labels follow the installed language. |
 | 109 | [Revises the Spanish translation](#spanish-script-revisions) in dialogue, replies, history, inventory descriptions and travel maps. |
+| 110 | [Re-edits the opening scenes](#opening-scenes) and improves the robot’s eyes, fire, sparks and rain. |
+| 111 | Restores the [Fairy Godmother](recursos/plus/Art.md#fairy-godmother) in the temple and forest, including all 16 speaking and blinking frames. |
 
 To prepare without launching, run `./steam.sh --install-only` for Steam or
 `./gog.sh "/path/to/game" --install-only` for GOG. The Windows equivalents
@@ -698,6 +700,21 @@ the project root, then rebuild with `sh mods/recursos/plus/compilar.sh`.
 The [catalogue](recursos/plus/spanish.tsv) stores a lookup key, the line
 length and the edits for each correction. To remove an edit, put the
 installed line in both columns. Keep the input file out of Git.
+
+### Opening scenes
+
+Mod 110 runs independently of camera smoothing and HD textures. In the tower,
+[Sordid’s eyes](sordid_wake.py) light up during the final 0.6 seconds of
+Runt’s pause. The [particle effects](intro_particles.py) still disappear
+behind solid objects. Transparent parts of each sprite leave the flames
+and glass behind them visible.
+
+The [pyramid ceremony](ceremony.py) cuts 732 frames from the original
+30-frame-per-second script. The camera follows Simon into the chamber
+in three shots lasting 14.5 seconds in total. The first priest gets a
+close-up, the two priests share the response and a view from above follows
+the soul into the chamber. The chant uses each distinct recording and the
+lightning now lasts 3.2 seconds. Mod 100 smooths the retained shots.
 
 ### Camera motion
 

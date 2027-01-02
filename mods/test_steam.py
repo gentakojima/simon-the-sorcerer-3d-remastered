@@ -59,7 +59,8 @@ class SteamTests(unittest.TestCase):
         self.assertEqual(steam.ignore("Zone2Forest",source+private),private)
 
     def test_edition_rebuilds_opening_and_shared_flames(self):
-        names = ["openingstory","CameraMoves","NatureHD"] + [entry[2] for entry in plus.prologue.SHARED_FIRES]
+        names = ["openingstory","CameraMoves","NatureHD","fairyHD.nif","TombFairyHD.nif"] + [
+            entry[2] for entry in plus.prologue.SHARED_FIRES]
         self.assertEqual(steam.ignore("Data",["OpeningScene","flames.NIF"]+names),names)
 
     def test_selects_installed_depot(self):

@@ -180,6 +180,9 @@ Press **G**, hold **RT** and tap **View** on a controller (**R2 + Create/Share**
 ### Dialogue and cutscenes
 
 - **Opening recap** retells the first two adventures in sharper yellow lettering in the installed language. On wide screens, the camera stays close to the stars until it pulls back to reveal the painting.
+- **Sordid’s awakening** begins in darkness. As Runt finishes speaking, a flash runs across the robot’s eyes and they light up just before he moves.
+- **The temple ceremony** cuts about 24 seconds of repeated chanting, camera travel and lightning. A new overhead shot follows the soul down to Simon. The remaining dialogue and animation play at their original speed.
+- **Rain and magic** take the camera angle into account. Raindrops appear shorter when seen from overhead, and transparent edges on the sparks and rain no longer cut holes in the flames or the soul jar.
 - **[Smoother camera motion](mods/README.md#camera-motion)** gives scripted shots gentler starts, turns and stops, from the title flyby to the ending. The same easing applies when the camera glides between views during play.
 - **Subtitles** use larger text on a full-width translucent background. You can change the size and background or turn subtitles off.
 - **Dialogue choices** use your subtitle size and background settings. Click a reply to select it.
@@ -207,6 +210,7 @@ Replacement artwork is being added in groups as development progresses. The [art
 | Opening flyby | The entrance gate carries the Remastered logo. The [pyramid steps](mods/previews/pyramid.jpg) match those at the Temple Grounds. The camera passes through restored arches and flies over the warrior's stone circle and the pillars of the rope bridge. Other work covers the hedges, church, ravine and mountains. |
 | [Sordid’s tower](mods/recursos/plus/Art.md#opening-cinematics) | The portrait, banners, candles, machinery and Sordid’s armour have new artwork. Runt has a redrawn costume and ten facial expressions. |
 | [Temple ceremony](mods/recursos/plus/Art.md#opening-cinematics) | The opening scene uses the restored pyramid steps, rooftop and bell. New faces, costumes and props bring out the characters’ expressions in close-ups. |
+| [Fairy Godmother](mods/recursos/plus/Art.md#fairy-godmother) | Sixteen redrawn expressions animate her speech and reactions. Her hair, dress, wings, trainers and wand have new textures both in the temple and when she guides Simon through the forest. |
 | Animated fire | Redrawn candle flames and fire retain their original animation timing in the opening, the menu flyby and other locations that use the same flames. |
 | Temple interiors | The Chamber of Rebirth has a new floor, carved altar and doorway. Restored stonework continues through the corridors, stairs and other chambers, including the floor mosaics and carved wall panels. |
 | [Temple Grounds](mods/recursos/plus/Art.md#temple-grounds) | Restored stonework covers the walls, paving and steps around the Tree of Life. Carved columns frame the arches below the pyramid. Closely spaced steps lead to the bell ringer and telescope at the summit. At [Tomb Trader](mods/recursos/plus/Art.md#tomb-trader), the shopkeeper, carved entrance, miniature pyramids, postcards and Choker Cola cans have new artwork. The shop sign, labels and till display follow the installed language. |

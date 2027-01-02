@@ -103,6 +103,8 @@ NAMES = (
     "Show the metal detector’s signal strength and pulses while searching",
     "High-resolution inventory icons",
     "Revise Spanish dialogue, replies and inventory descriptions",
+    "Tighten the opening ceremony and refine Sordid’s awakening, rain and particle effects",
+    "Restore the Fairy Godmother’s costume, wings and facial animation",
 )
 
 

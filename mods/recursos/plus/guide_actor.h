@@ -4,12 +4,14 @@
    bind poses and animation keys are read from that file at runtime. */
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "scene_math.h"
 
 enum { FAIRY_SIZE=256, FAIRY_NIF=1170198 };
 typedef struct {
     uint8_t nif[FAIRY_NIF];
+    uint8_t *paint;
     uint32_t color[FAIRY_SIZE*FAIRY_SIZE];
     float depth[FAIRY_SIZE*FAIRY_SIZE];
 } FairyModel;
@@ -104,6 +106,36 @@ static const FairyPart fairyParts[]={
     { 886677,50, 886771,10,  8,1143099, 64,3}, /* fnek */
 };
 
+/* 111. Keep the rig and animation offsets in the original file. Open
+   the same 256-square textures as the speaking actor only on demand.
+   The rows below pair pixel offsets in the original and expanded NIF. */
+static const struct { unsigned original,hd,channels; } fairyPaint[]={
+    {49536,49536,3}, {63253,247573,3}, {76469,445109,3},
+    {232750,785710,3}, {380945,1118225,4}, {452798,1435838,3},
+    {465128,1632488,4}, {530738,1894706,4}, {555727,2165455,4},
+    {1016381,2822717,3}, {1129832,3120488,3}, {1143099,3318075,3},
+    {1156494,3515790,3}
+};
+static int fairyPaintLoad(FairyModel *model,const char *path) {
+    enum { SIZE=3713814 };
+    FILE *f=fopen(path,"rb");
+    if (!f) return 0;
+    uint8_t *data=malloc(SIZE);
+    int ok=data && fread(data,1,SIZE,f)==SIZE && fgetc(f)==EOF;
+    fclose(f);
+    for (unsigned i=0;ok && i<sizeof fairyPaint/sizeof *fairyPaint;i++) {
+        unsigned off=fairyPaint[i].hd;
+        uint32_t header[]={256,256,fairyPaint[i].channels-2};
+        ok=off+256*256*fairyPaint[i].channels<=SIZE &&
+            !memcmp(data+off-12,header,12) &&
+            !memcmp(data+off-24,model->nif+fairyPaint[i].original-24,12);
+    }
+    if (!ok) {free(data);return 0;}
+    free(model->paint);
+    model->paint=data;
+    return 1;
+}
+
 typedef struct { NavPoint p; float m[9]; } FairyPose;
 typedef struct { float x,y,z,u,v,light; } FairyVertex;
 static NavPoint fairyVector(const FairyPose *a,NavPoint v) {
@@ -197,13 +229,25 @@ static void fairyTriangle(FairyModel *model,const FairyPart *part,FairyVertex a,
         int i=y*FAIRY_SIZE+x;
         float z=a.z*w+b.z*u+c.z*v;
         if (model->color[i] && model->depth[i]<=z) continue;
-        uint32_t rgb=fairyColor(model->nif,part,a.u*w+b.u*u+c.u*v,a.v*w+b.v*u+c.v*v,
+        uint32_t rgb=fairyColor(part->size==256 ? model->paint : model->nif,part,
+                                a.u*w+b.u*u+c.u*v,a.v*w+b.v*u+c.v*v,
                                 a.light*w+b.light*u+c.light*v);
         if (!rgb) continue;
         model->depth[i]=z; model->color[i]=rgb;
     }
 }
 static void fairyPart(FairyModel *model,const FairyPart *part,const FairyPose *parent) {
+    FairyPart hd;
+    if (model->paint && part->channels) {
+        for (unsigned i=0;i<sizeof fairyPaint/sizeof *fairyPaint;i++) {
+            if (part->color!=fairyPaint[i].original || part->channels!=fairyPaint[i].channels) continue;
+            hd=*part;
+            hd.color=fairyPaint[i].hd;
+            hd.size=256;
+            part=&hd;
+            break;
+        }
+    }
     FairyPose local;
     memcpy(&local,model->nif+part->pose,sizeof local);
     FairyPose view=fairyAttach(parent,&local);

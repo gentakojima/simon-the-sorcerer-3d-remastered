@@ -1,4 +1,4 @@
-"""Isolated round-trip and binary compatibility tests for mods 008–109."""
+"""Isolated round-trip and binary compatibility tests for mods 008–111."""
 from pathlib import Path
 import hashlib
 import json
@@ -1352,7 +1352,9 @@ class Standalone(unittest.TestCase):
                 args=[binary]
                 fairy=plus.JUEGO/"Data/fairy.nif"
                 if test=="test_guide_actor" and fairy.is_file():
-                    args.append(fairy)
+                    hd=self.juego/"fairyHD.nif"
+                    hd.write_bytes(plus.fairy_art.paint(fairy.read_bytes(),plus.fairy_art.ACTOR,plus.texture_bytes))
+                    args.extend([fairy,hd])
                 subprocess.run(args,check=True)
 
 

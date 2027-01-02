@@ -77,5 +77,16 @@ int main(int argc,char **argv) {
     joint();
     depth();
     if (argc>1) installed(argv[1]);
+    if (argc>2) {
+        FairyPose front={{0},{1,0,0,0,0,1,0,1,0}};
+        static uint32_t original[FAIRY_SIZE*FAIRY_SIZE];
+        renderFairy(&model,&front,0,0);
+        memcpy(original,model.color,sizeof original);
+        assert(!fairyPaintLoad(&model,argv[1]));
+        assert(fairyPaintLoad(&model,argv[2]));
+        renderFairy(&model,&front,0,0);
+        assert(memcmp(original,model.color,sizeof original));
+        free(model.paint);
+    }
     return 0;
 }

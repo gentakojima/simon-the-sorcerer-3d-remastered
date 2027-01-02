@@ -79,6 +79,19 @@ The chapter artwork uses the [Remastered wordmark](Remastered.png) and its [orig
 | 101 | Acre Gap meadow and firing range | [Paintings and prompts](meadow/Prompts.md) · [Ground mapping](meadow/mesh.py) · [Texture packer](pack-meadow.sh) |
 | 104 | Landscape and vegetation | [Paintings and prompts](nature/Prompts.md) · [Texture packer](nature/pack.sh) · [Temple paths and island](nature/pack-paths.sh) |
 | 108 | [Inventory icons](#inventory-icons) | [Artwork](inventory/InventoryHD.png) · [Prompts](inventory/Prompts.txt) · [Lettering](inventory/labels.tsv) |
+| 111 | [Fairy Godmother](#fairy-godmother) | [Artwork and prompts](fairy/Prompts.md) · [Texture packer](fairy/pack.sh) |
+
+## Fairy Godmother
+
+The game uses a separate model for the first flight into the temple. Both
+models share the same [wings, wand glow and costume](fairy/Costume.png).
+The forest guide also reads these textures from the restored actor.
+
+The [sixteen expressions](fairy/Expressions.png) follow the original order
+for blinks, dialogue and reactions. The installer writes private 256 × 256
+indexed bitmaps and preserves the animation names referenced by the script.
+Run `sh mods/recursos/plus/fairy/pack.sh` with ImageMagick 7 to rebuild the
+packed artwork from the two paintings.
 
 ## Inventory icons
 

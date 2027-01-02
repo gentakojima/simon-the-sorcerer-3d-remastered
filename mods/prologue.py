@@ -5,7 +5,10 @@ import struct
 import zlib
 
 import camera_tracks
+import ceremony
+import intro_particles
 import model_images
+import sordid_wake
 from localization import LANGUAGES, chamber_wall
 from surfaces import surfaces
 
@@ -276,7 +279,7 @@ def portrait_motion(track, pos, rot):
     return path,turns
 
 
-def scene(source, model, groups, pixels, aspect=4/3, clips=None):
+def scene(source, model, groups, pixels, aspect=4/3, clips=None, *, edit=False):
     frames = list(model_images.images(source))
     signature = hashlib.sha256()
     data = memoryview(source)
@@ -293,6 +296,8 @@ def scene(source, model, groups, pixels, aspect=4/3, clips=None):
         source = fit_crawl(source, aspect)
     elif groups and model == TEMPLE:
         source = temple_steps(source)
+    if edit and model == TEMPLE:
+        source = ceremony.frame(source, aspect)
     if clips and model != CRAWL:
         refine = portrait_motion if model == PICTURE and aspect > 4/3 else None
         source = camera_tracks.smooth(source, clips, refine=refine)
@@ -314,7 +319,8 @@ def story_files(game, data, config, aspect, sim, pixels, textures):
     """Use one directory for LoadNif and the asynchronous StreamNif loader.
     The latter bypasses the file reader used by normal scenes and saves.
     """
-    art, ceremony, flames = (config.get(key) for key in ("prologue","ceremony","flames"))
+    art, temple, flames = (config.get(key) for key in ("prologue","ceremony","flames"))
+    edit = config.get("intro_edit", False)
     old = sim("ChangeDataDirectory Data\\OpeningScene\\")
     new = sim("ChangeDataDirectory Data\\OpeningStory\\")
     if len(old) != len(new) or data.count(old) != 2:
@@ -327,7 +333,7 @@ def story_files(game, data, config, aspect, sim, pixels, textures):
     if art:
         groups.update({CRAWL: recap_planes(config["lang"]), PICTURE: PORTRAIT,
                        TOWER: WORKSHOP, AWAKENING: RAFTERS})
-    if ceremony:
+    if temple:
         wall = chamber_wall(config["lang"], spanish_revision=config.get("spanish_revision", False))
         groups[TEMPLE] = CEREMONY + ((wall, 1024, 1024, (278,)),)
     files = {}
@@ -338,14 +344,22 @@ def story_files(game, data, config, aspect, sim, pixels, textures):
         if path.is_symlink():
             raise ValueError(f"Unexpected link at {path}")
         model = path.read_bytes()
-        if name == "OpeningScene.sim" and config.get("intro_cameras"):
-            clips = camera_tracks.shots(model)
-            if not clips:
-                raise ValueError("No opening camera cues")
-        if name in groups or (clips and name in (PICTURE,TOWER,AWAKENING,TEMPLE)):
-            model = scene(model, name, groups.get(name,()), pixels, aspect, clips)
+        if name == "OpeningScene.sim":
+            if edit:
+                model = sordid_wake.script(ceremony.pace(model))
+            if config.get("intro_cameras"):
+                clips = camera_tracks.shots(model)
+                if not clips:
+                    raise ValueError("No opening camera cues")
+        if (name in groups or (clips and name in (PICTURE,TOWER,AWAKENING,TEMPLE))
+                or (edit and name in (TOWER,AWAKENING,TEMPLE))):
+            model = scene(model, name, groups.get(name,()), pixels, aspect, clips, edit=edit)
         if flames and name in (TOWER,TEMPLE):
             model = textures(model, CANDLES+FIRE if name == TOWER else CANDLES)
+        if edit and name in (TOWER,TEMPLE):
+            model = intro_particles.apply(model, name)
+        if edit and name == AWAKENING:
+            model = sordid_wake.model(model)
         dest = "OpeningStory.sim" if name.endswith(".sim") else name
         files["Data/OpeningStory/"+dest] = model
     target.mkdir(exist_ok=True)
