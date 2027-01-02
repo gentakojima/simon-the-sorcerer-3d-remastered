@@ -37,3 +37,13 @@ static int reviseSpanish(WCHAR *text,int n,int capacity) {
     }
     return n;
 }
+
+/* SetOption adds " 1. " to the display string, but the spoken line and the
+   catalogue key have no number. Preserve the engine's own list labels. */
+static int reviseSpanishChoice(WCHAR *text,int n,int capacity) {
+    int start=0;
+    while (start<n && text[start]>='0' && text[start]<='9') start++;
+    if (start && start+2<n && text[start]=='.' && text[start+1]==' ') start+=2;
+    else start=0;
+    return start+reviseSpanish(text+start,n-start,capacity-start);
+}

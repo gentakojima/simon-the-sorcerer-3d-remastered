@@ -14,7 +14,7 @@ static int customChoices, choosing, sizeIndex, shadeIndex, speechVisible;
 
 /* Subtitles and History must use the same normalized line, including
    speech skipped before the first subtitle frame. */
-static int scriptLine(WCHAR *out,const char *s) {
+static int displayLine(WCHAR *out,const char *s,int choice) {
     if (!s) return 0;
     int n=MultiByteToWideChar(scriptEncoding(),0,s,-1,out,LINE_LEN);
     if (!n) return 0;
@@ -26,7 +26,11 @@ static int scriptLine(WCHAR *out,const char *s) {
         out[pos++]=out[i];
     }
     out[pos]=0;
-    return spanishRevision && pos ? reviseSpanish(out,pos,LINE_LEN) : pos;
+    if (!spanishRevision || !pos) return pos;
+    return choice ? reviseSpanishChoice(out,pos,LINE_LEN) : reviseSpanish(out,pos,LINE_LEN);
+}
+static int scriptLine(WCHAR *out,const char *s) {
+    return displayLine(out,s,0);
 }
 static int decodeLine(WCHAR *out, const BYTE *obj) {
     return obj ? scriptLine(out,(const char*)obj+0x64) : 0;
@@ -161,7 +165,7 @@ static void prepareSpeech(void) {
             entry=(BYTE**)entry[1];
         } else obj=CAMPO(BYTE*,0x624);
         WCHAR line[LINE_LEN];
-        if (!decodeLine(line,obj)) return;
+        if (!obj || !displayLine(line,(const char*)obj+0x64,choosing)) return;
         if (lstrcmpW(s->lines[i],line)) {lstrcpyW(s->lines[i],line);dirty=1;}
     }
     if (dirty) {

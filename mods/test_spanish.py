@@ -105,6 +105,16 @@ int main(void) {
 """ + "".join(f'    check(L"{a}",L"{b}",LINE_LEN);\n' for a,b in pairs) + """
     check(L"Un caja",L"Un caja",8);
     check(L"Otra cosa",L"Otra cosa",LINE_LEN);
+    WCHAR choice[LINE_LEN]=L"2. Que dia es hoy?";
+    int n=reviseSpanishChoice(choice,wcslen(choice),LINE_LEN);
+    assert(n==(int)wcslen(choice) && !wcscmp(choice,L"2. ¿Qué día es hoy?"));
+    wcscpy(choice,L"12. Un caja");
+    n=reviseSpanishChoice(choice,wcslen(choice),12);
+    assert(n==11 && !wcscmp(choice,L"12. Un caja"));
+    n=reviseSpanishChoice(choice,n,13);
+    assert(n==12 && !wcscmp(choice,L"12. Una caja"));
+    wcscpy(choice,L"Ja!!");
+    assert(reviseSpanishChoice(choice,4,LINE_LEN)==4 && !wcscmp(choice,L"¡Ja!"));
     return 0;
 }
 """, encoding="utf-8")
