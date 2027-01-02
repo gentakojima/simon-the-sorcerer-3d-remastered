@@ -49,7 +49,7 @@ static void checkSkipFrames(void) {
     skipFrame=NEW_SKIP_FRAME;
     clockMS=30;
     presentedSkipFrame(1);
-    assert(!reuseSkipFrame(0,31)); /* ordinary dialogue */
+    assert(!reuseSkipFrame(0,31)); /* book open */
     skipFrame=NORMAL_FRAME;
     presentedSkipFrame(1);
     assert(!reuseSkipFrame(1,33));

@@ -481,6 +481,10 @@ or playable section. After 300 ms a gold ring appears next to **Skip** in
 the selected language. Release before it fills to cancel the full-scene skip.
 You can review skipped lines on the History tab of the book.
 
+On the first trip outside the temple, holding skips the flyover and gives
+Simon time to walk clear of the doorway. It also cuts the camera waits
+during the pizza delivery sequence.
+
 The default text is Large on a full-width translucent Dark strip. Text size
 and background apply to subtitles and replies. Hover a row and click anywhere
 on that reply, including wrapped lines. Turning subtitles off still leaves

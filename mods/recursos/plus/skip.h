@@ -11,12 +11,13 @@ enum { RING_DELAY_MS=300, RING_HOLD_MS=1250, ORIGINAL_HOLD_MS=500 };
 static DWORD holdDuration(void) {
     return skipRing ? RING_HOLD_MS : ORIGINAL_HOLD_MS;
 }
-static int cinematicTask(BYTE *task) {
+#include "skip_camera.h"
+static int cinematicTask(BYTE *task,const char *camera) {
     if (task==skip.owner || task==*(BYTE**)0x690468) return 1;
     const char *name=*(char**)(task+0x1c);
     return name && (!strnicmp(name,"OPENSEQUENCE",12) || !stricmp(name,"OpeningStart") ||
         !stricmp(name,"Z1R1CutScene") || !stricmp(name,"Z1R1FirstFairy") ||
-        !strnicmp(name,"Z1FairyByLever",14));
+        !strnicmp(name,"Z1FairyByLever",14) || cameraWait(FLAG(512),name,camera));
 }
 /* The first temple light rises by 0.0005 per rendered frame. Finishing
    the script in a few frames would otherwise leave the playable room in
@@ -45,12 +46,14 @@ static void finishLine(int advance) {
        (437968). End the speaking task's wait in that same queue, or the
        caption will vanish while the inventory still waits for the voice. */
     int inBook=CAMPO(BYTE,0x6c8);
+    BYTE *cam=advance && !inBook ? CAMPO(BYTE*,0x294) : NULL;
+    const char *camera=cam?*(const char**)(cam+8):NULL;
     BYTE **entry=CAMPO(BYTE**,inBook?0x2668:0x2650);
     for (int i=0;entry && i<512;i++,entry=(BYTE**)entry[1]) {
         BYTE *task=entry[0];
         if (!task || task[0x15]) continue;
         if ((speaking && task==speaker) ||
-            (!inBook && (advance || (speaking && !speaker)) && cinematicTask(task))) {
+            (!inBook && (advance || (speaking && !speaker)) && cinematicTask(task,camera))) {
             float *deadline=(float*)(task+4);
             const char *name=*(char**)(task+0x1c);
             if (advance && FLAG(512)==5 && name && !stricmp(name,"Z1R1CutScene"))
@@ -108,14 +111,16 @@ static void skipStatus(void) {
     DDBLTFX fx={0};fx.dwSize=sizeof fx;
     RECT box={ancho-alto/3,alto/22,ancho-alto/22,alto/22+max(4,alto/125)};
     if (skip.fast) {
-        if (reuseSkipFrame(skip.opening,ahora)) return;
+        /* controles() has already excluded loads and unfocused windows. */
+        int reusable=!CAMPO(BYTE,0x6c8);
+        if (reuseSkipFrame(reusable,ahora)) return;
         fx.dwFillColor=0x100c19;
         HRESULT fill=ss.Blt(back,NULL,NULL,NULL,DDBLT_COLORFILL|DDBLT_WAIT,&fx);
         HDC dc;
         if (SUCCEEDED(IDirectDrawSurface4_GetDC(back,&dc))) {
             rotulo(dc,(RECT){0,0,ancho,alto},"Skipping...",alto/28,RGB(246,207,137));
             HRESULT label=IDirectDrawSurface4_ReleaseDC(back,dc);
-            if (skip.opening && SUCCEEDED(fill) && SUCCEEDED(label)) skipFrame=NEW_SKIP_FRAME;
+            if (reusable && SUCCEEDED(fill) && SUCCEEDED(label)) skipFrame=NEW_SKIP_FRAME;
         }
     } else {
         fx.dwFillColor=0x241827;
